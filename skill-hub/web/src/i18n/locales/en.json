@@ -2615,8 +2615,7 @@
     "hidden": "Review hidden",
     "restored": "Review restored",
     "moderationFailed": "Could not update review visibility",
-    "previous": "Previous",
-    "next": "Next"
+    "more": "View more"
   },
   "createToken": {
     "presetLabel": "Capability preset",

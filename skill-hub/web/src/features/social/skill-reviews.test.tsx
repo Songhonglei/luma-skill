@@ -9,7 +9,9 @@ import zh from '@/i18n/locales/zh.json'
 
 const mocks = vi.hoisted(() => ({
   pages: new Map<number, { items: Array<Record<string, unknown>>; total: number; page: number; size: number }>(),
-  requestedPages: [] as number[],
+  requestedFull: [] as boolean[],
+  fullStatus: { isFetching: false, isError: false },
+  refetchFull: vi.fn(),
   saveMutate: vi.fn(),
   clearMutate: vi.fn(),
   moderateMutate: vi.fn(),
@@ -32,8 +34,9 @@ vi.mock('react-i18next', async () => {
     'skillReviews.cancel': 'Cancel',
     'skillReviews.delete': 'Delete review',
     'skillReviews.empty': 'No reviews',
-    'skillReviews.previous': 'Previous',
-    'skillReviews.next': 'Next',
+    'skillReviews.more': 'View more',
+    'skillReviews.loading': 'Loading reviews',
+    'skillReviews.loadFailed': 'Could not load reviews',
   }
   return {
     ...actual,
@@ -60,9 +63,12 @@ vi.mock('@/shared/lib/toast', () => ({
 }))
 
 vi.mock('./use-skill-reviews', () => ({
-  useSkillReviews: (_skillId: number, page: number) => {
-    mocks.requestedPages.push(page)
-    return { data: mocks.pages.get(page), isLoading: false, isError: false }
+  useSkillReviews: (_skillId: number, expanded: boolean) => {
+    mocks.requestedFull.push(expanded)
+    return {
+      preview: { data: mocks.pages.get(0), isLoading: false, isError: false },
+      full: { data: expanded ? mocks.pages.get(1) : undefined, ...mocks.fullStatus, refetch: mocks.refetchFull },
+    }
   },
   useMySkillReview: (_skillId: number, enabled: boolean) => {
     mocks.mineEnabled.push(enabled)
@@ -87,7 +93,8 @@ describe('skill reviews', () => {
   beforeEach(() => {
     mocks.pages.clear()
     mocks.pages.set(0, { items: [], total: 0, page: 0, size: 20 })
-    mocks.requestedPages.length = 0
+    mocks.requestedFull.length = 0
+    mocks.fullStatus = { isFetching: false, isError: false }
     mocks.mineEnabled.length = 0
   })
 
@@ -108,32 +115,42 @@ describe('skill reviews', () => {
     expect(screen.getByRole('textbox', { name: 'Review text' })).toHaveProperty('value', 'Useful review')
   })
 
-  it('keeps a way back when a refetch empties the last page', () => {
-    mocks.pages.set(0, { items: [], total: 21, page: 0, size: 20 })
-    mocks.pages.set(1, {
-      items: [{
-        id: 8,
-        displayName: 'Alice',
-        score: 5,
-        reviewText: 'Great',
-        status: 'VISIBLE',
-        authoredByViewer: false,
-        createdAt: '2026-09-01T00:00:00Z',
-        updatedAt: '2026-09-01T00:00:00Z',
-      }],
-      total: 21,
-      page: 1,
-      size: 20,
+  it('starts with five reviews and requests and displays the rest after View more', () => {
+    const rows = Array.from({ length: 8 }, (_, index) => ({
+      id: index + 1,
+      displayName: 'Alice',
+      score: 5,
+      reviewText: `Review ${index + 1}`,
+      status: 'VISIBLE',
+      authoredByViewer: false,
+    }))
+    mocks.pages.set(0, { items: rows.slice(0, 5), total: 8, page: 0, size: 5 })
+    mocks.pages.set(1, { items: rows, total: 8, page: 0, size: 100 })
+    render(<SkillReviews skillId={10} canInteract onRequireLogin={vi.fn()} />)
+
+    expect(mocks.requestedFull).toEqual([false])
+    expect(screen.getByText('Review 5')).toBeTruthy()
+    expect(screen.queryByText('Review 6')).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'View more' }))
+    expect(mocks.requestedFull).toContain(true)
+    expect(screen.getAllByText(/^Review \d+$/)).toHaveLength(8)
+    expect(screen.queryByRole('button', { name: 'View more' })).toBeNull()
+  })
+
+  it('keeps the preview visible and offers retry when loading the rest fails', () => {
+    mocks.pages.set(0, {
+      items: [{ id: 1, displayName: 'Alice', score: 5, reviewText: 'Preview review', status: 'VISIBLE' }],
+      total: 6, page: 0, size: 5,
     })
-    const view = render(<SkillReviews skillId={10} canInteract onRequireLogin={vi.fn()} />)
+    mocks.fullStatus = { isFetching: false, isError: true }
+    render(<SkillReviews skillId={10} canInteract onRequireLogin={vi.fn()} />)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Next' }))
-    expect(mocks.requestedPages).toContain(1)
-
-    mocks.pages.set(1, { items: [], total: 20, page: 1, size: 20 })
-    view.rerender(<SkillReviews skillId={10} canInteract onRequireLogin={vi.fn()} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Previous' }))
-    expect(mocks.requestedPages[mocks.requestedPages.length - 1]).toBe(0)
+    fireEvent.click(screen.getByRole('button', { name: 'View more' }))
+    expect(screen.getByText('Preview review')).toBeTruthy()
+    expect(screen.getByRole('alert').textContent).toBe('Could not load reviews')
+    fireEvent.click(screen.getByRole('button', { name: 'View more' }))
+    expect(mocks.refetchFull).toHaveBeenCalledOnce()
   })
 
   it('wraps long reviewer names and review text', () => {

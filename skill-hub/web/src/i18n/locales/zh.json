@@ -2613,8 +2613,7 @@
     "hidden": "评价已隐藏",
     "restored": "评价已恢复",
     "moderationFailed": "评价可见性更新失败",
-    "previous": "上一页",
-    "next": "下一页"
+    "more": "查看更多"
   },
   "createToken": {
     "presetLabel": "能力预设",
