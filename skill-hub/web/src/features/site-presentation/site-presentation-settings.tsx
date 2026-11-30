@@ -123,6 +123,8 @@ export function SitePresentationSettingsPanel({ onDirtyChange, onBusyChange }: {
   const rawValue = draft?.settings ?? query.data?.settings
   const value = rawValue ? normalizeSettings(rawValue) : undefined
   const incompleteLinks = draft?.settings.commonLinks?.some(link => !link.title?.trim() || !presentationNavigationUrl(link.url)) ?? false
+  const accessSupportUrl = value?.links.accessSupport ?? ''
+  const invalidAccessSupport = !!accessSupportUrl && !presentationNavigationUrl(accessSupportUrl)
   const commonLinks = value ? presentationCommonLinks(value, i18n.resolvedLanguage, t) : []
   const dirty = draft !== null && !sameSettings(draft.settings, draft.original)
   const blocker = useBlocker({ shouldBlockFn: () => dirty || uploading, enableBeforeUnload: dirty || uploading, withResolver: true })
@@ -182,7 +184,7 @@ export function SitePresentationSettingsPanel({ onDirtyChange, onBusyChange }: {
       </header>
       {query.isPending && <p role="status">{t('common.loading')}</p>}
       {query.isError && <div role="alert" className="space-y-3"><p>{t('sitePresentation.loadFailed')}</p><Button variant="outline" onClick={() => void query.refetch()}>{t('sitePresentation.retry')}</Button></div>}
-      {value && <form className="space-y-6" onSubmit={(event) => { event.preventDefault(); if (draft && dirty && !busy && !conflict && !incompleteLinks) save.mutate({ settings: draft.settings, version: draft.version }) }}>
+      {value && <form className="space-y-6" onSubmit={(event) => { event.preventDefault(); if (draft && dirty && !busy && !conflict && !incompleteLinks && !invalidAccessSupport) save.mutate({ settings: draft.settings, version: draft.version }) }}>
         <div role="group" aria-label={t('sitePresentation.settingsContent')} className="flex flex-wrap gap-2">
           {(['identity', 'home'] as const).map(id => <Button key={id} type="button" size="sm" variant={tab === id ? 'soft' : 'outline'} aria-pressed={tab === id} disabled={busy} onClick={() => setTab(id)}>{t(`sitePresentation.tabs.${id}`)}</Button>)}
         </div>
@@ -196,6 +198,21 @@ export function SitePresentationSettingsPanel({ onDirtyChange, onBusyChange }: {
             <SettingsSection title={t('sitePresentation.commonLinksTitle')} help={t('sitePresentation.commonLinksHelp')}>
               <CommonLinksEditor links={commonLinks} onChange={links => edit({ commonLinks: links })} />
             </SettingsSection>
+            <div className="space-y-2 border-t pt-6">
+              <Label htmlFor="presentation-access-support">{t('sitePresentation.accessSupportUrl')}</Label>
+              <Input id="presentation-access-support" autoCapitalize="none" spellCheck={false} maxLength={2048}
+                value={accessSupportUrl} aria-invalid={invalidAccessSupport} aria-describedby="presentation-access-support-help"
+                onChange={event => {
+                  const links = { ...value.links }
+                  const url = event.target.value
+                  if (url.trim()) links.accessSupport = url
+                  else delete links.accessSupport
+                  edit({ links })
+                }} />
+              <p id="presentation-access-support-help" className={invalidAccessSupport ? 'text-xs text-destructive' : 'text-xs text-muted-foreground'}>
+                {t(invalidAccessSupport ? 'sitePresentation.accessSupportInvalid' : 'sitePresentation.accessSupportHelp')}
+              </p>
+            </div>
           </div>
           <div hidden={tab !== 'home'} className="space-y-6">
             <SettingsSection title={t('sitePresentation.introductionTitle')} help={t('sitePresentation.introductionHelp')}>
@@ -211,7 +228,7 @@ export function SitePresentationSettingsPanel({ onDirtyChange, onBusyChange }: {
           </div>
         </fieldset>
         {error && <div role="alert" className="space-y-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"><p>{conflict ? t('sitePresentation.conflict') : error}</p>{conflict && <Button type="button" variant="outline" disabled={busy} onClick={() => void query.refetch()}>{t('sitePresentation.retry')}</Button>}</div>}
-        <div className="flex flex-wrap items-center justify-between gap-4 border-t pt-5"><p role="status" className="text-sm text-muted-foreground">{incompleteLinks ? t('sitePresentation.completeCommonLinks') : saved ? t('sitePresentation.saved') : dirty ? t('sitePresentation.unsaved') : t('sitePresentation.current')}</p><div className="flex flex-wrap gap-2"><Button type="button" variant="outline" disabled={!dirty || busy} onClick={() => void discard()}>{t('sitePresentation.discard')}</Button><Button type="submit" disabled={!dirty || busy || conflict || incompleteLinks}>{save.isPending ? t('sitePresentation.saving') : t('sitePresentation.save')}</Button></div></div>
+        <div className="flex flex-wrap items-center justify-between gap-4 border-t pt-5"><p role="status" className="text-sm text-muted-foreground">{incompleteLinks ? t('sitePresentation.completeCommonLinks') : saved ? t('sitePresentation.saved') : dirty ? t('sitePresentation.unsaved') : t('sitePresentation.current')}</p><div className="flex flex-wrap gap-2"><Button type="button" variant="outline" disabled={!dirty || busy} onClick={() => void discard()}>{t('sitePresentation.discard')}</Button><Button type="submit" disabled={!dirty || busy || conflict || incompleteLinks || invalidAccessSupport}>{save.isPending ? t('sitePresentation.saving') : t('sitePresentation.save')}</Button></div></div>
         <div className="flex flex-wrap items-center gap-3"><Button type="button" variant="ghost" disabled={busy} onClick={() => setResetOpen(true)}>{t('sitePresentation.restorePage')}</Button><span className="text-xs text-muted-foreground">{t('sitePresentation.restoreDraftHelp')}</span></div>
         {conflict && <p className="text-sm text-muted-foreground">{t('sitePresentation.conflictHelp')} <Button type="button" variant="ghost" disabled={busy} onClick={() => void discard()}>{t('sitePresentation.discardReload')}</Button></p>}
       </form>}

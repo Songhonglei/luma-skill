@@ -4,6 +4,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { expect, test, type APIResponse, type Page } from '@playwright/test'
 import { unzipSync, zipSync, strFromU8, strToU8 } from 'fflate'
 import { fileURLToPath } from 'node:url'
+import type { SitePresentationResponse } from '../src/api/site-presentation'
 import { setEnglishLocale } from './helpers/auth-fixtures'
 import { csrfHeaders } from './helpers/csrf'
 import { createFreshSession, loginWithCredentials, type TestCredentials } from './helpers/session'
@@ -123,6 +124,40 @@ test('publishes, scans, approves, downloads and revokes global publication', asy
       expect((await outsider.request.get(download)).status()).toBe(403)
       records.push({ version, reviewId, sha256: digest(payload) })
     }
+
+    const historicalUrl = `/space/${coordinate}?version=1.0.0`
+    await setEnglishLocale(outsider)
+    await outsiderContext.grantPermissions(['clipboard-read', 'clipboard-write'])
+    await outsider.goto(historicalUrl)
+    await expect(outsider.getByRole('heading', { name: 'Access Denied', exact: false })).toBeVisible()
+    await expect(outsider.getByRole('link', { name: 'Contact support' })).toHaveCount(0)
+    await outsider.getByRole('button', { name: 'Copy access request' }).click()
+    await expect.poll(() => outsider.evaluate(() => navigator.clipboard.readText())).toContain(historicalUrl)
+
+    const presentationEndpoint = '/api/v1/admin/system-config/presentation'
+    const presentation = await data<SitePresentationResponse>(await admin.request.get(presentationEndpoint))
+    const supportUrl = 'https://support.example.test/requests'
+    const updatedPresentation = await data<SitePresentationResponse>(await admin.request.put(presentationEndpoint, {
+      headers: await csrfHeaders(admin),
+      data: { ...presentation, settings: { ...presentation.settings, links: { ...presentation.settings.links, accessSupport: supportUrl } } },
+    }))
+    try {
+      await outsider.reload()
+      await expect(outsider.getByRole('link', { name: 'Contact support' })).toHaveAttribute('href', supportUrl)
+      await expect(outsider.getByRole('button', { name: 'Copy access request' })).toBeVisible()
+    } finally {
+      await data(await admin.request.put(presentationEndpoint, {
+        headers: await csrfHeaders(admin), data: { version: updatedPresentation.version, settings: presentation.settings },
+      }))
+    }
+
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+    await page.goto(historicalUrl)
+    await page.getByRole('button', { name: 'Copy Agent install prompt' }).click()
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain(`@${coordinate} version 1.0.0`)
+    await page.getByRole('button', { name: 'More', exact: true }).click()
+    await page.getByRole('menuitem', { name: 'Copy CLI install command' }).click()
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain(`skillhub install @${coordinate} --version 1.0.0`)
 
     const reviewTexts = Array.from({ length: 6 }, (_, index) => `Pilot review ${index + 1}`)
     for (const reviewText of reviewTexts) {

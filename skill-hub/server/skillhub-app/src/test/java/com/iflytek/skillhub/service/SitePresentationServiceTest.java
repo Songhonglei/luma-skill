@@ -197,7 +197,8 @@ class SitePresentationServiceTest {
         }
         assertThat(SitePresentationSchema.TEXT_SLOTS.values().stream().mapToInt(java.util.Set::size).sum()).isEqualTo(88);
         var settings = new SitePresentationSettings("  Team Skills  ", null, null, sections,
-                Map.of("documentation", "https://docs.example.test/guide", "repository", "/internal/source"));
+                Map.of("documentation", "https://docs.example.test/guide", "repository", "/internal/source",
+                        "accessSupport", "https://support.example.test/requests"));
         var response = update(settings);
         assertThat(response.settings().siteName()).isEqualTo("Team Skills");
         assertThat(response.settings().sections()).isEqualTo(sections);

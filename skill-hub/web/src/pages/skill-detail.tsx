@@ -2,7 +2,7 @@ import { startTransition, useCallback, useEffect, useRef, useState, type MouseEv
 import { useTranslation } from 'react-i18next'
 import { Link, useParams, useNavigate, useRouterState, useSearch } from '@tanstack/react-router'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, Bell, Bookmark, Boxes, ChevronDown, ChevronUp, Clock, Copy, Download, Eye, Flag, GitCompareArrows, Globe, Info, Lock, MessageSquare, MoreHorizontal, RotateCw, Send, Settings2, ShieldCheck, Terminal, Trash2, Undo2, Upload, Users, type LucideIcon } from 'lucide-react'
+import { ArrowLeft, Bell, Bookmark, Boxes, ChevronDown, ChevronUp, Clock, Copy, Download, ExternalLink, Eye, Flag, GitCompareArrows, Globe, Info, Lock, MessageSquare, MoreHorizontal, RotateCw, Send, Settings2, ShieldCheck, Terminal, Trash2, Undo2, Upload, Users, type LucideIcon } from 'lucide-react'
 import { SkillInstructions } from '@/features/skill/skill-instructions'
 import { MarkdownRenderer } from '@/features/skill/markdown-renderer'
 import { SkillVisibilityDialog } from '@/features/skill/skill-visibility-dialog'
@@ -39,6 +39,8 @@ import { SubscribeButton } from '@/features/social/subscribe-button'
 import { SkillReviews } from '@/features/social/skill-reviews'
 import { useAuth } from '@/features/auth/use-auth'
 import { useMyNamespaces } from '@/shared/hooks/use-namespace-queries'
+import { useSitePresentation } from '@/shared/hooks/use-site-presentation'
+import { presentationNavigationUrl } from '@/shared/lib/presentation-content'
 import { adminApi, ApiError, buildApiUrl, WEB_API_PREFIX } from '@/api/client'
 import { useSubmitSkillReport } from '@/features/report/use-skill-reports'
 import { SecurityAuditSection } from '@/features/security-audit/security-audit-section'
@@ -51,7 +53,7 @@ import { getHeadlineVersion, getOwnerPreviewVersion, getPublishedVersion } from 
 import { navigateAfterOverlays } from '@/shared/lib/navigate-after-overlays'
 import { NamespaceBadge } from '@/shared/components/namespace-badge'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/shared/ui/tabs'
-import { Button } from '@/shared/ui/button'
+import { Button, buttonVariants } from '@/shared/ui/button'
 import { Switch } from '@/shared/ui/switch'
 import { Card } from '@/shared/ui/card'
 import { ConfirmDialog } from '@/shared/components/confirm-dialog'
@@ -97,6 +99,38 @@ function DetailDisclosure({ title, icon: Icon, children, initiallyOpen }: { titl
       </summary>
       <div className="min-w-0 space-y-3 border-t border-border px-4 py-3">{children}</div>
     </details>
+  )
+}
+
+function SkillAccessRecovery({ version }: { version?: string }) {
+  const { t } = useTranslation()
+  const { settings } = useSitePresentation()
+  const supportUrl = presentationNavigationUrl(settings.links.accessSupport)
+
+  const copyRequest = async () => {
+    const link = new URL(window.location.pathname, window.location.origin)
+    if (version) link.searchParams.set('version', version)
+    try {
+      await copyToClipboard(t('skillDetail.accessRequestMessage', { url: link.href }))
+      toast.success(t('skillDetail.accessRequestCopied'))
+    } catch {
+      toast.error(t('copyButton.failed'))
+    }
+  }
+
+  return (
+    <div className="space-y-3 px-4 py-16 text-center">
+      <h2 className="text-xl font-semibold">{t('skillDetail.accessDenied')}</h2>
+      <p className="text-sm text-muted-foreground">{t(supportUrl ? 'skillDetail.accessSupportDesc' : 'skillDetail.accessDeniedDesc')}</p>
+      <div className="flex flex-wrap justify-center gap-2">
+        {supportUrl && <a href={supportUrl} target="_blank" rel="noreferrer" className={buttonVariants({ variant: 'outline' })}>
+          <ExternalLink aria-hidden="true" className="size-4" />{t('skillDetail.contactAccessSupport')}
+        </a>}
+        <Button variant="outline" onClick={copyRequest}>
+          <Copy aria-hidden="true" className="size-4" />{t('skillDetail.copyAccessRequest')}
+        </Button>
+      </div>
+    </div>
   )
 }
 
@@ -819,6 +853,8 @@ export function SkillDetailPage() {
       )
     }
 
+    if (isAccessError) return <SkillAccessRecovery version={requestedVersion} />
+
     if (isNotFoundError) {
       return (
         <div className="text-center py-20 animate-fade-up">
@@ -830,22 +866,8 @@ export function SkillDetailPage() {
 
     return (
       <div className="space-y-4 px-4 py-20 text-center animate-fade-up">
-        <h2 className="text-2xl font-bold font-heading">{t(isAccessError ? 'skillDetail.accessDenied' : 'skillDetail.loadFailed')}</h2>
-        {isAccessError && <p className="text-muted-foreground">{t('skillDetail.accessDeniedDesc')}</p>}
-        {isAccessError ? (
-          <Button variant="outline" onClick={async () => {
-            try {
-              const link = new URL(window.location.pathname, window.location.origin)
-              if (requestedVersion) link.searchParams.set('version', requestedVersion)
-              await copyToClipboard(link.href)
-              toast.success(t('skillDetail.share.copied'))
-            } catch {
-              toast.error(t('copyButton.failed'))
-            }
-          }}><Copy aria-hidden="true" className="size-4" />{t('skillDetail.copyAccessLink')}</Button>
-        ) : (
-          <Button variant="outline" onClick={() => void retrySkill()}>{t('skillDetail.retry')}</Button>
-        )}
+        <h2 className="text-2xl font-bold font-heading">{t('skillDetail.loadFailed')}</h2>
+        <Button variant="outline" onClick={() => void retrySkill()}>{t('skillDetail.retry')}</Button>
       </div>
     )
   }
