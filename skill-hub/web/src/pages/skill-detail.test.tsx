@@ -29,6 +29,7 @@ const deleteSkillMock = vi.fn()
 const useRevocationHistoryMock = vi.fn()
 const routeParams = { namespace: 'global', slug: 'demo-skill' }
 const searchMock = vi.hoisted(() => ({ value: { returnTo: '/dashboard/skills', version: undefined as string | undefined } }))
+let accessSupport: string | undefined
 let authState: {
   user: { userId: string; platformRoles: string[] } | null
   hasRole: (role: string) => boolean
@@ -79,6 +80,10 @@ vi.mock('@tanstack/react-query', () => ({
 
 vi.mock('@/features/auth/use-auth', () => ({
   useAuth: () => authState,
+}))
+
+vi.mock('@/shared/hooks/use-site-presentation', () => ({
+  useSitePresentation: () => ({ settings: { links: { accessSupport } } }),
 }))
 
 vi.mock('@/features/report/use-skill-reports', () => ({
@@ -293,6 +298,7 @@ describe('SkillDetailPage', () => {
   afterEach(() => cleanup())
 
   beforeEach(() => {
+    accessSupport = undefined
     routeParams.namespace = 'global'
     routeParams.slug = 'demo-skill'
     submitPromotionMock.mockReset()
@@ -359,7 +365,17 @@ describe('SkillDetailPage', () => {
     useSkillDetailMock.mockReturnValue({ error: Object.assign(new ApiError('没有权限', 403), { status: 403 }) })
     render(<SkillDetailPage />)
     expect(screen.getByText('skillDetail.accessDeniedDesc')).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'skillDetail.copyAccessLink' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'skillDetail.copyAccessRequest' })).toBeTruthy()
+    expect(screen.queryByRole('link', { name: 'skillDetail.contactAccessSupport' })).toBeNull()
+    expect(screen.queryByRole('tab', { name: 'skillDetail.tabFiles' })).toBeNull()
+  })
+
+  it('links to configured access support without loading the restricted skill', () => {
+    accessSupport = 'https://support.example.test/requests'
+    useSkillDetailMock.mockReturnValue({ error: Object.assign(new ApiError('Forbidden', 403), { status: 403 }) })
+    render(<SkillDetailPage />)
+    expect(screen.getByRole('link', { name: 'skillDetail.contactAccessSupport' }).getAttribute('href')).toBe(accessSupport)
+    expect(screen.getByRole('button', { name: 'skillDetail.copyAccessRequest' })).toBeTruthy()
     expect(screen.queryByRole('tab', { name: 'skillDetail.tabFiles' })).toBeNull()
   })
 

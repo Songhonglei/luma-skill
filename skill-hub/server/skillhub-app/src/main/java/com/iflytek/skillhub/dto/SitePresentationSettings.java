@@ -18,7 +18,7 @@ public record SitePresentationSettings(
         @Schema(nullable = true, description = "Browser icon derived from the platform logo. Accepted for compatibility and ignored on update.") @Size(max = 256) String faviconUrl,
         @NotEmpty @Size(max = 9) Map<@Pattern(regexp = "hero|curated|capabilities|quickStart|popular|latest|enterprise|cta|footer") String,
                 @NotNull @Valid SitePresentationSection> sections,
-        @NotNull @Size(max = 9) Map<@Pattern(regexp = "repository|documentation|cliDocumentation|cliPackage|license|contributing|changelog|codeOfConduct|community") String,
+        @NotNull @Size(max = 10) Map<@Pattern(regexp = "repository|documentation|cliDocumentation|cliPackage|license|contributing|changelog|codeOfConduct|community|accessSupport") String,
                 @NotNull @Size(max = 2048) String> links,
         @ArraySchema(arraySchema = @Schema(nullable = true, description = "Homepage links in display order. Null uses the existing homepage links; an empty list hides them."), maxItems = MAX_COMMON_LINKS)
         @Size(max = MAX_COMMON_LINKS) List<@NotNull @Valid SitePresentationLink> commonLinks) {

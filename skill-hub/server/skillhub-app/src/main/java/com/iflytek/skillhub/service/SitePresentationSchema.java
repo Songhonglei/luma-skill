@@ -26,7 +26,7 @@ final class SitePresentationSchema {
             "enterprise", Set.of("deployment", "security", "rbac", "access", "audit", "openSource"),
             "cta", Set.of("primaryAction", "secondaryAction"),
             "footer", Set.of("product", "developers", "project", "resources"));
-    static final Set<String> LINK_SLOTS = Set.of("repository", "documentation", "cliDocumentation", "cliPackage", "license", "contributing", "changelog", "codeOfConduct", "community");
+    static final Set<String> LINK_SLOTS = Set.of("repository", "documentation", "cliDocumentation", "cliPackage", "license", "contributing", "changelog", "codeOfConduct", "community", "accessSupport");
 
     private SitePresentationSchema() {}
 

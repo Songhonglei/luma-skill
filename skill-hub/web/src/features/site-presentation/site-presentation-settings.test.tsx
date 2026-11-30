@@ -41,7 +41,8 @@ function preservedSettings(): SitePresentationSettings {
 describe('site presentation settings', () => {
   it('uses compact identity and homepage groups, with no permanent preview column', async () => {
     await setup()
-    expect(screen.getAllByRole('textbox')).toHaveLength(1)
+    expect(screen.getAllByRole('textbox')).toHaveLength(2)
+    expect(screen.getByRole('textbox', { name: 'sitePresentation.accessSupportUrl' })).toBeTruthy()
     expect(screen.queryByRole('switch')).toBeNull()
     expect(document.querySelectorAll('input[type="file"]')).toHaveLength(1)
     expect(screen.getByLabelText('sitePresentation.logoUrl')).toBeTruthy()
@@ -103,6 +104,22 @@ describe('site presentation settings', () => {
     expect(screen.getByText('sitePresentation.saved')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'sitePresentation.discard' }).hasAttribute('disabled')).toBe(true)
   })
+  it('validates and saves the access support link independently of homepage links', async () => {
+    const settings = preservedSettings()
+    const { client } = await setup(settings)
+    vi.mocked(sitePresentationApi.update).mockImplementation(async request => ({ ...request, version: 8 }))
+    const input = screen.getByRole('textbox', { name: 'sitePresentation.accessSupportUrl' })
+    const save = screen.getByRole('button', { name: 'sitePresentation.save' })
+    fireEvent.change(input, { target: { value: '//untrusted.example/requests' } })
+    expect(input.getAttribute('aria-invalid')).toBe('true')
+    expect(save.hasAttribute('disabled')).toBe(true)
+    fireEvent.change(input, { target: { value: 'https://support.example.test/requests' } })
+    fireEvent.click(save)
+    const expected = { ...settings, links: { ...settings.links, accessSupport: 'https://support.example.test/requests' } }
+    await waitFor(() => expect(sitePresentationApi.update).toHaveBeenCalledWith({ settings: expected, version: 7 }))
+    expect(client.getQueryData(SITE_PRESENTATION_QUERY_KEY)).toEqual({ settings: expected, version: 8 })
+  })
+
   it('defaults the legacy missing picks flag to visible and saves an explicit hidden flag', async () => {
     const settings = defaultSitePresentation()
     delete settings.sections.curated
