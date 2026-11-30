@@ -3248,6 +3248,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/users/invitations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["invite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/system-config/role-grants": {
         parameters: {
             query?: never;
@@ -7652,6 +7668,7 @@ export interface components {
         SystemAuthSettingsUpdateRequest: {
             passwordLoginEnabled: boolean;
             selfRegistrationEnabled: boolean;
+            adminActivationRequired?: boolean;
             /** Format: int64 */
             version: number;
         };
@@ -7669,6 +7686,7 @@ export interface components {
         SystemAuthSettingsResponse: {
             passwordLoginEnabled?: boolean;
             selfRegistrationEnabled?: boolean;
+            adminActivationRequired?: boolean;
             /** Format: int64 */
             version?: number;
             /** Format: date-time */
@@ -8551,6 +8569,7 @@ export interface components {
             username: string;
             password: string;
             email: string;
+            invitationToken?: string;
         };
         PasswordResetRequestDto: {
             email: string;
@@ -8611,6 +8630,25 @@ export interface components {
             expiresIn?: number;
             /** Format: int32 */
             interval?: number;
+        };
+        InviteMemberRequest: {
+            email: string;
+        };
+        ApiResponseInvitation: {
+            /** Format: int32 */
+            code?: number;
+            msg?: string;
+            data?: components["schemas"]["Invitation"];
+            /** Format: date-time */
+            timestamp?: string;
+            requestId?: string;
+            errorCode?: string;
+            errorArgs?: string[];
+        };
+        Invitation: {
+            token?: string;
+            /** Format: date-time */
+            expiresAt?: string;
         };
         ExternalRoleGrantCreateRequest: {
             providerCode: string;
@@ -10818,6 +10856,7 @@ export interface components {
         LocalAuthCapabilitiesResponse: {
             passwordLoginEnabled?: boolean;
             selfRegistrationEnabled?: boolean;
+            adminActivationRequired?: boolean;
             registrationAvailable?: boolean;
         };
         AdminUserSummaryResponse: {
@@ -17635,6 +17674,30 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseAdminUserMutationResponse"];
+                };
+            };
+        };
+    };
+    invite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InviteMemberRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseInvitation"];
                 };
             };
         };

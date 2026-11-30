@@ -144,16 +144,15 @@ jobs:
             LUMA_SKILL_HUB_WEB_IMAGE="$PILOT_BASELINE_WEB_IMAGE" \
             PILOT_FLYWAY_TARGET=126 scripts/pilot-compose.sh luma-pilot-restore "$RUNNER_TEMP/restore.env" up -d --no-build --wait --wait-timeout 150
           pnpm -C web exec playwright test -c playwright.pilot.config.ts --grep "reads back restored"
-          PILOT_FLYWAY_TARGET=127 scripts/pilot-compose.sh luma-pilot-restore "$RUNNER_TEMP/restore.env" up -d --no-build --wait --wait-timeout 150
+          scripts/pilot-compose.sh luma-pilot-restore "$RUNNER_TEMP/restore.env" up -d --no-build --wait --wait-timeout 150
           scripts/pilot-compose.sh luma-pilot-restore "$RUNNER_TEMP/restore.env" exec -T postgres sh -ec \
-            'test "$(psql -AtX -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT success FROM flyway_schema_history WHERE version = 127::text")" = t'
+            'test "$(psql -AtX -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT COUNT(*) = 2 FROM flyway_schema_history WHERE success AND version IN (127::text, 128::text)")" = t'
           curl --fail --silent --show-error "$PLAYWRIGHT_BASE_URL/api/v1/registry-mode" | jq -e '.data | has("mode") and .mode == null and .revision == 0'
           pnpm -C web exec playwright test -c playwright.pilot.config.ts --grep "reads back restored"
       - name: Verify the scanner timeout and retry path
         env:
           PLAYWRIGHT_BASE_URL: http://127.0.0.1:38180
           PLAYWRIGHT_PILOT_TIMEOUT_PROJECT: luma-pilot-restore
-          PILOT_FLYWAY_TARGET: '127'
           SKILLHUB_SECURITY_SCANNER_READ_TIMEOUT: '8000'
           SKILLHUB_SCAN_STREAM_RECLAIM_MIN_IDLE: PT12S
           PILOT_SCAN_UNAVAILABLE_AGE: PT1S

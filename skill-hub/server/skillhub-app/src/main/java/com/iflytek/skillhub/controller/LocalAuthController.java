@@ -67,15 +67,20 @@ public class LocalAuthController extends BaseApiController {
     public ApiResponse<LocalAuthCapabilitiesResponse> capabilities() {
         var current = authSettings.current();
         return ok("response.success.read", new LocalAuthCapabilitiesResponse(
-                current.passwordLoginEnabled(), current.selfRegistrationEnabled(), current.registrationAvailable()));
+                current.passwordLoginEnabled(), current.selfRegistrationEnabled(),
+                current.adminActivationRequired(), current.registrationAvailable()));
     }
 
     @PostMapping("/register")
     @RateLimit(category = "auth-register", authenticated = 10, anonymous = 5, windowSeconds = 300)
     public ApiResponse<AuthMeResponse> register(@Valid @RequestBody LocalRegisterRequest request,
                                                 HttpServletRequest httpRequest) {
-        PlatformPrincipal principal = localAuthService.register(request.username(), request.password(), request.email());
+        PlatformPrincipal principal = localAuthService.register(
+                request.username(), request.password(), request.email(), request.invitationToken());
         skillHubMetrics.incrementUserRegister();
+        if (principal == null) {
+            return ok("response.auth.local.registration.pending", null);
+        }
         platformSessionService.establishSession(principal, httpRequest);
         return ok("response.success.created", authMeResponseAssembler.from(principal));
     }

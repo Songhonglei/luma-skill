@@ -142,7 +142,7 @@ export function UserMenu({ user, triggerClassName }: UserMenuProps) {
       </button>
       {open ? (
         <div
-          className="absolute right-0 top-full z-50 w-48 pt-2"
+          className="absolute right-0 top-full z-50 w-max min-w-[calc(6em+1.625rem)] pt-2 text-sm"
           onMouseEnter={handleMouseEnter}
           onMouseLeave={handleMouseLeave}
         >

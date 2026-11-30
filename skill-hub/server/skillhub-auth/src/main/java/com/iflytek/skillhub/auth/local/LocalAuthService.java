@@ -49,6 +49,7 @@ public class LocalAuthService {
     private final Clock clock;
     private final ApplicationEventPublisher eventPublisher;
     private final LocalAuthSettingsService authSettings;
+    private final LocalAccountInvitationService invitations;
 
     public LocalAuthService(LocalCredentialRepository credentialRepository,
                             UserAccountRepository userAccountRepository,
@@ -58,7 +59,8 @@ public class LocalAuthService {
                             PasswordEncoder passwordEncoder,
                             Clock clock,
                             ApplicationEventPublisher eventPublisher,
-                            LocalAuthSettingsService authSettings) {
+                            LocalAuthSettingsService authSettings,
+                            LocalAccountInvitationService invitations) {
         this.credentialRepository = credentialRepository;
         this.userAccountRepository = userAccountRepository;
         this.userRoleBindingRepository = userRoleBindingRepository;
@@ -68,15 +70,17 @@ public class LocalAuthService {
         this.clock = clock;
         this.eventPublisher = eventPublisher;
         this.authSettings = authSettings;
+        this.invitations = invitations;
     }
 
     /**
-     * Registers a new local user, creates the credential record, and ensures
-     * the user is enrolled in the global namespace.
+     * Registers a local account and returns its principal once it is active.
+     * Pending accounts have credentials but receive no session or membership.
      */
     @Transactional
-    public PlatformPrincipal register(String username, String password, String email) {
-        authSettings.requireSelfRegistration();
+    public PlatformPrincipal register(String username, String password, String email, String invitationToken) {
+        boolean hasInvitation = invitationToken != null && !invitationToken.isBlank();
+        var settings = authSettings.requireRegistration(hasInvitation);
         String normalizedUsername = normalizeUsername(username);
         validateUsername(normalizedUsername);
 
@@ -86,6 +90,9 @@ public class LocalAuthService {
 
         String normalizedEmail = normalizeEmail(email);
         validateEmail(normalizedEmail);
+        if (hasInvitation) {
+            invitations.consume(invitationToken, normalizedEmail);
+        }
         if (normalizedEmail != null && userAccountRepository.findByEmailIgnoreCase(normalizedEmail).isPresent()) {
             throw new AuthFlowException(HttpStatus.CONFLICT, "error.auth.local.email.exists");
         }
@@ -101,7 +108,8 @@ public class LocalAuthService {
             normalizedEmail,
             null
         );
-        user.setStatus(UserStatus.ACTIVE);
+        boolean pending = settings.adminActivationRequired() && !hasInvitation;
+        user.setStatus(pending ? UserStatus.PENDING : UserStatus.ACTIVE);
         userAccountRepository.save(user);
 
         credentialRepository.save(new LocalCredential(
@@ -109,6 +117,9 @@ public class LocalAuthService {
             normalizedUsername,
             passwordEncoder.encode(password)
         ));
+        if (pending) {
+            return null;
+        }
         globalNamespaceMembershipService.ensureMember(user.getId());
         eventPublisher.publishEvent(new UserActivatedEvent(user.getId(), normalizedUsername, normalizedEmail));
 

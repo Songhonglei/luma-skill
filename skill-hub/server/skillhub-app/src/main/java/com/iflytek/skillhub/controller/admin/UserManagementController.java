@@ -1,6 +1,7 @@
 package com.iflytek.skillhub.controller.admin;
 
 import com.iflytek.skillhub.controller.BaseApiController;
+import com.iflytek.skillhub.auth.local.LocalAccountInvitationService;
 import com.iflytek.skillhub.auth.local.PasswordResetService;
 import com.iflytek.skillhub.auth.rbac.PlatformPrincipal;
 import com.iflytek.skillhub.dto.AdminUserMutationResponse;
@@ -13,6 +14,9 @@ import com.iflytek.skillhub.dto.PageResponse;
 import com.iflytek.skillhub.exception.UnauthorizedException;
 import com.iflytek.skillhub.service.AdminUserAppService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
@@ -27,13 +31,16 @@ public class UserManagementController extends BaseApiController {
 
     private final AdminUserAppService adminUserAppService;
     private final PasswordResetService passwordResetService;
+    private final LocalAccountInvitationService invitations;
 
     public UserManagementController(AdminUserAppService adminUserAppService,
                                     PasswordResetService passwordResetService,
+                                    LocalAccountInvitationService invitations,
                                     ApiResponseFactory responseFactory) {
         super(responseFactory);
         this.adminUserAppService = adminUserAppService;
         this.passwordResetService = passwordResetService;
+        this.invitations = invitations;
     }
 
     @GetMapping
@@ -44,6 +51,15 @@ public class UserManagementController extends BaseApiController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
         return ok("response.success.read", adminUserAppService.listUsers(search, status, page, size));
+    }
+
+    public record InviteMemberRequest(@NotBlank @Email @Size(max = 254) String email) {}
+
+    @PostMapping("/invitations")
+    @PreAuthorize("hasAnyRole('USER_ADMIN', 'SUPER_ADMIN')")
+    public ApiResponse<LocalAccountInvitationService.Invitation> invite(
+            @Valid @RequestBody InviteMemberRequest request, @AuthenticationPrincipal PlatformPrincipal principal) {
+        return ok("response.success.created", invitations.create(request.email(), principal.userId()));
     }
 
     @PutMapping("/{userId}/role")

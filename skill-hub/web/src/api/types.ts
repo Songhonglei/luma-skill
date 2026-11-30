@@ -26,12 +26,14 @@ export interface AuthMethod {
 export interface LocalAuthCapabilities {
   passwordLoginEnabled: boolean
   selfRegistrationEnabled: boolean
+  adminActivationRequired: boolean
   registrationAvailable: boolean
 }
 
 export interface SystemAuthSettings {
   passwordLoginEnabled: boolean
   selfRegistrationEnabled: boolean
+  adminActivationRequired: boolean
   version: number
   updatedAt: string
 }
@@ -106,6 +108,7 @@ export interface LocalLoginRequest {
 
 export interface LocalRegisterRequest extends LocalLoginRequest {
   email: string
+  invitationToken?: string
 }
 
 export interface ChangePasswordRequest {

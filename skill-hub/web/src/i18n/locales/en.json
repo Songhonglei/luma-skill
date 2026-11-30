@@ -15,15 +15,33 @@
     "modes": {
       "AGILE": {
         "title": "Agile",
-        "description": "One registry. Skills publish after safety checks, and owners review contributions."
+        "rules": [
+          "Private skills are visible only to their owner and require no manual review",
+          "Accounts join the global space when activated",
+          "One shared space. Public skills are visible site-wide",
+          "Publish or update your own public skills automatically",
+          "Updates to others’ public skills require approval from their owner"
+        ]
       },
       "STANDARD": {
         "title": "Standard",
-        "description": "One registry. Platform skill admins review public submissions."
+        "rules": [
+          "Private skills are visible only to their owner and require no manual review",
+          "Accounts join the global space when activated",
+          "One shared space. Public skills are visible site-wide",
+          "Platform administrators review publication and updates to your public skills",
+          "Updates to others’ public skills need owner approval, followed by platform review"
+        ]
       },
       "ADVANCED": {
         "title": "Advanced",
-        "description": "Separate spaces. Space managers review membership and team submissions."
+        "rules": [
+          "Private skills are visible only to their owner and require no manual review",
+          "Public skills can be visible site-wide or within their space",
+          "Space owners or administrators approve membership requests",
+          "Space administrators review team skills. Platform administrators review global skills",
+          "Updates to others’ published skills need owner approval, followed by the applicable space or platform review"
+        ]
       }
     },
     "downgrade": "Confirming cancels in-progress work. Affected users can submit again. Published global skills remain available.",
@@ -589,6 +607,10 @@
     "privacy": "Privacy Policy"
   },
   "register": {
+    "submitForApproval": "Submit registration",
+    "pendingApproval": "Registration submitted. You can sign in after an administrator approves your account.",
+    "reviewRequired": "An administrator will review your registration.",
+    "invitedEmail": "Register with the email address that received the invitation.",
     "title": "Create Account",
     "subtitle": "Register locally or sign in directly with OAuth.",
     "eyebrow": "Create a personal account",
@@ -1674,6 +1696,13 @@
     "starCountTag": "{{value}} stars"
   },
   "adminUsers": {
+    "inviteMember": "Invite member",
+    "inviteEmail": "Member email",
+    "inviteEmailHelp": "Enter the member’s email address to create a one-time registration link.",
+    "createInviteLink": "Create invitation link",
+    "inviteLink": "Invitation link",
+    "copyInviteLink": "Copy invitation link",
+    "inviteShareHelp": "Share this link with the member. It can be used once by the invited email address within 24 hours.",
     "title": "User Management",
     "subtitle": "Manage platform users and permissions",
     "searchLabel": "Search users",
@@ -2792,6 +2821,10 @@
     "pageIndicator": "Page {{page}} of {{total}}"
   },
   "systemConfig": {
+    "memberActivationTitle": "Member account activation",
+    "memberActivationHelp": "Applies to new accounts registered with an email and password. Active accounts automatically join the global space.",
+    "memberActivationImmediate": "Activate immediately after registration",
+    "memberActivationManaged": "Require an administrator invitation or approval",
     "upToDate": "Current settings saved",
     "independentSettings": "Each settings area is saved independently.",
     "operationsNavigation": "Notifications and maintenance sections",

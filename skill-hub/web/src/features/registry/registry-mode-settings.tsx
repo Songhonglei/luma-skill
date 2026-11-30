@@ -43,25 +43,23 @@ export function RegistryModeSettings() {
 
   return (
     <Card className="space-y-4 p-5">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="text-base font-semibold">{t('registry.title')}</h2>
-        {current.data?.release && <span className="text-xs text-muted-foreground">{current.data.release}</span>}
-      </div>
+      <h2 className="text-base font-semibold">{t('registry.title')}</h2>
       {!current.data?.mode && current.isSuccess && <p className="text-sm text-muted-foreground">{t('registry.legacy')}</p>}
-      <fieldset className="grid gap-2 sm:grid-cols-3">
+      <fieldset className="grid gap-3 lg:grid-cols-3">
         <legend className="sr-only">{t('registry.title')}</legend>
         {registryModes.map(mode => (
-          <label key={mode} className={cn('flex cursor-pointer items-start gap-2 rounded-lg border p-3',
-            selected === mode && 'border-primary bg-primary/5')}>
-            <input type="radio" name="registry-mode" value={mode} checked={selected === mode}
-              className="mt-1 accent-primary" onChange={() => { setTarget(mode); setMessage(''); preview.reset(); save.reset() }} />
-            <span className="space-y-1">
-              <span className="block text-sm font-semibold">{t(`registry.modes.${mode}.title`)}
-                {current.data?.mode === mode && <span className="ms-2 text-xs font-normal text-primary">{t('registry.current')}</span>}
-              </span>
-              <span className="block text-xs text-muted-foreground">{t(`registry.modes.${mode}.description`)}</span>
-            </span>
-          </label>
+          <div key={mode} className={cn('min-w-0 rounded-lg border p-3', selected === mode && 'border-primary bg-primary/5')}>
+            <label className="flex cursor-pointer items-center gap-2 text-sm font-semibold">
+              <input type="radio" name="registry-mode" value={mode} checked={selected === mode}
+                aria-describedby={`registry-rules-${mode}`} className="accent-primary"
+                onChange={() => { setTarget(mode); setMessage(''); preview.reset(); save.reset() }} />
+              {t(`registry.modes.${mode}.title`)}
+              {current.data?.mode === mode && <span className="text-xs font-normal text-primary">{t('registry.current')}</span>}
+            </label>
+            <ul id={`registry-rules-${mode}`} className="mt-2 list-disc space-y-1 ps-4 text-xs leading-5 text-muted-foreground">
+              {[0, 1, 2, 3, 4].map(index => <li key={index}>{t(`registry.modes.${mode}.rules.${index}`)}</li>)}
+            </ul>
+          </div>
         ))}
       </fieldset>
       {health.data && (

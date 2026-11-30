@@ -6,6 +6,7 @@ public record LocalAuthSettings(
         long id,
         boolean passwordLoginEnabled,
         boolean selfRegistrationEnabled,
+        boolean adminActivationRequired,
         long version,
         Instant updatedAt
 ) {

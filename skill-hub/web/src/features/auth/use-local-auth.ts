@@ -24,6 +24,7 @@ export function useLocalRegister() {
   return useMutation({
     mutationFn: (request: LocalRegisterRequest) => authApi.localRegister(request),
     onSuccess: (user) => {
+      if (!user) return
       clearSessionScopedQueries(queryClient)
       queryClient.setQueryData<User | null>(['auth', 'me'], user)
     },

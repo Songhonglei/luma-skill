@@ -69,9 +69,13 @@ public class SystemAuthSettingsAppService {
             throw new DomainConflictException("error.system.settings.version.conflict");
         }
         Map<String, Object> previous = setting.getValue();
+        boolean adminActivationRequired = request.adminActivationRequired() == null
+                ? Boolean.TRUE.equals(previous.get(LocalAuthSettingsService.ADMIN_ACTIVATION_KEY))
+                : request.adminActivationRequired();
         setting.update(Map.of(
                 LocalAuthSettingsService.PASSWORD_LOGIN_KEY, request.passwordLoginEnabled(),
-                LocalAuthSettingsService.SELF_REGISTRATION_KEY, request.selfRegistrationEnabled()), actorUserId);
+                LocalAuthSettingsService.SELF_REGISTRATION_KEY, request.selfRegistrationEnabled(),
+                LocalAuthSettingsService.ADMIN_ACTIVATION_KEY, adminActivationRequired), actorUserId);
         settings.saveAndFlush(setting);
         record(actorUserId, "SYSTEM_AUTH_SETTINGS_UPDATE", "SYSTEM_SETTING", setting.getId(), context,
                 AuditDetail.builder().put("previous", previous).put("current", setting.getValue()).build());
@@ -176,7 +180,7 @@ public class SystemAuthSettingsAppService {
 
     private SystemAuthSettingsResponse toResponse(LocalAuthSettings value) {
         return new SystemAuthSettingsResponse(value.passwordLoginEnabled(), value.selfRegistrationEnabled(),
-                value.version(), value.updatedAt());
+                value.adminActivationRequired(), value.version(), value.updatedAt());
     }
 
     private ExternalRoleGrantRuleResponse toResponse(ExternalRoleGrantRule rule) {

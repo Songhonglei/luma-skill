@@ -1,5 +1,6 @@
 package com.iflytek.skillhub.auth.local;
 
+import com.iflytek.skillhub.auth.settings.LocalAuthSettings;
 import com.iflytek.skillhub.auth.settings.LocalAuthSettingsService;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -63,6 +64,9 @@ class LocalAuthServiceTest {
     @Mock
     private LocalAuthSettingsService authSettings;
 
+    @Mock
+    private LocalAccountInvitationService invitations;
+
     private LocalAuthService service;
 
     @BeforeEach
@@ -76,8 +80,11 @@ class LocalAuthServiceTest {
             passwordEncoder,
             CLOCK,
             eventPublisher,
-            authSettings
+            authSettings,
+            invitations
         );
+        org.mockito.Mockito.lenient().when(authSettings.requireRegistration(false))
+                .thenReturn(new LocalAuthSettings(1L, true, true, false, 0L, null));
     }
 
     @Test
@@ -93,10 +100,10 @@ class LocalAuthServiceTest {
 
     @Test
     void disabledRegistrationStopsAccountCreation() {
-        doThrow(new AuthFlowException(HttpStatus.FORBIDDEN, "error.auth.local.registration.disabled"))
-            .when(authSettings).requireSelfRegistration();
+        given(authSettings.requireRegistration(false))
+                .willThrow(new AuthFlowException(HttpStatus.FORBIDDEN, "error.auth.local.registration.disabled"));
 
-        assertThatThrownBy(() -> service.register("alice", "Abcd123!", "alice@example.com"))
+        assertThatThrownBy(() -> service.register("alice", "Abcd123!", "alice@example.com", null))
             .isInstanceOf(AuthFlowException.class)
             .extracting("status").isEqualTo(HttpStatus.FORBIDDEN);
         verifyNoInteractions(userAccountRepository, credentialRepository);
@@ -121,7 +128,7 @@ class LocalAuthServiceTest {
         given(userAccountRepository.save(any(UserAccount.class))).willAnswer(invocation -> invocation.getArgument(0));
         given(userRoleBindingRepository.findByUserId(any())).willReturn(List.of());
 
-        var principal = service.register("Alice", "Abcd123!", "alice@example.com");
+        var principal = service.register("Alice", "Abcd123!", "alice@example.com", null);
 
         ArgumentCaptor<UserAccount> userCaptor = ArgumentCaptor.forClass(UserAccount.class);
         verify(userAccountRepository).save(userCaptor.capture());
@@ -134,6 +141,34 @@ class LocalAuthServiceTest {
     }
 
     @Test
+    void managedRegistrationCreatesPendingAccountWithoutMembershipOrSessionPrincipal() {
+        given(authSettings.requireRegistration(false))
+                .willReturn(new LocalAuthSettings(1L, true, true, true, 0L, null));
+        given(passwordEncoder.encode("Abcd123!")).willReturn("encoded");
+
+        assertThat(service.register("Alice", "Abcd123!", "alice@example.com", null)).isNull();
+
+        ArgumentCaptor<UserAccount> account = ArgumentCaptor.forClass(UserAccount.class);
+        verify(userAccountRepository).save(account.capture());
+        assertThat(account.getValue().getStatus()).isEqualTo(UserStatus.PENDING);
+        verify(credentialRepository).save(any(LocalCredential.class));
+        verifyNoInteractions(globalNamespaceMembershipService, eventPublisher, invitations);
+    }
+
+    @Test
+    void invitedRegistrationCanActivateWithSelfRegistrationDisabled() {
+        given(authSettings.requireRegistration(true))
+                .willReturn(new LocalAuthSettings(1L, true, false, true, 0L, null));
+        given(passwordEncoder.encode("Abcd123!")).willReturn("encoded");
+
+        var principal = service.register("Alice", "Abcd123!", "ALICE@example.com", "invitation");
+
+        verify(invitations).consume("invitation", "alice@example.com");
+        verify(globalNamespaceMembershipService).ensureMember(principal.userId());
+        assertThat(principal.email()).isEqualTo("alice@example.com");
+    }
+
+    @Test
     void register_publishesActivationWithTheNormalizedUsername() {
         given(credentialRepository.existsByUsernameIgnoreCase("alice")).willReturn(false);
         given(userAccountRepository.findByEmailIgnoreCase("alice@example.com")).willReturn(Optional.empty());
@@ -141,7 +176,7 @@ class LocalAuthServiceTest {
         given(userAccountRepository.save(any(UserAccount.class))).willAnswer(invocation -> invocation.getArgument(0));
         given(userRoleBindingRepository.findByUserId(any())).willReturn(List.of());
 
-        service.register("Alice", "Abcd123!", "alice@example.com");
+        service.register("Alice", "Abcd123!", "alice@example.com", null);
 
         ArgumentCaptor<UserActivatedEvent> eventCaptor = ArgumentCaptor.forClass(UserActivatedEvent.class);
         verify(eventPublisher).publishEvent(eventCaptor.capture());
@@ -311,7 +346,7 @@ class LocalAuthServiceTest {
     void register_rejectsInvalidEmailFormat() {
         given(credentialRepository.existsByUsernameIgnoreCase("alice")).willReturn(false);
 
-        assertThatThrownBy(() -> service.register("Alice", "Abcd123!", "not-an-email"))
+        assertThatThrownBy(() -> service.register("Alice", "Abcd123!", "not-an-email", null))
             .isInstanceOf(AuthFlowException.class)
             .hasMessageContaining("validation.auth.local.email.invalid");
     }
@@ -320,7 +355,7 @@ class LocalAuthServiceTest {
     void register_rejectsBlankEmail() {
         given(credentialRepository.existsByUsernameIgnoreCase("alice")).willReturn(false);
 
-        assertThatThrownBy(() -> service.register("Alice", "Abcd123!", "   "))
+        assertThatThrownBy(() -> service.register("Alice", "Abcd123!", "   ", null))
             .isInstanceOf(AuthFlowException.class)
             .hasMessageContaining("validation.auth.local.email.notBlank");
     }

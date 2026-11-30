@@ -50,7 +50,7 @@ class LocalAuthSettingsServiceTest {
         LocalAuthSettingsService service = new LocalAuthSettingsService(repository);
 
         assertThatThrownBy(service::requirePasswordLogin).isInstanceOf(AuthFlowException.class);
-        assertThatThrownBy(service::requireSelfRegistration).isInstanceOf(AuthFlowException.class);
+        assertThatThrownBy(() -> service.requireRegistration(false)).isInstanceOf(AuthFlowException.class);
     }
 
     @Test
@@ -62,7 +62,8 @@ class LocalAuthSettingsServiceTest {
         LocalAuthSettingsService service = new LocalAuthSettingsService(repository);
 
         assertThatCode(service::requirePasswordLogin).doesNotThrowAnyException();
-        assertThatThrownBy(service::requireSelfRegistration).isInstanceOf(AuthFlowException.class);
+        assertThatThrownBy(() -> service.requireRegistration(false)).isInstanceOf(AuthFlowException.class);
+        assertThatCode(() -> service.requireRegistration(true)).doesNotThrowAnyException();
     }
 
     @Test
@@ -74,7 +75,7 @@ class LocalAuthSettingsServiceTest {
         LocalAuthSettingsService service = new LocalAuthSettingsService(repository);
 
         assertThatCode(service::requirePasswordLogin).doesNotThrowAnyException();
-        assertThatCode(service::requireSelfRegistration).doesNotThrowAnyException();
+        assertThatCode(() -> service.requireRegistration(false)).doesNotThrowAnyException();
     }
 
     @Test
@@ -86,7 +87,7 @@ class LocalAuthSettingsServiceTest {
         LocalAuthSettingsService service = new LocalAuthSettingsService(repository);
 
         assertThatThrownBy(service::requirePasswordLogin).isInstanceOf(AuthFlowException.class);
-        assertThatThrownBy(service::requireSelfRegistration).isInstanceOf(AuthFlowException.class);
+        assertThatThrownBy(() -> service.requireRegistration(false)).isInstanceOf(AuthFlowException.class);
     }
 
     @Test

@@ -1,4 +1,4 @@
-import { Link, useNavigate, useSearch } from '@tanstack/react-router'
+import { Link, useLocation, useNavigate, useSearch } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '@/api/client'
@@ -57,6 +57,9 @@ export function RegisterPage() {
   const navigate = useNavigate()
   const search = useSearch({ from: '/register' })
   const registerMutation = useLocalRegister()
+  const fragment = useLocation({ select: (location) => location.hash })
+  const invitationToken = new URLSearchParams(fragment.replace(/^#/, '')).get('invitation') || undefined
+  const [pendingApproval, setPendingApproval] = useState(false)
   const [username, setUsername] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -66,6 +69,8 @@ export function RegisterPage() {
   const returnTo = resolveAuthReturnTo(search.returnTo)
   const { data: authMethods, isLoading: authMethodsLoading } = useAuthMethods(returnTo)
   const { data: capabilities, isError: capabilitiesError } = useLocalAuthCapabilities()
+  const canRegister = capabilities?.registrationAvailable || (!!invitationToken && capabilities?.passwordLoginEnabled)
+  const requiresApproval = !invitationToken && capabilities?.adminActivationRequired
   const hasExternalMethods = authMethods?.some((method) => method.methodType === 'OAUTH_REDIRECT')
 
   function validateUsername(value: string) {
@@ -144,7 +149,7 @@ export function RegisterPage() {
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!capabilities?.registrationAvailable) return
+    if (!canRegister) return
     const trimmedUsername = username.trim()
     const trimmedEmail = email.trim().toLowerCase()
     const nextFieldErrors: RegisterFieldErrors = {}
@@ -163,7 +168,14 @@ export function RegisterPage() {
     setFieldErrors({})
     setFormError(null)
     try {
-      await registerMutation.mutateAsync({ username: trimmedUsername, email: trimmedEmail, password })
+      const user = await registerMutation.mutateAsync({
+        username: trimmedUsername, email: trimmedEmail, password, invitationToken,
+      })
+      if (user === null) {
+        setPendingApproval(true)
+        setPassword('')
+        return
+      }
       await navigate({ to: returnTo })
     } catch (error) {
       const { fieldErrors: nextApiFieldErrors, formError: nextFormError } = mapRegisterApiError(error)
@@ -180,8 +192,19 @@ export function RegisterPage() {
         </div>
 
         {capabilitiesError ? <p role="alert" className="text-sm text-red-600">{t('systemConfig.capabilitiesUnavailable')}</p> : null}
-        {capabilities && !capabilities.registrationAvailable ? <p className="text-sm text-muted-foreground">{t('systemConfig.registrationDisabled')}</p> : null}
-        {capabilities?.registrationAvailable ? <form data-analytics-id="auth.register.submit" className="space-y-4" onSubmit={handleSubmit}>
+        {pendingApproval && (
+          <div className="space-y-2 rounded-lg border bg-muted/40 p-3 text-sm">
+            <p role="status">{t('register.pendingApproval')}</p>
+            <Link to="/login" search={{ returnTo }} className="font-medium text-primary hover:underline">
+              {t('register.login')}
+            </Link>
+          </div>
+        )}
+        {!pendingApproval && capabilities && !canRegister && <p className="text-sm text-muted-foreground">{t('systemConfig.registrationDisabled')}</p>}
+        {!pendingApproval && canRegister && invitationToken && <p className="text-sm text-muted-foreground">{t('register.invitedEmail')}</p>}
+        {!pendingApproval && canRegister && requiresApproval &&
+          <p className="text-sm text-muted-foreground">{t('register.reviewRequired')}</p>}
+        {!pendingApproval && canRegister ? <form data-analytics-id="auth.register.submit" className="space-y-4" onSubmit={handleSubmit}>
           <div className="space-y-2">
             <label className="text-sm font-medium" htmlFor="register-username">{t('register.username')}</label>
             <Input
@@ -253,7 +276,7 @@ export function RegisterPage() {
           </div>
           {formError ? <p className="text-sm text-red-600">{formError}</p> : null}
           <Button className="w-full" disabled={registerMutation.isPending} type="submit">
-            {registerMutation.isPending ? t('register.submitting') : t('register.submit')}
+            {registerMutation.isPending ? t('register.submitting') : t(requiresApproval ? 'register.submitForApproval' : 'register.submit')}
           </Button>
           <p className="text-center text-sm text-muted-foreground">
             {t('register.hasAccount')}

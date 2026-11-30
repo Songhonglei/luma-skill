@@ -15,15 +15,33 @@
     "modes": {
       "AGILE": {
         "title": "敏捷模式",
-        "description": "统一技能库。安全检查通过后直接发布，贡献由技能所有者审核。"
+        "rules": [
+          "私有技能仅本人可见，免人工审核",
+          "账号开通后自动加入全局空间",
+          "共用一个空间，公开技能全站可见",
+          "发布或更新自己的公开技能，自动生效",
+          "修改他人公开技能，由技能所有者审核"
+        ]
       },
       "STANDARD": {
         "title": "普通模式",
-        "description": "统一技能库。公开发布由平台技能管理员审核。"
+        "rules": [
+          "私有技能仅本人可见，免人工审核",
+          "账号开通后自动加入全局空间",
+          "共用一个空间，公开技能全站可见",
+          "发布或更新自己的公开技能，由平台管理员审核",
+          "修改他人公开技能，先由技能所有者同意，再由平台管理员审核"
+        ]
       },
       "ADVANCED": {
         "title": "高级模式",
-        "description": "按空间管理。空间负责人审核成员加入和团队发布。"
+        "rules": [
+          "私有技能仅本人可见，免人工审核",
+          "公开技能可设置为全局可见或所在空间可见",
+          "加入空间由空间所有者或管理员审核",
+          "团队技能由空间管理员审核，全局技能由平台管理员审核",
+          "修改他人已发布的技能，先由技能所有者同意，再按所在空间审核"
+        ]
       }
     },
     "downgrade": "确认后取消在途事项，受影响用户需要重新提交。已发布的全局技能继续分发。",
@@ -589,6 +607,10 @@
     "privacy": "隐私政策"
   },
   "register": {
+    "submitForApproval": "提交注册",
+    "pendingApproval": "注册已提交，管理员审核通过后即可登录。",
+    "reviewRequired": "注册后需管理员审核。",
+    "invitedEmail": "请使用收到邀请的邮箱注册。",
     "title": "创建账号",
     "subtitle": "支持本地注册，也可以直接使用 OAuth 登录进入平台。",
     "eyebrow": "创建个人账号",
@@ -1673,6 +1695,13 @@
     "starCountTag": "{{value}} 个星标"
   },
   "adminUsers": {
+    "inviteMember": "邀请成员",
+    "inviteEmail": "成员邮箱",
+    "inviteEmailHelp": "填写成员邮箱，生成一次性注册链接。",
+    "createInviteLink": "生成邀请链接",
+    "inviteLink": "邀请链接",
+    "copyInviteLink": "复制邀请链接",
+    "inviteShareHelp": "把链接发给该成员。链接 24 小时有效，仅限该邮箱注册一次。",
     "title": "用户管理",
     "subtitle": "管理平台用户和权限",
     "searchLabel": "搜索用户",
@@ -2790,6 +2819,10 @@
     "pageIndicator": "第 {{page}} / {{total}} 页"
   },
   "systemConfig": {
+    "memberActivationTitle": "成员账号生效规则",
+    "memberActivationHelp": "适用于使用邮箱和密码注册的新账号。账号开通后自动加入全局空间。",
+    "memberActivationImmediate": "用户注册后立即生效",
+    "memberActivationManaged": "仅管理员邀请或审核后生效",
     "upToDate": "当前设置已保存",
     "independentSettings": "配置按所属分区独立保存。",
     "operationsNavigation": "通知与维护内容",
