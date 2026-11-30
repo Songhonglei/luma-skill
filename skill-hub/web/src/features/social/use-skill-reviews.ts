@@ -49,8 +49,23 @@ interface ReviewInput extends Omit<GeneratedReviewInput, 'score' | 'reviewText'>
   reviewText: string
 }
 
-async function listReviews(skillId: number, page: number): Promise<SkillReviewPage> {
-  return fetchJson<SkillReviewPage>(`${WEB_API_PREFIX}/skills/${skillId}/reviews?page=${page}&size=20`)
+const PREVIEW_SIZE = 5
+const MAX_REVIEW_PAGE_SIZE = 100
+
+async function listReviews(skillId: number, page: number, size: number, signal: AbortSignal): Promise<SkillReviewPage> {
+  return fetchJson<SkillReviewPage>(`${WEB_API_PREFIX}/skills/${skillId}/reviews?page=${page}&size=${size}`, { signal })
+}
+
+async function listAllReviews(skillId: number, signal: AbortSignal): Promise<SkillReviewPage> {
+  const first = await listReviews(skillId, 0, MAX_REVIEW_PAGE_SIZE, signal)
+  const reviews = new Map(first.items.map(item => [item.id, item]))
+  for (let page = 1; page * MAX_REVIEW_PAGE_SIZE < first.total; page += 1) {
+    const next = await listReviews(skillId, page, MAX_REVIEW_PAGE_SIZE, signal)
+    if (next.items.length === 0) break
+    for (const item of next.items) reviews.set(item.id, item)
+    if ((page + 1) * MAX_REVIEW_PAGE_SIZE >= next.total) break
+  }
+  return { ...first, items: [...reviews.values()] }
 }
 
 async function getMyReview(skillId: number): Promise<MySkillReview> {
@@ -80,12 +95,18 @@ async function moderateReview(reviewId: number, action: 'hide' | 'restore'): Pro
   })
 }
 
-export function useSkillReviews(skillId: number, page: number) {
-  return useQuery({
-    queryKey: ['skills', skillId, 'reviews', page],
-    queryFn: () => listReviews(skillId, page),
+export function useSkillReviews(skillId: number, expanded: boolean) {
+  const preview = useQuery({
+    queryKey: ['skills', skillId, 'reviews', 'preview'],
+    queryFn: ({ signal }) => listReviews(skillId, 0, PREVIEW_SIZE, signal),
     enabled: skillId > 0,
   })
+  const full = useQuery({
+    queryKey: ['skills', skillId, 'reviews', 'full'],
+    queryFn: ({ signal }) => listAllReviews(skillId, signal),
+    enabled: skillId > 0 && expanded,
+  })
+  return { preview, full }
 }
 
 export function useMySkillReview(skillId: number, enabled: boolean) {

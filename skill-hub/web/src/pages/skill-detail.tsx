@@ -2,7 +2,7 @@ import { startTransition, useCallback, useEffect, useRef, useState, type MouseEv
 import { useTranslation } from 'react-i18next'
 import { Link, useParams, useNavigate, useRouterState, useSearch } from '@tanstack/react-router'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, Bell, Bookmark, Boxes, ChevronDown, ChevronUp, Clock, Copy, Download, Flag, GitCompareArrows, Globe, Info, Lock, MessageSquare, MoreHorizontal, Settings2, ShieldCheck, Terminal, Users, type LucideIcon } from 'lucide-react'
+import { ArrowLeft, Bell, Bookmark, Boxes, ChevronDown, ChevronUp, Clock, Copy, Download, Eye, Flag, GitCompareArrows, Globe, Info, Lock, MessageSquare, MoreHorizontal, RotateCw, Send, Settings2, ShieldCheck, Terminal, Trash2, Undo2, Upload, Users, type LucideIcon } from 'lucide-react'
 import { SkillInstructions } from '@/features/skill/skill-instructions'
 import { MarkdownRenderer } from '@/features/skill/markdown-renderer'
 import { SkillVisibilityDialog } from '@/features/skill/skill-visibility-dialog'
@@ -894,6 +894,8 @@ export function SkillDetailPage() {
     ? selectedVersionEntry.version
     : promotionVersion?.version ?? publishedVersions[0]?.version
   const canCompare = skill.canManageLifecycle && !!compareFrom && publishedVersions.length > 1
+  const hasPrivatePublishActions = skill.canManageLifecycle && skill.visibility === 'PRIVATE'
+    && versions?.some(version => version.status === 'UPLOADED')
 
   const copyDetailText = async (text: string) => {
     try {
@@ -922,12 +924,25 @@ export function SkillDetailPage() {
           <div className="flex min-w-0 items-start gap-3">
             <SkillAvatar name={selectedDisplayName ?? skill.displayName} url={skill.avatarUrl} size="size-11 text-lg" />
             <div className="min-w-0 flex-1">
-              <div className="flex min-w-0 items-center gap-1.5">
-                <h1 className="text-balance break-words text-2xl font-semibold leading-tight tracking-tight [overflow-wrap:anywhere] sm:text-3xl">{selectedDisplayName}</h1>
-                <IconAction data-analytics-id="skill.coordinate.copy" label={t('skillDetail.copyCoordinate')} variant="ghost"
-                  className="text-muted-foreground" onClick={() => copyDetailText(`@${skill.namespace}/${skill.slug}`)}>
-                  <Copy aria-hidden="true" className="size-4" />
-                </IconAction>
+              <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                <h1 className="text-balance break-words text-2xl min-w-0 max-w-full font-semibold leading-tight tracking-tight [overflow-wrap:anywhere] sm:text-3xl">{selectedDisplayName}</h1>
+                {selectedVersionEntry && (
+                  <span className="max-w-full break-all rounded-md border border-primary/20 bg-primary/5 px-2 py-1 font-mono text-xs text-primary">
+                    {selectedVersionEntry.syncRevision != null ? t('review.githubRevisionValue', { count: selectedVersionEntry.syncRevision }) : `v${selectedVersionEntry.version}`}
+                  </span>
+                )}
+                <div className="flex shrink-0 items-center">
+                  <IconAction data-analytics-id="skill.coordinate.copy" label={t('skillDetail.copyCoordinate')} variant="ghost"
+                    className="text-muted-foreground" onClick={() => copyDetailText(`@${skill.namespace}/${skill.slug}`)}>
+                    <Copy aria-hidden="true" className="size-4" />
+                  </IconAction>
+                  {showManagement && (
+                    <IconAction ref={managementTrigger} data-analytics-id="skill.management.open" label={t('skillDetail.management')}
+                      variant="ghost" className="text-muted-foreground" onClick={() => setManagementOpen(true)}>
+                      <Settings2 aria-hidden="true" className="size-4" />
+                    </IconAction>
+                  )}
+                </div>
               </div>
               <div className="mt-2 flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs">
                 <code className="min-w-0 break-all text-muted-foreground">@{skill.namespace}/{skill.slug}</code>
@@ -964,11 +979,6 @@ export function SkillDetailPage() {
                 {!isPendingPreview && (isRejectedPreview || hasRejectedOwnerPreview) && skill.canManageLifecycle && (
                   <span className="badge-soft bg-red-100 text-red-900 dark:bg-red-950/60 dark:text-red-300">
                     {t('skillDetail.rejectedBadge')}
-                  </span>
-                )}
-                {selectedVersionEntry && (
-                  <span className="max-w-full break-all rounded-md border border-primary/20 bg-primary/5 px-2 py-1 font-mono text-primary">
-                    {selectedVersionEntry.syncRevision != null ? t('review.githubRevisionValue', { count: selectedVersionEntry.syncRevision }) : `v${selectedVersionEntry.version}`}
                   </span>
                 )}
                 {selectedVersionDetail && <span className="inline-flex flex-wrap items-center gap-2">
@@ -1200,16 +1210,16 @@ export function SkillDetailPage() {
                 {(canCompare || comparePair) && (
                   <div className="mb-3 flex justify-end">
                     {comparePair ? (
-                      <Button size="sm" variant="outline" data-analytics-id="skill.comparison.close" onClick={() => setComparePair(null)}>
-                        <ArrowLeft aria-hidden="true" className="size-4" />{t('skillDetail.backToVersions')}
-                      </Button>
+                      <IconAction label={t('skillDetail.backToVersions')} data-analytics-id="skill.comparison.close" onClick={() => setComparePair(null)}>
+                        <ArrowLeft aria-hidden="true" className="size-4" />
+                      </IconAction>
                     ) : (
-                      <Button size="sm" variant="outline" data-analytics-id="skill.comparison.open" onClick={() => {
+                      <IconAction label={t('skillDetail.compareVersions')} data-analytics-id="skill.comparison.open" onClick={() => {
                         const from = publishedVersions.find(version => version.version !== compareFrom)?.version
                         if (from && compareFrom) setComparePair({ from, to: compareFrom })
                       }}>
-                        <GitCompareArrows aria-hidden="true" className="size-4" />{t('skillDetail.compareVersions')}
-                      </Button>
+                        <GitCompareArrows aria-hidden="true" className="size-4" />
+                      </IconAction>
                     )}
                   </div>
                 )}
@@ -1219,13 +1229,13 @@ export function SkillDetailPage() {
                 ) : versions && versions.length > 0 ? (
                   <div className="space-y-0 divide-y divide-border/40">
                     {versions.map((version) => (
-                      <div key={version.id} className="py-5 first:pt-0 last:pb-0">
-                        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 mb-2">
-                          <span className="font-semibold font-heading text-foreground flex items-center gap-2 flex-wrap min-w-0">
-                            <span className="max-w-full break-all px-2.5 py-0.5 rounded-full bg-primary/10 text-primary text-sm font-mono">
+                      <div key={version.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2 py-4 md:grid-cols-[minmax(0,1fr)_minmax(8rem,10rem)_auto]">
+                        <div className="min-w-0 space-y-2">
+                          <div className="flex min-w-0 flex-wrap items-center gap-2 font-medium">
+                            <span className="max-w-full break-all rounded-full bg-primary/10 px-2.5 py-0.5 font-mono text-sm text-primary">
                               {version.syncRevision ? t('review.githubRevisionValue', { count: version.syncRevision }) : `v${version.version}`}
                             </span>
-                            {version.syncRevision && <span className="max-w-full break-all text-xs font-normal text-muted-foreground">{version.version}</span>}
+                            {version.syncRevision && <span className="max-w-full break-all text-xs text-muted-foreground">{version.version}</span>}
                             {version.status && (
                               <span className="rounded-full border border-border/60 bg-secondary/40 px-2.5 py-0.5 text-xs text-muted-foreground">
                                 {resolveVersionStatusLabel(version.status)}
@@ -1238,73 +1248,73 @@ export function SkillDetailPage() {
                                   : 'skillDetail.currentVersion')}
                               </span>
                             )}
-                          </span>
-                          <div className="flex flex-wrap items-center gap-3">
-                            <Button size="sm" variant="outline" disabled={version.version === selectedVersion} data-analytics-id="skill.version.view" onClick={() => showVersion(version.version)}>{t(version.version === selectedVersion ? 'skillDetail.viewingThisVersion' : 'skillDetail.viewThisVersion')}</Button>
-                            <span className="text-sm text-muted-foreground">
-                              {formatLocalDateTime(version.publishedAt, i18n.language)}
-                            </span>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+                            <span>{t('skillDetail.fileCount', { count: version.fileCount })}</span>
+                            <span aria-hidden="true" className="size-1 rounded-full bg-muted-foreground/40" />
+                            <span>{(version.totalSize / 1024).toFixed(1)} KB</span>
+                          </div>
+                        </div>
+                        <span className="row-start-2 min-w-0 text-xs text-muted-foreground md:col-start-2 md:row-start-1 md:self-start md:pt-2">
+                          {formatLocalDateTime(version.publishedAt, i18n.language)}
+                        </span>
+                        <div className={cn('col-start-2 row-start-1 grid grid-flow-col grid-rows-1 gap-1 md:col-start-3',
+                          hasPrivatePublishActions ? 'grid-cols-[repeat(4,2.25rem)]' : 'grid-cols-[repeat(3,2.25rem)]')}>
+                          <IconAction data-analytics-id="skill.version.view"
+                            label={t(version.version === selectedVersion ? 'skillDetail.viewingThisVersion' : 'skillDetail.viewThisVersion')}
+                            variant={version.version === selectedVersion ? 'soft' : 'outline'}
+                            disabled={version.version === selectedVersion} onClick={() => showVersion(version.version)}>
+                            <Eye aria-hidden="true" className="size-4" />
+                          </IconAction>
+                          <div>
                             {skill.canManageLifecycle && canRereleaseVersion(version.status) && (
-                              <Button data-analytics-id="skill.rerelease.open"
-                                size="sm"
-                                variant="outline"
-                                onClick={() => handleOpenRerelease(version.version)}
-                              >
-                                {t('skillDetail.rereleaseVersion')}
-                              </Button>
+                              <IconAction data-analytics-id="skill.rerelease.open" label={t('skillDetail.rereleaseVersion')}
+                                onClick={() => handleOpenRerelease(version.version)}>
+                                <RotateCw aria-hidden="true" className="size-4" />
+                              </IconAction>
                             )}
+                            {hasPrivatePublishActions && version.status === 'UPLOADED' && (
+                              <IconAction data-analytics-id="skill.version.publish" label={t('skillDetail.confirmPublish')}
+                                onClick={() => setConfirmPublishTarget(version.version)}>
+                                <Upload aria-hidden="true" className="size-4" />
+                              </IconAction>
+                            )}
+                          </div>
+                          {hasPrivatePublishActions && (
+                            <div>
+                              {version.status === 'UPLOADED' && (
+                                <IconAction data-analytics-id="skill.review.submit" label={t('skillDetail.submitReview')}
+                                  onClick={() => setSubmitReviewTarget(version.version)}>
+                                  <Send aria-hidden="true" className="size-4" />
+                                </IconAction>
+                              )}
+                            </div>
+                          )}
+                          <div className="text-destructive">
                             {skill.canManageLifecycle && canDeleteVersion(version.status) && !isLastVersion && (
-                              <Button data-analytics-id="skill.version.delete"
-                                size="sm"
-                                variant="outline"
-                                onClick={() => setDeleteVersionTarget(version.version)}
-                              >
-                                {t('skillDetail.deleteVersion')}
-                              </Button>
+                              <IconAction data-analytics-id="skill.version.delete" label={t('skillDetail.deleteVersion')}
+                                className="text-destructive hover:text-destructive" onClick={() => setDeleteVersionTarget(version.version)}>
+                                <Trash2 aria-hidden="true" className="size-4" />
+                              </IconAction>
                             )}
                             {skill.canManageLifecycle && canWithdrawVersion(version.status) && (
-                              <Button data-analytics-id="skill.review.withdraw"
-                                size="sm"
-                                variant="outline"
-                                onClick={() => setWithdrawVersionTarget(version.version)}
-                              >
-                                {t('skillDetail.withdrawReview')}
-                              </Button>
+                              <IconAction data-analytics-id="skill.review.withdraw" label={t('skillDetail.withdrawReview')}
+                                className="text-destructive hover:text-destructive" onClick={() => setWithdrawVersionTarget(version.version)}>
+                                <Undo2 aria-hidden="true" className="size-4" />
+                              </IconAction>
                             )}
-                            {skill.canManageLifecycle && version.status === 'UPLOADED' && skill.visibility === 'PRIVATE' && (
-                              <Button data-analytics-id="skill.version.publish"
-                                size="sm"
-                                variant="outline"
-                                onClick={() => setConfirmPublishTarget(version.version)}
-                              >
-                                {t('skillDetail.confirmPublish')}
-                              </Button>
-                            )}
-                            {skill.canManageLifecycle && version.status === 'UPLOADED' && skill.visibility === 'PRIVATE' && (
-                              <Button data-analytics-id="skill.review.submit"
-                                size="sm"
-                                variant="outline"
-                                onClick={() => setSubmitReviewTarget(version.version)}
-                              >
-                                {t('skillDetail.submitReview')}
-                              </Button>
-                            )}
-                            {governanceVisible && version.version === selectedVersion && (
-                              <Button data-analytics-id="skill.version.yank" size="sm" variant="destructive" onClick={() => yankMutation.mutate()} disabled={yankMutation.isPending}>
-                                {yankMutation.isPending ? t('skillDetail.processing') : t('skillDetail.yankVersion')}
-                              </Button>
+                            {governanceVisible && version.version === selectedVersion && version.status === 'PUBLISHED' && (
+                              <IconAction data-analytics-id="skill.version.yank" label={t(yankMutation.isPending ? 'skillDetail.processing' : 'skillDetail.yankVersion')}
+                                className="text-destructive hover:text-destructive" onClick={() => yankMutation.mutate()} disabled={yankMutation.isPending}>
+                                <Undo2 aria-hidden="true" className="size-4" />
+                              </IconAction>
                             )}
                           </div>
                         </div>
                         {version.changelog && (
-                          <p className="text-sm text-muted-foreground leading-relaxed">{version.changelog}</p>
+                          <p className="col-span-full min-w-0 break-words text-sm leading-relaxed text-muted-foreground [overflow-wrap:anywhere]">{version.changelog}</p>
                         )}
-                        <ComplianceSnapshotPanel snapshot={version.complianceSnapshot} className="mt-3" />
-                        <div className="text-xs text-muted-foreground mt-2 flex items-center gap-3">
-                          <span>{t('skillDetail.fileCount', { count: version.fileCount })}</span>
-                          <span className="w-1 h-1 rounded-full bg-muted-foreground/40" />
-                          <span>{(version.totalSize / 1024).toFixed(1)} KB</span>
-                        </div>
+                        <ComplianceSnapshotPanel snapshot={version.complianceSnapshot} className="col-span-full" />
                       </div>
                     ))}
                   </div>
@@ -1314,9 +1324,9 @@ export function SkillDetailPage() {
               </Card>
             </TabsContent>
           </Tabs>
-          <DetailDisclosure title={t('skillDetail.community')} icon={MessageSquare}>
+          <DetailDisclosure title={t('skillDetail.community')} icon={MessageSquare} initiallyOpen>
             {canInteract && !isFetchingSkill && <RatingInput skillId={skill.id} onRequireLogin={requireLogin} />}
-            <SkillReviews skillId={skill.id} canInteract={canInteract} onRequireLogin={requireLogin} />
+            <SkillReviews key={skill.id} skillId={skill.id} canInteract={canInteract} onRequireLogin={requireLogin} />
           </DetailDisclosure>
         </div>
 
@@ -1456,14 +1466,6 @@ export function SkillDetailPage() {
               <GithubSkillSourceCard source={skill.githubSource} version={publishedVersion.version} />
             )}
 
-            {showManagement && (
-              <div className="flex justify-end">
-                <Button ref={managementTrigger} data-analytics-id="skill.management.open" type="button" variant="outline" size="sm"
-                  aria-label={t('skillDetail.management')} onClick={() => setManagementOpen(true)}>
-                  <Settings2 aria-hidden="true" className="size-4" />{t('skillDetail.manage')}
-                </Button>
-              </div>
-            )}
           </DetailDisclosure>
 
         </aside>

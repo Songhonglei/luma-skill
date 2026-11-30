@@ -1,10 +1,9 @@
 import { avatarAssetUrl } from '@/shared/lib/avatar-asset-url'
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Loader2, MessageSquare, ShieldAlert, Star } from 'lucide-react'
+import { Loader2, ShieldAlert, Star } from 'lucide-react'
 import { useAuth } from '@/features/auth/use-auth'
 import { Button } from '@/shared/ui/button'
-import { Card } from '@/shared/ui/card'
 import { Textarea } from '@/shared/ui/textarea'
 import { formatLocalDateTime } from '@/shared/lib/date-time'
 import { toast } from '@/shared/lib/toast'
@@ -223,17 +222,18 @@ function ReviewRow({ skillId, review, canModerate }: {
 export function SkillReviews({ skillId, canInteract, onRequireLogin }: SkillReviewsProps) {
   const { t } = useTranslation()
   const { isAuthenticated, hasRole } = useAuth()
-  const [page, setPage] = useState(0)
+  const [expanded, setExpanded] = useState(false)
   const [editing, setEditing] = useState(false)
-  const reviews = useSkillReviews(skillId, page)
+  const { preview, full } = useSkillReviews(skillId, expanded)
+  const reviews = (expanded && full.data) || preview.data
   const mine = useMySkillReview(skillId, isAuthenticated)
   const clearMine = useClearSkillReview(skillId)
   const canModerate = hasRole('SKILL_ADMIN') || hasRole('SUPER_ADMIN')
-  const totalPages = reviews.data ? Math.ceil(reviews.data.total / reviews.data.size) : 0
+  const showMore = expanded ? full.isError || full.isFetching : Boolean(preview.data && preview.data.total > preview.data.items.length)
 
   const finishEditing = () => {
     setEditing(false)
-    setPage(0)
+    setExpanded(false)
   }
 
   const startEditing = () => {
@@ -248,24 +248,18 @@ export function SkillReviews({ skillId, canInteract, onRequireLogin }: SkillRevi
     clearMine.mutate(undefined, {
       onSuccess: () => {
         toast.success(t('skillReviews.deleted'))
-        setPage(0)
+        setExpanded(false)
       },
       onError: (error) => toast.error(t('skillReviews.deleteFailed'), error.message),
     })
   }
 
   return (
-    <Card className="p-6 space-y-5">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <MessageSquare className="h-5 w-5 text-primary" />
-            <h2 className="font-heading text-lg font-semibold">{t('skillReviews.title')}</h2>
-          </div>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {t('skillReviews.count', { count: reviews.data?.total ?? 0 })}
-          </p>
-        </div>
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm text-muted-foreground">
+          {reviews && t('skillReviews.count', { count: reviews.total })}
+        </p>
         {canInteract && !editing ? (
           <Button data-analytics-id="skill.comment.edit" variant="outline" onClick={startEditing}>
             {mine.data?.reviewed ? t('skillReviews.edit') : t('skillReviews.write')}
@@ -293,18 +287,18 @@ export function SkillReviews({ skillId, canInteract, onRequireLogin }: SkillRevi
         />
       ) : null}
 
-      {reviews.isLoading ? (
+      {!reviews && preview.isLoading ? (
         <div className="flex items-center justify-center py-10 text-muted-foreground">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
           {t('skillReviews.loading')}
         </div>
-      ) : reviews.isError ? (
+      ) : !reviews && preview.isError ? (
         <div className="rounded-xl border border-destructive/20 bg-destructive/5 p-4 text-sm text-destructive">
           {t('skillReviews.loadFailed')}
         </div>
-      ) : reviews.data?.items.length ? (
+      ) : reviews?.items.length ? (
         <div className="divide-y divide-border/50">
-          {reviews.data.items.map((review) => (
+          {reviews.items.map((review) => (
             <ReviewRow key={review.id} skillId={skillId} review={review} canModerate={canModerate} />
           ))}
         </div>
@@ -314,17 +308,16 @@ export function SkillReviews({ skillId, canInteract, onRequireLogin }: SkillRevi
         </div>
       )}
 
-      {page > 0 || totalPages > 1 ? (
-        <div className="flex items-center justify-end gap-2 border-t border-border/50 pt-4">
-          <Button data-analytics-id="skill.comment.previous" variant="outline" size="sm" disabled={page === 0} onClick={() => setPage((value) => value - 1)}>
-            {t('skillReviews.previous')}
-          </Button>
-          <span className="text-xs text-muted-foreground">{page + 1}/{Math.max(totalPages, 1)}</span>
-          <Button data-analytics-id="skill.comment.next" variant="outline" size="sm" disabled={page + 1 >= totalPages} onClick={() => setPage((value) => value + 1)}>
-            {t('skillReviews.next')}
+      {showMore && (
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          {expanded && full.isError && <span role="alert" className="text-sm text-destructive">{t('skillReviews.loadFailed')}</span>}
+          <Button data-analytics-id="skill.comment.more" variant="outline" size="sm"
+            disabled={expanded && full.isFetching}
+            onClick={() => expanded ? void full.refetch() : setExpanded(true)}>
+            {expanded && full.isFetching ? t('skillReviews.loading') : t('skillReviews.more')}
           </Button>
         </div>
-      ) : null}
-    </Card>
+      )}
+    </div>
   )
 }
