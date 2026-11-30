@@ -300,6 +300,10 @@ public class RegistryModeAppService {
                 WHERE status='PENDING'
                 """);
         jdbc.update("""
+                UPDATE skill_ownership_transfer SET status = 'CANCELLED', decided_at = CURRENT_TIMESTAMP
+                WHERE status IN ('AWAITING_OWNER', 'AWAITING_RECIPIENT') AND expires_at > CURRENT_TIMESTAMP
+                """);
+        jdbc.update("""
                 WITH revoked AS (DELETE FROM namespace_invitation WHERE consumed_at IS NULL RETURNING history_id)
                 UPDATE namespace_invitation_history SET ended_reason='REVOKED', ended_at=CURRENT_TIMESTAMP
                 WHERE id IN (SELECT history_id FROM revoked)

@@ -21,6 +21,8 @@ import java.util.Optional;
  */
 @Service
 public class SkillDeleteAppService {
+    @jakarta.persistence.PersistenceContext
+    private jakarta.persistence.EntityManager entityManager;
     private final SkillOwnerAccessPolicy ownerAccess;
 
     public record DeleteResult(Long skillId, String namespace, String slug, boolean deleted) {
@@ -115,8 +117,13 @@ public class SkillDeleteAppService {
                                              AuditRequestContext auditRequestContext,
                                              boolean enforcePortalOwnership,
                                              PlatformPrincipal principal) {
-        if (enforcePortalOwnership && !canDeleteFromPortal(skill, principal)) {
-            throw new DomainForbiddenException("error.forbidden");
+        if (enforcePortalOwnership) {
+            if (entityManager != null) {
+                entityManager.refresh(skill, jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
+            }
+            if (!canDeleteFromPortal(skill, principal)) {
+                throw new DomainForbiddenException("error.forbidden");
+            }
         }
         if (principal == null || !principal.platformRoles().contains("SKILL_ADMIN")) {
             ownerAccess.assertCanWrite(skill, actorUserId,

@@ -71,10 +71,12 @@ export function JoinPage() {
             ) : (
               <>
                 <p>{t('invitation.permissions')}</p>
-                <Button data-analytics-id="namespace.join.confirm" disabled={accept.isPending} onClick={() => accept.mutate()}>{t('invitation.confirm')}</Button>
                 {accept.error && !(accept.error instanceof ApiError && accept.error.status === 404) ? (
                   <p role="alert">{t('invitation.networkError')}</p>
                 ) : null}
+                <div className="flex justify-end">
+                  <Button data-analytics-id="namespace.join.confirm" disabled={accept.isPending} onClick={() => accept.mutate()}>{t('invitation.confirm')}</Button>
+                </div>
               </>
             )}
           </div>

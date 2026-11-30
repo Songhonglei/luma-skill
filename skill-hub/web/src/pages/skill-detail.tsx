@@ -1,3 +1,4 @@
+import { SkillTransferDialog } from '@/features/skill-transfer/skill-transfer-dialog'
 import { ContributeButton } from '@/features/registry/registry-actions'
 import { isSingleSpace, useRegistryMode } from '@/features/registry/registry-mode'
 import { startTransition, useCallback, useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
@@ -927,7 +928,10 @@ export function SkillDetailPage() {
   const globalStatusKey = pendingRevocation ? 'skillDetail.globalRevocationInReview'
     : promotionPending ? (globallyEnabled ? 'skillDetail.globalUpdateInReview' : 'skillDetail.globalEnableInReview')
       : globallyEnabled ? 'skillDetail.globalEnabled' : 'skillDetail.globalDisabled'
-  const showManagement = skill.canManageLifecycle || showPromotionManagement || canManageLabels || canHideSkill
+  const canStartTransfer = !!user && !skill.hidden && skill.status === 'ACTIVE'
+    && (user.userId === skill.ownerId ? !skill.ownerReadOnly
+      : myNamespaces?.some(item => item.slug === namespace && item.currentUserRole === 'OWNER') === true)
+  const showManagement = canStartTransfer || skill.canManageLifecycle || showPromotionManagement || canManageLabels || canHideSkill
     || Boolean(canManageSecurityScan && securityAuditVersion?.status === 'SCAN_FAILED') || canTakeDownAvatar
   const canOpenReport = canInteract && canReport
   const compareFrom = selectedVersionEntry?.status === 'PUBLISHED' ? selectedVersionEntry.version : publishedVersions[0]?.version
@@ -1552,7 +1556,7 @@ export function SkillDetailPage() {
             isSuperAdmin={hasRole('SUPER_ADMIN')}
           />}
 
-          {(skill.canManageLifecycle || showPromotionManagement || canHideSkill) && (
+          {(canStartTransfer || skill.canManageLifecycle || showPromotionManagement || canHideSkill) && (
             <Card className="space-y-3 rounded-lg p-4">
               <h3 className="flex items-center gap-2 text-sm font-semibold">
                 <Settings2 aria-hidden="true" className="size-4 text-muted-foreground" />
@@ -1571,6 +1575,10 @@ export function SkillDetailPage() {
                     </div>
                   ))}
                 </dl>
+              )}
+              {canStartTransfer && skill.ownerId && user && (
+                <SkillTransferDialog skillId={skill.id} coordinate={`@${namespace}/${slug}`} currentOwner={skill.ownerId}
+                  actor={user.userId} delegated={user.userId !== skill.ownerId} />
               )}
               {showPromotionManagement && (
                 <div className="space-y-2.5 rounded-lg border border-border/60 bg-muted/25 p-3">

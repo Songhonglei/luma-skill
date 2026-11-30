@@ -1,3 +1,5 @@
+import { SkillTransferPanel } from '@/features/skill-transfer/skill-transfer-panel'
+import { RegistryContributionWork } from '@/features/registry/registry-actions'
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { Eye } from 'lucide-react'
@@ -58,14 +60,20 @@ export function ReviewsPage() {
   const isUserAdmin = hasRole('USER_ADMIN') || hasRole('SUPER_ADMIN')
   const managedNamespaces = namespaces.filter((namespace) => namespace.type === 'TEAM' && canManageNamespaceReviews(namespace.currentUserRole))
   const canReviewSkills = isSkillAdmin || managedNamespaces.length > 0
-  const profileMode = isUserAdmin && (search.type === 'profile' || (!canReviewSkills && !namespacesQuery.isLoading))
+  const profileMode = isUserAdmin && search.type === 'profile' && !search.transfer
+  const transferOnly = applied.reviewKind === 'SKILL_TRANSFER'
+  const showTransfers = transferOnly || applied.reviewKind === 'ALL'
   const scopes = useReviewScopes(canReviewSkills && !profileMode)
   const scope = scopes.data?.find((item) => item.slug === applied.namespace)
   const scopePending = !scopes.data || (applied.namespace !== 'ALL' && !scope)
+  const canQuery = canReviewSkills && !profileMode && !transferOnly && !scopePending
   const query = useReviewList(applied.status, applied.namespace === 'ALL' ? undefined : scope?.id,
-    page, PAGE_SIZE, applied.sortDirection, canReviewSkills && !profileMode && !scopePending,
+    page, PAGE_SIZE, applied.sortDirection, canQuery,
     { q: applied.q.trim(), reviewKind: applied.reviewKind, originType: applied.originType })
-  const options = (scopes.data ?? []).map((item) => ({ value: item.slug, label: item.displayName || item.slug }))
+  const options = [...new Map([...namespaces, ...(scopes.data ?? [])]
+    .map(item => [item.slug, { value: item.slug, label: item.displayName || item.slug }])).values()]
+  const selectedPersonalScope = applied.namespace !== 'ALL' && namespaces.some(item => item.slug === applied.namespace) && !scope
+  const showSkillQueue = canReviewSkills && !transferOnly && (!scopes.data || !selectedPersonalScope)
 
   const applyNow = (filters: ReviewCenterFilters, nextPage = 0) => {
     const normalized = { ...filters, q: filters.q.trim() }
@@ -73,7 +81,7 @@ export function ReviewsPage() {
     setPage(nextPage)
     void navigate({ to: '/dashboard/reviews', search: reviewCenterSearch(normalized, nextPage) })
     // A repeated query or reset must refresh the same key rather than silently reuse a stale result.
-    if (!scopePending && JSON.stringify(normalized) === JSON.stringify(applied) && nextPage === page) {
+    if (canQuery && JSON.stringify(normalized) === JSON.stringify(applied) && nextPage === page) {
       void query.refetch()
     }
   }
@@ -122,21 +130,20 @@ export function ReviewsPage() {
     </>
   }
 
-  if (namespacesQuery.isLoading && !isSkillAdmin) {
-    return <div className="space-y-6"><DashboardPageHeader title={t('reviewCenter.title')} /><div className="h-40 animate-shimmer rounded-lg" aria-label={t('reviewCenter.loading')} /></div>
-  }
-  if (!canReviewSkills && !isUserAdmin) {
-    return <div className="space-y-6"><DashboardPageHeader title={t('reviewCenter.title')} /><Card className="p-6" role="alert"><p>{t(namespacesQuery.isError ? 'reviewCenter.scopeFailed' : 'reviewCenter.noPermission')}</p>{namespacesQuery.isError && <Button type="button" variant="outline" className="mt-3" onClick={() => void namespacesQuery.refetch()}>{t('reviewCenter.retry')}</Button>}</Card></div>
-  }
-
   return <div className="space-y-4 sm:space-y-6">
     <DashboardPageHeader title={t('reviewCenter.title')}
-      actions={isUserAdmin && canReviewSkills ? <Link to="/dashboard/reviews" search={profileMode ? {} : { type: 'profile' }} className={buttonVariants({ variant: 'outline' })}>{t(profileMode ? 'reviewCenter.skillQueue' : 'reviewCenter.profileQueue')}</Link> : null} />
+      actions={isUserAdmin ? <Link to="/dashboard/reviews" search={profileMode ? {} : { type: 'profile' }} className={buttonVariants({ variant: 'outline' })}>{t(profileMode ? 'reviewCenter.skillQueue' : 'reviewCenter.profileQueue')}</Link> : null} />
     {profileMode ? <ProfileReviewTable /> : <div className="space-y-4 sm:space-y-6">
-      <ReviewCenterFilterForm value={applied} namespaces={options} namespaceLoading={scopes.isLoading || scopes.isError} onChange={apply} onReset={() => apply({ ...DEFAULT_REVIEW_FILTERS })} />
-      {scopes.isError && <div role="alert" className="flex flex-wrap items-center gap-3 text-sm"><p className="text-destructive">{t('reviewCenter.scopeFailed')}</p><Button type="button" size="sm" variant="outline" onClick={() => void scopes.refetch()}>{t('reviewCenter.retry')}</Button></div>}
+      <ReviewCenterFilterForm value={applied} namespaces={options} namespaceLoading={!options.length && (scopes.isLoading || namespacesQuery.isLoading)}
+        kinds={canReviewSkills ? undefined : ['ALL', 'SKILL_TRANSFER']} onChange={apply} onReset={() => apply({ ...DEFAULT_REVIEW_FILTERS })} />
+      {(showTransfers || search.transfer) && <SkillTransferPanel view="INCOMING" selectedId={search.transfer}
+        filters={{ q: applied.q, status: applied.status, namespace: applied.namespace }}
+        fallback={showSkillQueue ? undefined : <Card><EmptyState title={t('reviewCenter.empty')} /></Card>} />}
+      {applied.reviewKind === 'ALL' && (applied.status === 'ALL' || applied.status === 'PENDING') &&
+        <RegistryContributionWork q={applied.q} namespace={applied.namespace} />}
+      {showSkillQueue && scopes.isError && <div role="alert" className="flex flex-wrap items-center gap-3 text-sm"><p className="text-destructive">{t('reviewCenter.scopeFailed')}</p><Button type="button" size="sm" variant="outline" onClick={() => void scopes.refetch()}>{t('reviewCenter.retry')}</Button></div>}
       {batch.dialogs}
-      <ReviewResultsPanel selected={batch.selected.length > 0} busy={query.isFetching} header={batch.toolbar ?? <>
+      {showSkillQueue && <ReviewResultsPanel selected={batch.selected.length > 0} busy={query.isFetching} header={batch.toolbar ?? <>
           <h2 className="text-sm font-medium">{query.isLoading || scopePending ? t('reviewCenter.loading') : query.isError ? t('reviewCenter.results') : t('reviewCenter.resultsCount', { count: query.data?.totalElements ?? 0 })}</h2>
           <Button variant="ghost" size="sm" className="md:hidden" disabled={batch.busy || !query.data?.items.some(isBatchReviewTask)} onClick={() => batch.selectPage(query.data?.items ?? [])}>{t('reviewBatch.selectPage')}</Button>
           <Select value={applied.sortDirection} onValueChange={(sortDirection) => apply({ ...applied, sortDirection: sortDirection === 'ASC' ? 'ASC' : 'DESC' })}>
@@ -161,7 +168,7 @@ export function ReviewsPage() {
                   <div className="divide-y divide-border px-4 md:hidden">{query.data.items.map((review) => <article key={review.id} className="space-y-4 py-5"><div className="flex items-start gap-3"><label className="flex min-h-11 min-w-11 items-center justify-center">{batch.checkbox(review)}</label>{renderObject(review)}</div><div>{renderMetadata(review)}</div><div className="flex items-end justify-between gap-4"><p className="min-w-0 break-words text-xs text-muted-foreground">{review.submittedByName || review.submittedBy} · {t(`reviewCenter.origin.${review.originType || 'USER'}`)}<span className="mt-1 block">{formatDate(review.submittedAt)}</span></p><Button data-analytics-id="review.detail.open" variant="link" className="shrink-0" onClick={() => openReview(review)}>{t('reviewCenter.open')}</Button></div></article>)}</div>
                   <div className="flex flex-wrap items-center justify-between gap-x-3 border-t px-4 pt-2 text-xs text-muted-foreground sm:pt-0"><p>{t('reviewCenter.pageSummary', { total: query.data.totalElements, page: page + 1 })}</p><Pagination analyticsId="review.list.paginate" page={page} totalPages={Math.max(query.data.totalPages, 1)} onPageChange={nextPage => apply(applied, nextPage)} /></div>
                 </>}
-      </ReviewResultsPanel>
+      </ReviewResultsPanel>}
     </div>}
   </div>
 }

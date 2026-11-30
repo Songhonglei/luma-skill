@@ -4,8 +4,10 @@ import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
+import org.hibernate.annotations.DynamicUpdate;
 
 @Entity
+@DynamicUpdate
 @Table(name = "skill")
 public class Skill {
 
@@ -136,6 +138,11 @@ public class Skill {
 
     public String getOwnerId() {
         return ownerId;
+    }
+
+    void transferOwnership(String recipientId, String actorId) {
+        ownerId = recipientId;
+        updatedBy = actorId;
     }
 
     public Long getSourceSkillId() {

@@ -1580,8 +1580,6 @@ class SkillPublishServiceTest {
         // Existing skill owned by another user with a published version
         Skill existingSkill = new Skill(1L, "test-skill", "user-100", SkillVisibility.PUBLIC);
         setId(existingSkill, 1L);
-        SkillVersion publishedVersion = new SkillVersion(1L, "0.1.0", "user-100");
-        publishedVersion.setStatus(SkillVersionStatus.PUBLISHED);
 
         when(namespaceRepository.findBySlug(namespaceSlug)).thenReturn(Optional.of(namespace));
         when(namespaceMemberRepository.findByNamespaceIdAndUserId(any(), eq(publisherId))).thenReturn(Optional.of(member));
@@ -1589,7 +1587,6 @@ class SkillPublishServiceTest {
         when(skillMetadataParser.parse(skillMdContent)).thenReturn(metadata);
         when(prePublishValidator.validate(any())).thenReturn(ValidationResult.pass());
         when(skillRepository.findByNamespaceIdAndSlug(any(), eq("test-skill"))).thenReturn(List.of(existingSkill));
-        when(skillVersionRepository.findBySkillIdAndStatus(1L, SkillVersionStatus.PUBLISHED)).thenReturn(List.of(publishedVersion));
 
         assertThrows(DomainBadRequestException.class, () -> service.publishFromEntries(
                 namespaceSlug, entries, publisherId, SkillVisibility.PUBLIC, Set.of()
@@ -1612,8 +1609,6 @@ class SkillPublishServiceTest {
 
         Skill existingSkill = new Skill(1L, "test-skill", "user-100", SkillVisibility.PRIVATE);
         setId(existingSkill, 1L);
-        SkillVersion publishedVersion = new SkillVersion(1L, "0.1.0", "user-100");
-        publishedVersion.setStatus(SkillVersionStatus.PUBLISHED);
 
         when(namespaceRepository.findBySlug(namespaceSlug)).thenReturn(Optional.of(namespace));
         when(namespaceMemberRepository.findByNamespaceIdAndUserId(any(), eq(publisherId))).thenReturn(Optional.of(member));
@@ -1621,7 +1616,6 @@ class SkillPublishServiceTest {
         when(skillMetadataParser.parse(skillMdContent)).thenReturn(metadata);
         when(prePublishValidator.validate(any())).thenReturn(ValidationResult.pass());
         when(skillRepository.findByNamespaceIdAndSlug(any(), eq("test-skill"))).thenReturn(List.of(existingSkill));
-        when(skillVersionRepository.findBySkillIdAndStatus(1L, SkillVersionStatus.PUBLISHED)).thenReturn(List.of(publishedVersion));
 
         DomainBadRequestException ex = assertThrows(DomainBadRequestException.class, () -> service.publishFromEntries(
                 namespaceSlug, entries, publisherId, SkillVisibility.PRIVATE, Set.of()
@@ -1630,7 +1624,7 @@ class SkillPublishServiceTest {
     }
 
     @Test
-    void testPublishFromEntries_ShouldAllowWhenOtherOwnerHasNonPublishedSkill() throws Exception {
+    void testPublishFromEntries_ShouldRejectWhenOtherOwnerHasNonPublishedSkill() throws Exception {
         String namespaceSlug = "test-ns";
         String publisherId = "user-200";
         String skillMdContent = "---\nname: test-skill\ndescription: Test\nversion: 1.0.0\n---\nBody";
@@ -1647,31 +1641,17 @@ class SkillPublishServiceTest {
         Skill existingSkill = new Skill(1L, "test-skill", "user-100", SkillVisibility.PUBLIC);
         setId(existingSkill, 1L);
 
-        Skill newSkill = new Skill(1L, "test-skill", publisherId, SkillVisibility.PUBLIC);
-        setId(newSkill, 2L);
-
         when(namespaceRepository.findBySlug(namespaceSlug)).thenReturn(Optional.of(namespace));
         when(namespaceMemberRepository.findByNamespaceIdAndUserId(any(), eq(publisherId))).thenReturn(Optional.of(member));
         when(skillPackageValidator.validate(entries)).thenReturn(ValidationResult.pass());
         when(skillMetadataParser.parse(skillMdContent)).thenReturn(metadata);
         when(prePublishValidator.validate(any())).thenReturn(ValidationResult.pass());
         when(skillRepository.findByNamespaceIdAndSlug(any(), eq("test-skill"))).thenReturn(List.of(existingSkill));
-        when(skillVersionRepository.findBySkillIdAndStatus(1L, SkillVersionStatus.PUBLISHED)).thenReturn(List.of());
-        when(skillRepository.findByNamespaceIdAndSlugAndOwnerId(any(), eq("test-skill"), eq(publisherId))).thenReturn(Optional.empty());
-        when(skillRepository.save(any(Skill.class))).thenReturn(newSkill);
-        when(skillVersionRepository.findBySkillIdAndVersion(any(), eq("1.0.0"))).thenReturn(Optional.empty());
-        when(skillVersionRepository.save(any(SkillVersion.class))).thenAnswer(invocation -> {
-            SkillVersion saved = invocation.getArgument(0);
-            if (saved.getId() == null) setId(saved, 10L);
-            return saved;
-        });
+        DomainBadRequestException exception = assertThrows(DomainBadRequestException.class,
+                () -> service.publishFromEntries(namespaceSlug, entries, publisherId, SkillVisibility.PUBLIC, Set.of()));
 
-        SkillPublishService.PublishResult result = service.publishFromEntries(
-                namespaceSlug, entries, publisherId, SkillVisibility.PUBLIC, Set.of()
-        );
-
-        assertNotNull(result);
-        assertEquals("test-skill", result.slug());
+        assertEquals("error.skill.publish.nameConflict", exception.messageCode());
+        verify(skillRepository, never()).save(any());
     }
 
     @Test
@@ -2194,9 +2174,6 @@ class SkillPublishServiceTest {
                 new SkillMetadata("test-skill", "Test", "1.0.0", "Body", Map.of()));
         when(prePublishValidator.validate(any())).thenReturn(ValidationResult.pass());
         when(skillRepository.findByNamespaceIdAndSlug(1L, "test-skill")).thenReturn(List.of(concurrent));
-        when(skillVersionRepository.findBySkillIdAndStatus(22L, SkillVersionStatus.PUBLISHED))
-                .thenReturn(List.of());
-
         DomainBadRequestException exception = assertThrows(DomainBadRequestException.class,
                 () -> service.publishBundleMemberFromEntries(
                         "test-ns", null, "test-skill", "1.0.0", entries, entryHashes(entries), actorId,

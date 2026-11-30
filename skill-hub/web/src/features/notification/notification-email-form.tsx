@@ -42,9 +42,16 @@ function NotificationEmailContactFields() {
         {!value.email ? <Link to="/settings/security" className="text-sm underline">{t('notificationEmail.manageEmail')}</Link> : null}
         {!value.verified && value.email ? <>
           <p className="text-sm text-muted-foreground">{t('notificationEmail.verifyHelp')}</p>
-          <form className="flex flex-wrap items-end gap-2" onSubmit={(event) => { event.preventDefault(); if (canVerify && !busy && /^\d{6}$/.test(code)) verify.mutate(code, { onSuccess: () => setCode('') }) }}><div className="space-y-1"><Label htmlFor="notification-email-code">{t('notificationEmail.code')}</Label><Input id="notification-email-code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} pattern="[0-9]{6}" className="w-40" value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, '').slice(0, 6))} disabled={busy || !canVerify} /></div>
-          <Button type="button" size="sm" disabled={!canVerify || busy || remaining > 0} variant="outline" onClick={() => requestCode.mutate(i18n.language.startsWith('zh') ? 'zh' : 'en')}>{remaining ? t('notificationEmail.resendIn', { seconds: remaining }) : t('notificationEmail.sendCode')}</Button>
-          <Button type="submit" size="sm" disabled={!canVerify || busy || !/^\d{6}$/.test(code)}>{t('notificationEmail.verify')}</Button></form>
+          <form className="space-y-2" onSubmit={(event) => { event.preventDefault(); if (canVerify && !busy && /^\d{6}$/.test(code)) verify.mutate(code, { onSuccess: () => setCode('') }) }}>
+            <div className="space-y-1">
+              <Label htmlFor="notification-email-code">{t('notificationEmail.code')}</Label>
+              <Input id="notification-email-code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} pattern="[0-9]{6}" className="w-40" value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, '').slice(0, 6))} disabled={busy || !canVerify} />
+            </div>
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button type="button" size="sm" disabled={!canVerify || busy || remaining > 0} variant="outline" onClick={() => requestCode.mutate(i18n.language.startsWith('zh') ? 'zh' : 'en')}>{remaining ? t('notificationEmail.resendIn', { seconds: remaining }) : t('notificationEmail.sendCode')}</Button>
+              <Button type="submit" size="sm" disabled={!canVerify || busy || !/^\d{6}$/.test(code)}>{t('notificationEmail.verify')}</Button>
+            </div>
+          </form>
         </> : null}
         {requestCode.isSuccess && !value.verified ? <p role="status" className="text-sm">{t('notificationEmail.codeSent')}</p> : null}
       </div> : null}

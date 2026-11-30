@@ -385,7 +385,7 @@ function ReviewDetailScreen({
                 className="min-h-[64px] resize-y text-sm"
               />
             </div>
-            <div className="flex shrink-0 flex-wrap gap-2">
+            <div className="order-last flex shrink-0 flex-wrap justify-end gap-2">
 
             {!showRejectForm ? (
               <Button data-analytics-id="review.reject.open"

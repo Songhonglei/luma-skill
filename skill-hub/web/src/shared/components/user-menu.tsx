@@ -34,7 +34,7 @@ export function UserMenu({ user, triggerClassName }: UserMenuProps) {
   const adminEntry = getAdminSettingsEntry(user.platformRoles)
   const globalReviewer = canAccessGlobalReviewCenter(user.platformRoles)
   const { data: managedNamespaces } = useMyNamespaces(!globalReviewer)
-  const canReview = canAccessReviewCenter(user.platformRoles, managedNamespaces)
+  const showReviewShortcut = canAccessReviewCenter(user.platformRoles, managedNamespaces)
   const open = isHovered || isClickOpen
 
   const clearCloseTimer = () => {
@@ -153,7 +153,7 @@ export function UserMenu({ user, triggerClassName }: UserMenuProps) {
             <Link data-analytics-id="navigation.dashboard.open" to="/dashboard" className={menuItemClassName} onClick={closeMenu}>
               {t('dashboard.title')}
             </Link>
-            {canReview ? (
+            {showReviewShortcut ? (
               <Link data-analytics-id="review.queue.open" to="/dashboard/reviews" className={menuItemClassName} onClick={closeMenu}>
                 {t('reviewCenter.title')}
               </Link>

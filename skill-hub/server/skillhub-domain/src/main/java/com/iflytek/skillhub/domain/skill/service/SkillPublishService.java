@@ -331,13 +331,8 @@ public class SkillPublishService {
                         }
                     }
                 } else {
-                    boolean hasPublished = !skillVersionRepository
-                            .findBySkillIdAndStatus(existing.getId(), SkillVersionStatus.PUBLISHED)
-                            .isEmpty();
-                    if (hasPublished) {
-                        errors.add("Name conflict: slug \"" + resolvedSlug + "\" is already published by another user");
-                        break;
-                    }
+                    errors.add("Name conflict: slug \"" + resolvedSlug + "\" is already used in this space");
+                    break;
                 }
             }
         }
@@ -776,8 +771,7 @@ public class SkillPublishService {
             }
         }
 
-        // Check if any other owner's skill has published versions
-        // Only PUBLISHED status blocks same-name publishing (UPLOADED/PENDING_REVIEW allowed)
+        // A slug belongs to one skill per space, including unpublished skills.
         for (Skill existing : existingSkills) {
             if (syncTarget == null && existing.isGithubSyncManaged()) {
                 throw new DomainBadRequestException(
@@ -796,17 +790,13 @@ public class SkillPublishService {
                     throw new DomainBadRequestException(
                             "error.skill.publish.githubSync.slugConflict", skillSlug);
                 }
-                boolean hasPublished = !skillVersionRepository
-                        .findBySkillIdAndStatus(existing.getId(), SkillVersionStatus.PUBLISHED)
-                        .isEmpty();
-                if (hasPublished) {
-                    // Distinguish between PRIVATE and PUBLIC/NAMESPACE_ONLY conflicts
-                    if (existing.getVisibility() == SkillVisibility.PRIVATE) {
-                        throw new DomainBadRequestException("error.skill.publish.nameConflict.private", skillSlug);
-                    } else {
-                        throw new DomainBadRequestException("error.skill.publish.nameConflict", skillSlug);
-                    }
+                if (bundleTarget != null) {
+                    throw bundleStateChanged();
                 }
+                if (existing.getVisibility() == SkillVisibility.PRIVATE) {
+                    throw new DomainBadRequestException("error.skill.publish.nameConflict.private", skillSlug);
+                }
+                throw new DomainBadRequestException("error.skill.publish.nameConflict", skillSlug);
             }
         }
 
@@ -864,6 +854,10 @@ public class SkillPublishService {
 
         if (visibilityService != null) {
             Skill locked = visibilityService.lockedSkill(skill.getId());
+            if (!newSkill && locked != null && bundleTarget == null && syncTarget == null
+                    && contribution == null && !locked.getOwnerId().equals(publisherId)) {
+                throw new DomainForbiddenException("error.skillTransfer.ownerChanged");
+            }
             if (tokenCapabilities != null && !newSkill && locked != null && locked.getVisibility() != visibility) {
                 SkillTokenCapabilityPolicy.require(tokenCapabilities, SkillTokenCapabilityPolicy.MANAGE);
             }

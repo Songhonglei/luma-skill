@@ -88,7 +88,7 @@ export function NotificationDropdown({ onClose }: Props) {
                     </p>
                   ) : null}
                   <p className="text-xs mt-0.5" style={{ color: 'hsl(var(--muted-foreground))' }}>
-                    {t('notification.timeAgo', { time: formatRelativeTime(item.createdAt, i18n.language) })}
+                    {formatRelativeTime(item.createdAt, i18n.language, true)}
                   </p>
                 </div>
               </Link>

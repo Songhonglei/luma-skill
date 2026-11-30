@@ -13,6 +13,7 @@ export interface ReviewRouteSearch {
   originType?: ReviewCenterOrigin
   sortDirection?: 'ASC' | 'DESC'
   page?: number
+  transfer?: number
   type?: 'skill' | 'profile' | 'sync'
 }
 
@@ -27,6 +28,8 @@ export function validateReviewSearch(search: Record<string, unknown>): ReviewRou
     reviewView: search.reviewView === 'rows' || search.reviewView === 'snapshots' ? search.reviewView : undefined,
     snapshotId: Number.isSafeInteger(Number(search.snapshotId)) && Number(search.snapshotId) > 0 ? Number(search.snapshotId) : undefined,
     groupPage: Number.isSafeInteger(Number(search.groupPage)) && Number(search.groupPage) >= 0 ? Number(search.groupPage) : undefined,
+    transfer: (typeof search.transfer === 'number' || typeof search.transfer === 'string')
+      && Number.isSafeInteger(Number(search.transfer)) && Number(search.transfer) > 0 ? Number(search.transfer) : undefined,
     type: search.type === 'skill' || search.type === 'profile' || search.type === 'sync' ? search.type : undefined,
   }
 }

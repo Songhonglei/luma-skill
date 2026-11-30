@@ -275,9 +275,11 @@ export function RegisterPage() {
             {fieldErrors.password ? <p className="text-sm text-red-600">{fieldErrors.password}</p> : null}
           </div>
           {formError ? <p className="text-sm text-red-600">{formError}</p> : null}
-          <Button className="w-full" disabled={registerMutation.isPending} type="submit">
-            {registerMutation.isPending ? t('register.submitting') : t(requiresApproval ? 'register.submitForApproval' : 'register.submit')}
-          </Button>
+          <div className="flex justify-end">
+            <Button disabled={registerMutation.isPending} type="submit">
+              {registerMutation.isPending ? t('register.submitting') : t(requiresApproval ? 'register.submitForApproval' : 'register.submit')}
+            </Button>
+          </div>
           <p className="text-center text-sm text-muted-foreground">
             {t('register.hasAccount')}
             {' '}

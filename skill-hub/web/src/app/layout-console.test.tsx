@@ -111,7 +111,7 @@ describe('shared console layout composition', () => {
     expect(toggle.getAttribute('aria-expanded')).toBe('false')
   })
 
-  it('uses the same two groups in the console and profile, separate from administration', () => {
+  it('uses the same three groups in the console and profile, separate from administration', () => {
     roles = ['SUPER_ADMIN']
     const view = render(<Layout />)
     const sidebar = () => within(screen.getByRole('complementary'))
@@ -121,7 +121,9 @@ describe('shared console layout composition', () => {
       expect(sidebar().getByRole('link', { name: 'sidebar.mySkills' })).toBeTruthy()
       expect(sidebar().getByRole('link', { name: 'sidebar.profile' })).toBeTruthy()
       expect(sidebar().getByRole('link', { name: 'sidebar.tokens' })).toBeTruthy()
-      expect(sidebar().queryByRole('link', { name: 'reviewCenter.title' })).toBeNull()
+      const requests = within(sidebar().getByRole('navigation', { name: 'sidebar.requestsAndReviews' }))
+      expect(requests.getByRole('link', { name: 'sidebar.reviewProgress' })).toBeTruthy()
+      expect(requests.getByRole('link', { name: 'reviewCenter.title' })).toBeTruthy()
       expect(sidebar().queryByRole('link', { name: 'sidebar.governance' })).toBeNull()
     }
     expectConsoleGroups()
@@ -145,12 +147,13 @@ describe('shared console layout composition', () => {
     expect(sidebar().queryByText('sidebar.githubSync')).toBeNull()
   })
 
-  it('renders the review center directly without the personal console sidebar', () => {
-    roles = ['SUPER_ADMIN']
+  it('shows the active review center in the personal console for an ordinary member', () => {
+    roles = []
     resolvedPathname = pathname = '/dashboard/reviews'
     render(<Layout />)
     expect(screen.getByTestId('outlet')).toBeTruthy()
-    expect(screen.queryByRole('complementary')).toBeNull()
+    const sidebar = within(screen.getByRole('complementary'))
+    expect(sidebar.getByRole('link', { name: 'reviewCenter.title' }).getAttribute('aria-current')).toBe('page')
   })
 
   it('keeps a single frame while settings-to-dashboard navigation resolves', () => {

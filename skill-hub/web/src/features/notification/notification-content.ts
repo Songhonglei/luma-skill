@@ -42,6 +42,9 @@ export function resolveNotificationDisplay(item: NotificationItem, language: str
   const version = body.version ?? ''
   const versionSuffix = version ? (zh ? `（${version}）` : ` (${version})`) : ''
 
+  if (item.eventType.startsWith('SKILL_TRANSFER_')) {
+    return { title: t(`skillTransfer.notification.${item.eventType.slice('SKILL_TRANSFER_'.length)}`), description: '' }
+  }
   if (!localizedEvents.has(item.eventType)) {
     return { title: item.title, description: '' }
   }

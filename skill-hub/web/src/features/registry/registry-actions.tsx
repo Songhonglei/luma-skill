@@ -63,15 +63,37 @@ export function ContributeButton({ namespace, slug, versionId }: { namespace: st
 type JoinEntry = { id: number; displayName: string; status: string }
 type Contribution = { id: number; namespace: string; slug: string; version: string }
 
-export function RegistryPersonalWork() {
+export function RegistryContributionWork({ q, namespace }: { q: string; namespace: string }) {
   const { t } = useTranslation()
   const mode = useRegistryMode().data
-  const queryClient = useQueryClient()
   const contributions = useQuery({
     queryKey: ['registry-contributions'],
     queryFn: () => fetchJson<Contribution[]>('/api/v1/me/skill-contributions'),
     enabled: !!mode?.mode,
   })
+  const term = q.trim().toLowerCase()
+  const matching = contributions.data?.filter(item =>
+    (namespace === 'ALL' || item.namespace === namespace)
+    && (!term || `@${item.namespace}/${item.slug} ${item.version}`.toLowerCase().includes(term)))
+  if (!matching?.length) return null
+  return (
+    <Card className="p-4 text-sm">
+        <h2 className="mb-2 font-semibold">{t('registry.contributionsPending')}</h2>
+        <ul className="space-y-2">
+          {matching.map(item => <li key={item.id}>
+            <Link to="/dashboard/reviews/$id" params={{ id: String(item.id) }} className="text-primary underline">
+              {item.slug} · {item.version}
+            </Link>
+          </li>)}
+        </ul>
+    </Card>
+  )
+}
+
+export function RegistryPersonalWork() {
+  const { t } = useTranslation()
+  const mode = useRegistryMode().data
+  const queryClient = useQueryClient()
   const joins = useQuery({
     queryKey: ['registry-joins-mine'],
     queryFn: () => fetchJson<JoinEntry[]>('/api/v1/me/registry-join-requests'),
@@ -83,19 +105,9 @@ export function RegistryPersonalWork() {
     }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['registry-joins-mine'] }),
   })
-  if (!contributions.data?.length && !joins.data?.length) return null
+  if (!joins.data?.length) return null
   return (
     <Card className="space-y-4 p-4 text-sm">
-      {!!contributions.data?.length && <section>
-        <h2 className="mb-2 font-semibold">{t('registry.contributionsPending')}</h2>
-        <ul className="space-y-2">
-          {contributions.data.map(item => <li key={item.id}>
-            <Link to="/dashboard/reviews/$id" params={{ id: String(item.id) }} className="text-primary underline">
-              {item.slug} · {item.version}
-            </Link>
-          </li>)}
-        </ul>
-      </section>}
       {!!joins.data?.length && <section>
         <h2 className="mb-2 font-semibold">{t('registry.joinRequests')}</h2>
         <ul className="space-y-2">

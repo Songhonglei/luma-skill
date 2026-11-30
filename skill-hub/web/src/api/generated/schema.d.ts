@@ -3024,6 +3024,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/skill-transfers/{id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["decision"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/skill-transfers/skills/{skillId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["start"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/device/authorize": {
         parameters: {
             query?: never;
@@ -6355,6 +6387,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/skill-transfers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_9"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/skill-transfers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/skill-transfers/skills/{skillId}/candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["candidates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/skill-contributions": {
         parameters: {
             query?: never;
@@ -6603,7 +6683,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_9"];
+        get: operations["list_10"];
         put?: never;
         post?: never;
         delete?: never;
@@ -8538,6 +8618,46 @@ export interface components {
             requestId?: string;
             errorCode?: string;
             errorArgs?: string[];
+        };
+        DecideSkillTransferRequest: {
+            /** @enum {string} */
+            decision: "APPROVE" | "ACCEPT" | "DECLINE" | "CANCEL";
+        };
+        ApiResponseSkillTransferEntry: {
+            /** Format: int32 */
+            code?: number;
+            msg?: string;
+            data?: components["schemas"]["SkillTransferEntry"];
+            /** Format: date-time */
+            timestamp?: string;
+            requestId?: string;
+            errorCode?: string;
+            errorArgs?: string[];
+        };
+        SkillTransferEntry: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            skillId?: number;
+            namespace?: string;
+            slug?: string;
+            skillName?: string;
+            /** @enum {string} */
+            visibility?: "PUBLIC" | "NAMESPACE_ONLY" | "PRIVATE";
+            requesterName?: string;
+            originalOwnerName?: string;
+            recipientName?: string;
+            recovery?: boolean;
+            /** @enum {string} */
+            status?: "AWAITING_OWNER" | "AWAITING_RECIPIENT" | "ACCEPTED" | "DECLINED" | "CANCELLED" | "EXPIRED";
+            actions?: ("APPROVE" | "ACCEPT" | "DECLINE" | "CANCEL")[];
+            /** Format: date-time */
+            expiresAt?: string;
+        };
+        SubmitSkillTransferRequest: {
+            currentOwner: string;
+            recipient: string;
+            reason?: string;
         };
         AuthorizeRequest: {
             userCode?: string;
@@ -10789,6 +10909,36 @@ export interface components {
             applicant?: string;
             displayName?: string;
             status?: string;
+        };
+        ApiResponseListSkillTransferEntry: {
+            /** Format: int32 */
+            code?: number;
+            msg?: string;
+            data?: components["schemas"]["SkillTransferEntry"][];
+            /** Format: date-time */
+            timestamp?: string;
+            requestId?: string;
+            errorCode?: string;
+            errorArgs?: string[];
+        };
+        ApiResponseSkillTransferCandidateSearch: {
+            /** Format: int32 */
+            code?: number;
+            msg?: string;
+            data?: components["schemas"]["SkillTransferCandidateSearch"];
+            /** Format: date-time */
+            timestamp?: string;
+            requestId?: string;
+            errorCode?: string;
+            errorArgs?: string[];
+        };
+        SkillTransferCandidate: {
+            userId?: string;
+            displayName?: string;
+        };
+        SkillTransferCandidateSearch: {
+            recovery?: boolean;
+            candidates?: components["schemas"]["SkillTransferCandidate"][];
         };
         ApiResponseListContribution: {
             /** Format: int32 */
@@ -17354,6 +17504,58 @@ export interface operations {
             };
         };
     };
+    decision: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecideSkillTransferRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseSkillTransferEntry"];
+                };
+            };
+        };
+    };
+    start: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                skillId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubmitSkillTransferRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseSkillTransferEntry"];
+                };
+            };
+        };
+    };
     authorizeDevice: {
         parameters: {
             query?: never;
@@ -22463,6 +22665,80 @@ export interface operations {
             };
         };
     };
+    list_9: {
+        parameters: {
+            query?: {
+                page?: number;
+                view?: "OUTGOING" | "INCOMING";
+                status?: "PENDING" | "APPROVED" | "REJECTED" | "CANCELLED";
+                q?: string;
+                namespace?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListSkillTransferEntry"];
+                };
+            };
+        };
+    };
+    get_2: {
+        parameters: {
+            query?: {
+                view?: "OUTGOING" | "INCOMING";
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseSkillTransferEntry"];
+                };
+            };
+        };
+    };
+    candidates: {
+        parameters: {
+            query: {
+                q: string;
+            };
+            header?: never;
+            path: {
+                skillId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseSkillTransferCandidateSearch"];
+                };
+            };
+        };
+    };
     contributions: {
         parameters: {
             query?: never;
@@ -22786,7 +23062,7 @@ export interface operations {
             };
         };
     };
-    list_9: {
+    list_10: {
         parameters: {
             query?: {
                 status?: string;

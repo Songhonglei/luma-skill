@@ -181,9 +181,11 @@ export function ResetPasswordPage() {
               {codeSentMessage ? (
                 <p className="text-sm text-emerald-700">{codeSentMessage}</p>
               ) : null}
-              <Button className="w-full" disabled={isSubmitting} type="submit">
-                {isSubmitting ? t('resetPassword.submitting') : t('resetPassword.submit')}
-              </Button>
+              <div className="flex justify-end">
+                <Button disabled={isSubmitting} type="submit">
+                  {isSubmitting ? t('resetPassword.submitting') : t('resetPassword.submit')}
+                </Button>
+              </div>
             </form>
           ) : null}
           {!isSuccess && <Link data-analytics-id="auth.login.open" to="/login" search={{ returnTo }} className={buttonVariants({ variant: 'ghost', className: 'mt-3' })}>

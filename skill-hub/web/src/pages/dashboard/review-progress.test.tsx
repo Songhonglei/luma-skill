@@ -6,6 +6,7 @@ import { ReviewProgressPage } from './review-progress'
 const mocks = vi.hoisted(() => ({ suite: false, progressHook: vi.fn() }))
 
 vi.mock('@/features/registry/registry-actions', () => ({ RegistryPersonalWork: () => null }))
+vi.mock('@/features/skill-transfer/skill-transfer-panel', () => ({ SkillTransferPanel: ({ view }: { view: string }) => <div data-transfer-view={view} /> }))
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
     t: (key: string) => key,
@@ -74,6 +75,7 @@ describe('ReviewProgressPage', () => {
     const html = renderToStaticMarkup(<ReviewProgressPage />)
 
     expect(html).toContain('reviewProgress.title')
+    expect(html).toContain('data-transfer-view="OUTGOING"')
     expect(html).toContain('@team-a/demo-skill')
     expect(html).toContain('v1.2.0')
     expect(html).toContain('reviewProgress.statusRejected')

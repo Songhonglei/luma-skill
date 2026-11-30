@@ -157,10 +157,12 @@ export function LoginPage() {
               {loginMutation.error ? (
                 <p className="text-sm text-red-600">{loginMutation.error.message}</p>
               ) : null}
-              <Button className="h-11 w-full xl:h-10" disabled={loginMutation.isPending} type="submit">
-                {loginMutation.isPending ? t('login.submitting') : t('login.submit')}
-                <ArrowRight aria-hidden="true" className="ml-2 h-4 w-4" />
-              </Button>
+              <div className="flex justify-end">
+                <Button className="h-11 xl:h-10" disabled={loginMutation.isPending} type="submit">
+                  {loginMutation.isPending ? t('login.submitting') : t('login.submit')}
+                  <ArrowRight aria-hidden="true" className="ml-2 h-4 w-4" />
+                </Button>
+              </div>
         </form>
         </div> : null}
 
