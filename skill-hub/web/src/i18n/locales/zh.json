@@ -2995,7 +2995,7 @@
       "shortRequired": "请提供非空且不超过200字符的简要描述，可使用技能包或自定义填写。",
       "overviewRequired": "请提供非空且不超过20,000字符的详细概述；包内内容过长时可选择自定义整理。",
       "requiredSummary": "还有必填信息未完成，请核对技能包、空间和两个描述。",
-      "historyUnavailable": "无法读取已发布版本的介绍，请重试后提交，避免覆盖已有内容。"
+      "historyUnavailable": "无法读取上次保存的介绍，请重试后提交。"
     },
     "result": {
       "submitting": {

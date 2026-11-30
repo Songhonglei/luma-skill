@@ -101,23 +101,25 @@ jobs:
         run: |
           python3 scripts/pilot-env.py "$RUNNER_TEMP/source.env"
           python3 scripts/pilot-env.py "$RUNNER_TEMP/restore.env" --port 38180
+          python3 scripts/pilot-env.py "$RUNNER_TEMP/migration-fault.env" --port 38280
           scripts/pilot-compose.sh luma-pilot-source "$RUNNER_TEMP/source.env" build server web
-          scripts/pilot-compose.sh luma-pilot-source "$RUNNER_TEMP/source.env" up -d --no-build --wait --wait-timeout 150
+          PILOT_FLYWAY_TARGET=125 scripts/pilot-compose.sh luma-pilot-source "$RUNNER_TEMP/source.env" up -d --no-build --wait --wait-timeout 150
       - name: Verify the publishing and review workflow
         env:
           PLAYWRIGHT_BASE_URL: http://127.0.0.1:38080
         run: |
           export PLAYWRIGHT_PILOT_ENV_FILE="$RUNNER_TEMP/source.env"
           export PLAYWRIGHT_PILOT_INVENTORY="$RUNNER_TEMP/inventory.json"
-          pnpm -C web exec playwright test -c playwright.pilot.config.ts --grep "publishes, scans"
+          pnpm -C web exec playwright test -c playwright.pilot.config.ts --grep "publishes, scans|package validation and reviewer rejection"
       - name: Restore the database and packages in a separate installation
         run: |
           scripts/pilot-compose.sh luma-pilot-source "$RUNNER_TEMP/source.env" stop web server
           scripts/pilot-snapshot.sh backup luma-pilot-source "$RUNNER_TEMP/source.env" "$RUNNER_TEMP/snapshot"
+          scripts/pilot-migration.sh luma-pilot-migration-fault "$RUNNER_TEMP/migration-fault.env" "$RUNNER_TEMP/snapshot"
           scripts/pilot-compose.sh luma-pilot-restore "$RUNNER_TEMP/restore.env" up -d --no-build --wait postgres
           scripts/pilot-snapshot.sh restore luma-pilot-restore "$RUNNER_TEMP/restore.env" "$RUNNER_TEMP/snapshot"
-          scripts/pilot-compose.sh luma-pilot-restore "$RUNNER_TEMP/restore.env" up -d --no-build --wait --wait-timeout 150
-      - name: Read back restored data and access rules
+          PILOT_FLYWAY_TARGET=125 scripts/pilot-compose.sh luma-pilot-restore "$RUNNER_TEMP/restore.env" up -d --no-build --wait --wait-timeout 150
+      - name: Read back restored data, then migrate and verify again
         env:
           PLAYWRIGHT_BASE_URL: http://127.0.0.1:38180
           PLAYWRIGHT_PILOT_VERIFY_ONLY: '1'
@@ -125,6 +127,23 @@ jobs:
           export PLAYWRIGHT_PILOT_ENV_FILE="$RUNNER_TEMP/source.env"
           export PLAYWRIGHT_PILOT_INVENTORY="$RUNNER_TEMP/inventory.json"
           pnpm -C web exec playwright test -c playwright.pilot.config.ts --grep "reads back restored"
+          PILOT_FLYWAY_TARGET=126 scripts/pilot-compose.sh luma-pilot-restore "$RUNNER_TEMP/restore.env" up -d --no-build --wait --wait-timeout 150
+          scripts/pilot-compose.sh luma-pilot-restore "$RUNNER_TEMP/restore.env" exec -T postgres sh -ec \
+            'test "$(psql -AtX -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT success FROM flyway_schema_history WHERE version = 126::text")" = t'
+          pnpm -C web exec playwright test -c playwright.pilot.config.ts --grep "reads back restored"
+      - name: Verify the scanner timeout and retry path
+        env:
+          PLAYWRIGHT_BASE_URL: http://127.0.0.1:38180
+          PLAYWRIGHT_PILOT_TIMEOUT_PROJECT: luma-pilot-restore
+          PILOT_FLYWAY_TARGET: '126'
+          SKILLHUB_SECURITY_SCANNER_READ_TIMEOUT: '8000'
+          SKILLHUB_SCAN_STREAM_RECLAIM_MIN_IDLE: PT12S
+          PILOT_SCAN_UNAVAILABLE_AGE: PT1S
+        run: |
+          export PLAYWRIGHT_PILOT_ENV_FILE="$RUNNER_TEMP/source.env"
+          export PLAYWRIGHT_PILOT_COMPOSE_ENV_FILE="$RUNNER_TEMP/restore.env"
+          scripts/pilot-compose.sh luma-pilot-restore "$RUNNER_TEMP/restore.env" up -d --no-build --wait --wait-timeout 150
+          pnpm -C web exec playwright test -c playwright.pilot.config.ts --grep "scanner timeout"
       - name: Remove fixture containers and volumes
         if: always()
         run: |
@@ -133,4 +152,7 @@ jobs:
           fi
           if [ -f "$RUNNER_TEMP/restore.env" ]; then
             scripts/pilot-compose.sh luma-pilot-restore "$RUNNER_TEMP/restore.env" down -v
+          fi
+          if [ -f "$RUNNER_TEMP/migration-fault.env" ]; then
+            scripts/pilot-compose.sh luma-pilot-migration-fault "$RUNNER_TEMP/migration-fault.env" down -v
           fi
