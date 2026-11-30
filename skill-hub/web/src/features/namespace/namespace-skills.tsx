@@ -1,3 +1,7 @@
+import { useAuth } from '@/features/auth/use-auth'
+import { JoinSpaceButton } from '@/features/registry/registry-actions'
+import { useRegistryMode } from '@/features/registry/registry-mode'
+import { useMyNamespaces } from '@/shared/hooks/use-namespace-queries'
 import { useState, useEffect } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
@@ -21,6 +25,9 @@ export function NamespaceSkills({ namespace, showHeader = true }: { namespace: s
     setPage(0)
   }, [namespace])
 
+  const mode = useRegistryMode().data?.mode
+  const { user } = useAuth()
+  const mine = useMyNamespaces(mode === 'ADVANCED' && Boolean(user))
   const { data: namespaceData, isLoading: isLoadingNamespace } = useNamespaceDetail(namespace)
   const { data: skillsData, isLoading: isLoadingSkills } = useSearchSkills({
     namespace,
@@ -50,6 +57,9 @@ export function NamespaceSkills({ namespace, showHeader = true }: { namespace: s
   return (
     <div className="space-y-8 animate-fade-up">
       {showHeader ? <NamespaceHeader namespace={namespaceData} /> : null}
+      {showHeader && mode === 'ADVANCED' && user && namespaceData.type === 'TEAM' && namespaceData.status === 'ACTIVE'
+        && mine.isSuccess && !mine.data.some(item => item.slug === namespace)
+        && <JoinSpaceButton namespace={namespace} />}
 
       <div className="space-y-6">
         <h2 className="text-2xl font-bold font-heading">{t('namespace.skillList')}</h2>

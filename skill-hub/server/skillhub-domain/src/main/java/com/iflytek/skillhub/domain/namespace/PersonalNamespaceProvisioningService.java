@@ -33,6 +33,9 @@ public class PersonalNamespaceProvisioningService {
 
     private static final Logger log = LoggerFactory.getLogger(PersonalNamespaceProvisioningService.class);
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.iflytek.skillhub.domain.registry.RegistryModePolicy registryMode;
+
     private final PersonalNamespaceProvisioningProperties defaults;
     private final NamespaceService namespaceService;
     private final NamespaceRepository namespaceRepository;
@@ -64,6 +67,10 @@ public class PersonalNamespaceProvisioningService {
      */
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public Optional<Namespace> provisionFor(PersonalNamespaceOwner owner) {
+        if (registryMode != null) {
+            var mode = registryMode.forMutation();
+            if (mode != null && mode.singleSpace()) { return Optional.empty(); }
+        }
         PersonalNamespaceSettings settings = currentSettings();
         if (!settings.enabled()) {
             return Optional.empty();

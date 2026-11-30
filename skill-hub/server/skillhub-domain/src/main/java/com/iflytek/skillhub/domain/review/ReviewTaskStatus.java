@@ -4,5 +4,6 @@ public enum ReviewTaskStatus {
     PENDING,
     APPROVED,
     REJECTED,
-    SUPERSEDED
+    SUPERSEDED,
+    CANCELLED
 }

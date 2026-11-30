@@ -38,6 +38,9 @@ public class SkillSuiteLifecycleService {
 
     private static final Logger log = LoggerFactory.getLogger(SkillSuiteLifecycleService.class);
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.iflytek.skillhub.domain.registry.RegistryModePolicy registryMode;
+
     private final SkillSuiteRepository suiteRepository;
     private final SkillSuiteVersionRepository versionRepository;
     private final ReviewTaskRepository reviewTaskRepository;
@@ -78,6 +81,7 @@ public class SkillSuiteLifecycleService {
 
     @Transactional
     public ReviewTask submitForReview(Long suiteId, Long versionId, SkillSuiteActionContext context) {
+        var mode = registryMode == null ? null : registryMode.forMutation();
         if (!reviewWritesEnabled) {
             throw new DomainBadRequestException("error.suite.review.rolloutDisabled");
         }
@@ -94,10 +98,20 @@ public class SkillSuiteLifecycleService {
 
         loaded.version().setStatus(SkillSuiteVersionStatus.PENDING_REVIEW);
         versionRepository.save(loaded.version());
-        ReviewTask task = reviewTaskRepository.save(ReviewTask.forSuiteVersion(
+        ReviewTask task = ReviewTask.forSuiteVersion(
                 versionId, suiteId, loaded.suite().getNamespaceId(),
-                loaded.version().getVersion(), context.actorUserId()));
+                loaded.version().getVersion(), context.actorUserId());
+        task.captureRegistryMode(mode);
+        task = reviewTaskRepository.save(task);
         audit(context, "SUBMIT_SKILL_SUITE_REVIEW", "SKILL_SUITE_VERSION", versionId, null);
+        if (mode == com.iflytek.skillhub.domain.registry.RegistryMode.AGILE) {
+            completeTask(task, ReviewTaskStatus.APPROVED, null, null);
+            reviewTaskRepository.recordDecision(task.getId(),
+                    com.iflytek.skillhub.domain.review.ReviewDecisionMethod.SYSTEM_AUTOMATIC, null);
+            publish(loaded.suite(), loaded.version(), context.actorUserId());
+            audit(context, "REGISTRY_AGILE_SUITE_AUTO_PUBLICATION", "SKILL_SUITE_VERSION", versionId, null);
+            return task;
+        }
         eventPublisher.publishEvent(new SkillSuiteReviewSubmittedEvent(
                 task.getId(), suiteId, versionId, context.actorUserId(), loaded.suite().getNamespaceId()));
         log.info("Suite review submitted [suiteId={}, versionId={}, actorId={}, requestId={}]",
@@ -111,6 +125,7 @@ public class SkillSuiteLifecycleService {
             Long versionId,
             SkillSuiteActionContext context
     ) {
+        if (registryMode != null) { registryMode.forMutation(); }
         Loaded loaded = load(suiteId, versionId);
         assertNamespaceWritable(loaded.namespace());
         assertCanManageDraft(loaded.suite(), loaded.version(), context);
@@ -130,6 +145,7 @@ public class SkillSuiteLifecycleService {
 
     @Transactional
     public ReviewTask approveReview(Long reviewTaskId, String comment, SkillSuiteActionContext context) {
+        if (registryMode != null) { registryMode.forMutation(); }
         ReviewTask task = loadPendingSuiteReview(reviewTaskId);
         Loaded loaded = load(task.getSubjectId(), task.getSubjectVersionId());
         assertNamespaceWritable(loaded.namespace());
@@ -154,6 +170,7 @@ public class SkillSuiteLifecycleService {
 
     @Transactional
     public ReviewTask rejectReview(Long reviewTaskId, String comment, SkillSuiteActionContext context) {
+        if (registryMode != null) { registryMode.forMutation(); }
         ReviewTask task = loadPendingSuiteReview(reviewTaskId);
         Loaded loaded = load(task.getSubjectId(), task.getSubjectVersionId());
         assertNamespaceWritable(loaded.namespace());
@@ -178,6 +195,7 @@ public class SkillSuiteLifecycleService {
 
     @Transactional
     public void withdrawReview(Long reviewTaskId, SkillSuiteActionContext context) {
+        if (registryMode != null) { registryMode.forMutation(); }
         ReviewTask task = loadPendingSuiteReview(reviewTaskId);
         Loaded loaded = load(task.getSubjectId(), task.getSubjectVersionId());
         assertCanManageDraft(loaded.suite(), loaded.version(), context);
@@ -412,6 +430,7 @@ public class SkillSuiteLifecycleService {
     }
 
     private void assertNamespaceWritable(Namespace namespace) {
+        if (registryMode != null) { registryMode.requireDistribution(namespace.getType()); }
         if (namespace.getStatus() != NamespaceStatus.ACTIVE) {
             throw new DomainBadRequestException("error.suite.namespace.notWritable", namespace.getStatus());
         }

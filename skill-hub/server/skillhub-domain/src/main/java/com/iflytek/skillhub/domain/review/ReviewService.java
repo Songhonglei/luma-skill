@@ -47,6 +47,12 @@ import java.util.Set;
  */
 @Service
 public class ReviewService {
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.iflytek.skillhub.domain.registry.RegistryModePolicy registryMode;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.iflytek.skillhub.domain.security.SecurityAuditRepository registrySecurityAudits;
+
     private final SkillOwnerAccessPolicy ownerAccess;
 
     private final ReviewTaskRepository reviewTaskRepository;
@@ -217,6 +223,7 @@ public class ReviewService {
     public ReviewTask approveReview(Long reviewTaskId, String reviewerId, String comment,
                                     Map<Long, NamespaceRole> userNamespaceRoles,
                                     Set<String> platformRoles) {
+        if (registryMode != null) { registryMode.forMutation(); }
         ReviewTask task = reviewTaskRepository.findById(reviewTaskId)
                 .orElseThrow(() -> new DomainNotFoundException("review_task.not_found", reviewTaskId));
 
@@ -242,7 +249,50 @@ public class ReviewService {
             throw new DomainForbiddenException("review.no_permission");
         }
 
+        if (task.isContribution()) {
+            checkContribution(task);
+            requireSafeRegistryVersion(task);
+            if (!task.isContributionOwnerApproved()) {
+                if (!reviewerId.equals(task.getContributionOwnerId())) {
+                    throw new DomainForbiddenException("review.no_permission");
+                }
+                task.approveContributionOwner(currentTime());
+                reviewTaskRepository.save(task);
+                boolean canFinishReview = task.getRegistryMode() == com.iflytek.skillhub.domain.registry.RegistryMode.AGILE
+                        || permissionChecker.canReview(task, reviewerId, namespace.getType(), userNamespaceRoles, platformRoles);
+                if (!canFinishReview) {
+                    eventPublisher.publishEvent(new ReviewSubmittedEvent(task.getId(), task.getSkillId(),
+                            task.getSkillVersionId(), task.getSubmittedBy(), task.getNamespaceId()));
+                    return task;
+                }
+                entityManager.flush();
+            }
+        } else if (task.getRegistryMode() != null && task.getSubjectType() == ReviewSubjectType.SKILL_VERSION) {
+            requireSafeRegistryVersion(task);
+        }
         return approveCheckedTask(task, reviewerId, comment);
+    }
+
+    private void checkContribution(ReviewTask task) {
+        Skill skill = skillRepository.findLockedById(task.getSkillId())
+                .orElseThrow(() -> new DomainBadRequestException("error.registry.contribution.stale"));
+        entityManager.refresh(skill);
+        if (!java.util.Objects.equals(skill.getLatestVersionId(), task.getContributionBaseVersionId())
+                || !skill.getOwnerId().equals(task.getContributionOwnerId()) || skill.isHidden()
+                || skill.getStatus() != com.iflytek.skillhub.domain.skill.SkillStatus.ACTIVE) {
+            throw new DomainBadRequestException("error.registry.contribution.stale");
+        }
+    }
+
+    private void requireSafeRegistryVersion(ReviewTask task) {
+        if (registrySecurityAudits == null || registrySecurityAudits.findLatestActiveByVersionIdAndScannerType(
+                task.getSkillVersionId(), com.iflytek.skillhub.domain.security.ScannerType.SKILL_SCANNER)
+                .filter(audit -> audit.getScannedAt() != null && audit.getFailureReason() == null
+                        && audit.getVerdict() == com.iflytek.skillhub.domain.security.SecurityVerdict.SAFE
+                        && audit.getIsSafe())
+                .isEmpty()) {
+            throw new DomainBadRequestException("error.registry.mode.scanRequired");
+        }
     }
 
     private ReviewTask approveCheckedTask(ReviewTask task, String reviewerId, String comment) {
@@ -342,6 +392,9 @@ public class ReviewService {
         skillVersionRepository.save(skillVersion);
 
         skill.setLatestVersionId(skillVersion.getId());
+        if (skillVersion.getRequestedVisibility() != null) {
+            skill.setVisibility(skillVersion.getRequestedVisibility());
+        }
         applyPublishedMetadata(skill, skillVersion);
         skillRepository.save(skill);
 
@@ -370,6 +423,7 @@ public class ReviewService {
     public ReviewTask rejectReview(Long reviewTaskId, String reviewerId, String comment,
                                    Map<Long, NamespaceRole> userNamespaceRoles,
                                    Set<String> platformRoles) {
+        if (registryMode != null) { registryMode.forMutation(); }
         ReviewTask task = reviewTaskRepository.findById(reviewTaskId)
                 .orElseThrow(() -> new DomainNotFoundException("review_task.not_found", reviewTaskId));
 
@@ -394,6 +448,8 @@ public class ReviewService {
                 userNamespaceRoles, platformRoles)) {
             throw new DomainForbiddenException("review.no_permission");
         }
+
+        if (task.isContribution()) { checkContribution(task); }
 
         if (task.getSubjectType() == ReviewSubjectType.SKILL_METADATA) {
             return decideMetadata(task, reviewerId, comment, false);
@@ -466,17 +522,37 @@ public class ReviewService {
         return skillGovernanceService.withdrawPendingVersion(skill, skillVersion, userId);
     }
 
+    @Transactional
+    public void approveAgileVisibility(long taskId) {
+        if (registryMode != null) { registryMode.forMutation(); }
+        ReviewTask task = reviewTaskRepository.findById(taskId).orElse(null);
+        if (task == null || task.getStatus() != ReviewTaskStatus.PENDING
+                || task.getRegistryMode() != com.iflytek.skillhub.domain.registry.RegistryMode.AGILE
+                || task.getRequestedVisibility() == null || avatarParticipant == null) {
+            return;
+        }
+        avatarParticipant.lock(task);
+        entityManager.refresh(task);
+        if (task.getStatus() != ReviewTaskStatus.PENDING) { return; }
+        visibilityService.validateApproval(task);
+        avatarParticipant.validateApproval(task, null);
+        decideMetadata(task, null, null, true);
+    }
+
     private ReviewTask decideMetadata(ReviewTask task, String reviewer, String comment, boolean approved) {
         if (avatarParticipant == null) { throw new IllegalStateException("Avatar review participant unavailable"); }
         ReviewTaskStatus status = approved ? ReviewTaskStatus.APPROVED : ReviewTaskStatus.REJECTED;
         if (reviewTaskRepository.updateStatusWithVersion(task.getId(), status, reviewer, comment, task.getVersion()) == 0) {
             throw new ConcurrentModificationException("Review task was modified concurrently");
         }
-        reviewTaskRepository.recordDecision(task.getId(), ReviewDecisionMethod.HUMAN, null);
+        ReviewDecisionMethod decision = reviewer == null ? ReviewDecisionMethod.SYSTEM_AUTOMATIC : ReviewDecisionMethod.HUMAN;
+        String scan = reviewer == null ? task.getVisibilityScanTaskId() : null;
+        reviewTaskRepository.recordDecision(task.getId(), decision, scan);
         syncReviewTaskState(task, status, reviewer, comment);
-        task.recordDecision(ReviewDecisionMethod.HUMAN, null);
-        if (task.getRequestedVisibility() != null && approved) { visibilityService.approve(task, reviewer); }
-        avatarParticipant.decide(task, approved, reviewer, comment);
+        task.recordDecision(decision, scan);
+        String actor = reviewer == null ? task.getSubmittedBy() : reviewer;
+        if (task.getRequestedVisibility() != null && approved) { visibilityService.approve(task, actor); }
+        avatarParticipant.decide(task, approved, actor, comment);
         governanceNotificationService.notifyUser(task.getSubmittedBy(), "REVIEW", "REVIEW_TASK", task.getId(),
                 approved ? "Review approved" : "Review rejected", AuditDetail.of("status", status.name()));
         return task;
@@ -508,7 +584,9 @@ public class ReviewService {
                                       com.iflytek.skillhub.domain.namespace.NamespaceType namespaceType,
                                       Map<Long, NamespaceRole> userNamespaceRoles,
                                       Set<String> platformRoles) {
-        return permissionChecker.canReviewNamespace(task.getNamespaceId(), namespaceType, userNamespaceRoles, platformRoles);
+        return task.getRegistryMode() == null
+                ? permissionChecker.canReviewNamespace(task.getNamespaceId(), namespaceType, userNamespaceRoles, platformRoles)
+                : permissionChecker.canReview(task, userId, namespaceType, userNamespaceRoles, platformRoles);
     }
 
     public boolean canViewReview(ReviewTask task,

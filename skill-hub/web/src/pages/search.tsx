@@ -1,3 +1,4 @@
+import { isSingleSpace, useRegistryMode } from '@/features/registry/registry-mode'
 import { DashboardPageHeader } from '@/shared/components/dashboard-page-header'
 import { startTransition, useCallback, useEffect, useRef, useState } from 'react'
 import { useQueryClient, type InfiniteData } from '@tanstack/react-query'
@@ -61,7 +62,8 @@ export function SearchPage() {
   const searchParams = useSearch({ from: '/search' })
   const { isAuthenticated, user, isLoading: isAuthLoading } = useAuth()
   const q = normalizeSearchQuery(searchParams.q || '')
-  const namespace = (searchParams.namespace || '').replace(/^@/, '')
+  const singleSpace = isSingleSpace(useRegistryMode().data?.mode)
+  const namespace = singleSpace ? '' : (searchParams.namespace || '').replace(/^@/, '')
   const selectedLabel = searchParams.label || ''
   const sort = searchParams.sort || 'newest'
   const starredOnly = searchParams.starredOnly ?? false
@@ -106,7 +108,7 @@ export function SearchPage() {
   const handleSearch = (text: string) => {
     const parsed = parseNamespaceSearchInput(text, isAuthenticated ? spaces : undefined)
     setQueryInput(text)
-    startTransition(() => applyFilters({ ...current, q: parsed.query, namespace: parsed.namespace }, true))
+    startTransition(() => applyFilters({ ...current, q: singleSpace ? queryInput.trim() : parsed.query, namespace: singleSpace ? '' : parsed.namespace }, true))
   }
   const handleStarredToggle = () => {
     if (!isAuthenticated) {
@@ -141,8 +143,8 @@ export function SearchPage() {
         labels={labels ?? []} selectedLabel={selectedLabel}
         onLabelChange={label => applyFilters({ ...current, label: label === selectedLabel ? '' : label })}
         starredOnly={starredOnly} onStarredToggle={handleStarredToggle} sort={sort} onSortChange={value => applyFilters({ ...current, sort: value })}
-        namespace={namespace} onNamespaceClear={() => applyFilters({ ...current, namespace: '' })}
-        resultCount={resultCount} isUpdating={isUpdatingResults} spaces={isAuthenticated ? spaces : undefined} />
+        singleSpace={singleSpace} namespace={namespace} onNamespaceClear={() => applyFilters({ ...current, namespace: '' })}
+        resultCount={resultCount} isUpdating={isUpdatingResults} spaces={isAuthenticated && !singleSpace ? spaces : undefined} />
       {isPageLoading ? <div role="status" aria-label={t('common.loading')}><SkeletonList count={PAGE_SIZE} /></div> : loadFailed && displayItems.length === 0 ? (
         <div className="text-center" role="alert"><EmptyState title={t('search.source.loadFailed')} action={<Button data-analytics-id="search.source.retry" variant="outline" size="sm" onClick={retry}>{t('search.source.retry')}</Button>} /></div>
       ) : displayItems.length > 0 ? (

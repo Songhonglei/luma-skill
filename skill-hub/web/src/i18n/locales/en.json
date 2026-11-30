@@ -1,4 +1,66 @@
 {
+  "registry": {
+    "withdraw": "Withdraw",
+    "queueHealth": "Waiting over a day {{waitingOverDay}} · No reviewer {{withoutReviewer}} · Scan failures {{scanFailed}}",
+    "openReviews": "Review center",
+    "search": "Search skill names or descriptions",
+    "title": "Operating mode",
+    "current": "Current",
+    "legacy": "The registry uses its existing rules until you enable a mode.",
+    "saved": "Operating mode updated",
+    "preview": "Preview changes",
+    "confirm": "Confirm",
+    "cancel": "Cancel",
+    "close": "Close",
+    "modes": {
+      "AGILE": {
+        "title": "Agile",
+        "description": "One registry. Skills publish after safety checks, and owners review contributions."
+      },
+      "STANDARD": {
+        "title": "Standard",
+        "description": "One registry. Platform skill admins review public submissions."
+      },
+      "ADVANCED": {
+        "title": "Advanced",
+        "description": "Separate spaces. Space managers review membership and team submissions."
+      }
+    },
+    "downgrade": "Confirming cancels in-progress work. Affected users can submit again. Published global skills remain available.",
+    "upgrade": "Existing requests keep their rules. New requests use the selected mode.",
+    "counts": "Cancel {{applications}} applications and {{distributions}} distributions. Revoke {{invitations}} invitations.",
+    "spaceContent": "Skills outside the global registry",
+    "retain": "Keep the data and pause distribution outside the global registry",
+    "publishGlobal": "Publish {{count}} eligible versions publicly in the global registry and keep the originals",
+    "affected": "View {{skills}} skills and {{suites}} bundles",
+    "conflicts": "Duplicate skill names",
+    "suitePaused": "Distribution paused",
+    "reason": {
+      "PRIVATE": "Only me. Data retained.",
+      "INVALID_SLUG": "Invalid identifier for the global registry",
+      "PACKAGE_UNAVAILABLE": "Package unavailable",
+      "SCAN_REQUIRED": "This version needs a passing scan"
+    },
+    "private": "Only me",
+    "contribute": "Contribute",
+    "contributionHelp": "Upload the updated skill ZIP file. The skill owner reviews it after the safety check.",
+    "contributionSent": "Update submitted.",
+    "package": "Skill ZIP package",
+    "acceptWarnings": "I reviewed the warnings and want to continue",
+    "submit": "Submit",
+    "contributionsPending": "Contributions to review",
+    "join": "Request to join",
+    "joinRequests": "Space membership requests",
+    "approve": "Approve",
+    "reject": "Reject",
+    "status": {
+      "PENDING": "Pending",
+      "APPROVED": "Approved",
+      "REJECTED": "Rejected",
+      "WITHDRAWN": "Withdrawn",
+      "CANCELLED": "Cancelled after mode change"
+    }
+  },
   "legal": {
     "contents": "Contents"
   },

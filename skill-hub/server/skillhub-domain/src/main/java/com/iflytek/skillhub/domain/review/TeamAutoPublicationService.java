@@ -104,6 +104,10 @@ public class TeamAutoPublicationService {
             return;
         }
         ReviewTask task = candidate.get();
+        if (task.getRegistryMode() == com.iflytek.skillhub.domain.registry.RegistryMode.AGILE) {
+            approveAgile(task, versionId, scanTaskId, verdict);
+            return;
+        }
         Optional<String> rejection = verdict == SecurityVerdict.SAFE
                 ? approvalRejection(task, versionId, scanTaskId)
                 : Optional.of("SCAN_NOT_SAFE");
@@ -134,12 +138,38 @@ public class TeamAutoPublicationService {
     /** A failed, timed-out or unavailable current scan never approves; normal handling continues. */
     public void onCurrentScanFailed(Long versionId, String scanTaskId) {
         entityManager.flush();
-        eligiblePendingTask(versionId).ifPresent(task -> fallBack(task, "SCAN_FAILED", scanTaskId));
+        eligiblePendingTask(versionId).filter(task -> task.getAutoPublicationGrantId() != null)
+                .ifPresent(task -> fallBack(task, "SCAN_FAILED", scanTaskId));
     }
 
     private Optional<ReviewTask> eligiblePendingTask(Long versionId) {
         return reviewTaskRepository.findBySkillVersionIdAndStatus(versionId, ReviewTaskStatus.PENDING)
-                .filter(task -> task.getAutoPublicationGrantId() != null);
+                .filter(task -> task.getAutoPublicationGrantId() != null
+                        || (task.getRegistryMode() == com.iflytek.skillhub.domain.registry.RegistryMode.AGILE
+                            && !task.isContribution()));
+    }
+
+    private void approveAgile(ReviewTask task, Long versionId, String scanTaskId, SecurityVerdict verdict) {
+        if (task.getAvatarCandidateId() != null || task.isAvatarRemoval()
+                || verdict != SecurityVerdict.SAFE || !isCurrentSafeRound(versionId, scanTaskId)
+                || userAccountRepository.findById(task.getSubmittedBy()).filter(UserAccount::isActive).isEmpty()) {
+            return;
+        }
+        Namespace namespace = namespaceRepository.findById(task.getNamespaceId()).orElse(null);
+        Skill skill = skillRepository.findById(task.getSkillId()).orElse(null);
+        SkillVersion version = skillVersionRepository.findById(versionId).orElse(null);
+        if (namespace == null || namespace.getType() != com.iflytek.skillhub.domain.namespace.NamespaceType.GLOBAL
+                || skill == null || version == null || !version.getSkillId().equals(skill.getId())
+                || skill.isHidden() || skill.getStatus() != SkillStatus.ACTIVE
+                || !skill.getOwnerId().equals(task.getSubmittedBy())
+                || isSuperseded(task, skill, version) || otherOwnerPublishedSameSlug(skill)) {
+            return;
+        }
+        if (reviewService.approveAutomatically(task, skill, version, scanTaskId)) {
+            auditLogService.record(null, "REGISTRY_AGILE_AUTO_PUBLICATION", "REVIEW_TASK", task.getId(),
+                    null, null, null, AuditDetail.builder().put("skillId", skill.getId())
+                            .put("skillVersionId", versionId).put("scanTaskId", scanTaskId).build());
+        }
     }
 
     private Optional<String> approvalRejection(ReviewTask task, Long versionId, String scanTaskId) {

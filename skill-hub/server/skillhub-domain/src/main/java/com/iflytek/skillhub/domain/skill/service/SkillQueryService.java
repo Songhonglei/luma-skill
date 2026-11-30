@@ -57,6 +57,9 @@ public class SkillQueryService {
 
     private static final int MAX_REVIEW_PREVIEW_BYTES = 256 * 1024;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.iflytek.skillhub.domain.registry.RegistryModePolicy registryMode;
+
     private final NamespaceRepository namespaceRepository;
     private final SkillRepository skillRepository;
     private final SkillVersionRepository skillVersionRepository;
@@ -752,8 +755,10 @@ public class SkillQueryService {
     }
 
     private Namespace findNamespace(String slug) {
-        return namespaceRepository.findBySlug(slug)
+        Namespace namespace = namespaceRepository.findBySlug(slug)
                 .orElseThrow(() -> new DomainBadRequestException("error.namespace.slug.notFound", slug));
+        if (registryMode != null) { registryMode.requireDistribution(namespace.getType()); }
+        return namespace;
     }
 
     private Skill findSkill(String namespaceSlug, String skillSlug, String currentUserId) {
@@ -1023,6 +1028,7 @@ public class SkillQueryService {
             String currentUserId,
             Map<Long, NamespaceRole> userNsRoles,
             Set<String> platformRoles) {
+        if (registryMode != null) { registryMode.requireDistribution(namespace.getType()); }
         if (namespace.getStatus() == NamespaceStatus.ARCHIVED && !isNamespaceMember(skill.getNamespaceId(), currentUserId, userNsRoles)) {
             throw new DomainForbiddenException("error.namespace.archived", namespace.getSlug());
         }

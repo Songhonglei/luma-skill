@@ -38,6 +38,28 @@ import java.util.List;
 @RequestMapping({"/api/v1/skills", "/api/web/skills"})
 public class SkillPublishController extends BaseApiController {
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.iflytek.skillhub.domain.skill.service.SkillPublishService contributionPublish;
+
+    @PostMapping("/{namespace}/{slug}/contributions")
+    @RateLimit(category = "publish", authenticated = 10, anonymous = 0)
+    public ApiResponse<Long> contribute(@PathVariable String namespace, @PathVariable String slug,
+            @RequestParam("file") MultipartFile file, @RequestParam long baseVersionId,
+            @RequestParam(defaultValue = "false") boolean confirmWarnings,
+            @AuthenticationPrincipal PlatformPrincipal principal) throws IOException {
+        if (principal == null || principal.tokenCapabilities() != null) {
+            throw new DomainForbiddenException("error.auth.required");
+        }
+        var extracted = skillPackageArchiveExtractor.extractWithWarnings(file);
+        if (!confirmWarnings && !extracted.warnings().isEmpty()) {
+            throw new DomainBadRequestException("error.skill.publish.precheck.confirmRequired",
+                    String.join("\n", extracted.warnings()));
+        }
+        var result = contributionPublish.contribute(namespace, slug, baseVersionId, extracted.entries(),
+                principal.userId(), principal.platformRoles(), confirmWarnings);
+        return ok("response.success.created", result.version().getId());
+    }
+
     private final SkillPublishAppService skillPublishService;
     private final SkillPackageArchiveExtractor skillPackageArchiveExtractor;
     private final SkillHubMetrics skillHubMetrics;

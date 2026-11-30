@@ -18,6 +18,9 @@ import java.util.Map;
 @Service
 public class NamespaceService {
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.iflytek.skillhub.domain.registry.RegistryModePolicy registryMode;
+
     private final NamespaceRepository namespaceRepository;
     private final NamespaceMemberRepository namespaceMemberRepository;
     private final NamespaceAccessPolicy namespaceAccessPolicy;
@@ -51,6 +54,10 @@ public class NamespaceService {
      */
     @Transactional
     public Namespace createNamespace(String slug, String displayName, String description, String creatorUserId) {
+        if (registryMode != null) {
+            com.iflytek.skillhub.domain.registry.RegistryModePolicy.requireNamespace(
+                    registryMode.forMutation(), NamespaceType.TEAM);
+        }
         userAccountRepository.findLockedById(creatorUserId);
         SlugValidator.validate(slug);
         if ("github".equals(slug)) {
@@ -78,6 +85,10 @@ public class NamespaceService {
     @Transactional
     public Namespace updateNamespace(Long namespaceId, String displayName, String description, String avatarUrl,
                                      String operatorUserId) {
+        if (registryMode != null) {
+            com.iflytek.skillhub.domain.registry.RegistryModePolicy.requireNamespace(
+                    registryMode.forMutation(), NamespaceType.TEAM);
+        }
         Namespace namespace = namespaceRepository.findById(namespaceId)
                 .orElseThrow(() -> new DomainBadRequestException("error.namespace.id.notFound", namespaceId));
         assertNotImmutable(namespace);
@@ -131,6 +142,10 @@ public class NamespaceService {
      */
     @Transactional
     public void deleteNamespace(Long namespaceId, String operatorUserId) {
+        if (registryMode != null) {
+            com.iflytek.skillhub.domain.registry.RegistryModePolicy.requireNamespace(
+                    registryMode.forMutation(), NamespaceType.TEAM);
+        }
         Namespace namespace = namespaceRepository.findLockedById(namespaceId)
                 .orElseThrow(() -> new DomainBadRequestException("error.namespace.id.notFound", namespaceId));
         assertNotImmutable(namespace);

@@ -11,6 +11,7 @@ let resolvedPathname = '/dashboard'
 let roles: string[] = []
 let canChangePassword = false
 
+vi.mock('@/features/registry/registry-mode', () => ({ useRegistryMode: () => ({}), isSingleSpace: () => false }))
 vi.mock('@tanstack/react-router', () => ({
   Outlet: () => <div data-testid="outlet">page-content</div>,
   Link: ({ children, to, ...props }: { children: ReactNode; to: string }) => <a href={to} {...props}>{children}</a>,

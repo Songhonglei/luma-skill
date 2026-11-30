@@ -27,6 +27,22 @@ public class ReviewPermissionChecker {
                              NamespaceType namespaceType,
                              Map<Long, NamespaceRole> userNamespaceRoles,
                              Set<String> platformRoles) {
+        if (task.getRegistryMode() != null) {
+            if (task.getSubmittedBy().equals(userId)) { return false; }
+            if (task.isContribution() && !task.isContributionOwnerApproved()) {
+                return userId.equals(task.getContributionOwnerId());
+            }
+            if (task.getRegistryMode() == com.iflytek.skillhub.domain.registry.RegistryMode.AGILE) {
+                return task.isContribution() ? userId.equals(task.getContributionOwnerId())
+                        : (task.getSubjectType() == ReviewSubjectType.SKILL_METADATA
+                            || task.getAvatarCandidateId() != null || task.isAvatarRemoval())
+                            && hasPlatformReviewRole(platformRoles);
+            }
+            if (namespaceType == NamespaceType.TEAM) {
+                return canSelfReviewNamespace(task.getNamespaceId(), namespaceType, userNamespaceRoles);
+            }
+            return hasPlatformReviewRole(platformRoles);
+        }
         if (task.getSubmittedBy().equals(userId)) {
             return platformRoles.contains("SUPER_ADMIN")
                     || canSelfReviewNamespace(task.getNamespaceId(), namespaceType, userNamespaceRoles);

@@ -46,6 +46,9 @@ public class SkillSuiteBundleMemberExecutionService {
 
     private static final Logger log = LoggerFactory.getLogger(SkillSuiteBundleMemberExecutionService.class);
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.iflytek.skillhub.domain.registry.RegistryModePolicy registryMode;
+
     private final SkillSuiteBundleExecutionOperationRepository operationRepository;
     private final SkillSuiteBundleMemberResultRepository memberRepository;
     private final SkillSuiteBundleActorContextService actorContextService;
@@ -89,6 +92,7 @@ public class SkillSuiteBundleMemberExecutionService {
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public ExecutionOutcome executeNext(String operationId) {
+        if (registryMode != null) { registryMode.forMutation(); }
         SkillSuiteBundleExecutionOperation operation = operationRepository.findByIdForUpdate(operationId)
                 .orElse(null);
         if (operation == null || operation.getStatus() != SkillSuiteBundleOperationStatus.RUNNING) {

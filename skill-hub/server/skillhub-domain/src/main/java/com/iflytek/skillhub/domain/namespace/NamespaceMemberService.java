@@ -25,6 +25,16 @@ public class NamespaceMemberService {
     public static final String REASON_MEMBER_REMOVED = "MEMBER_REMOVED";
     public static final String REASON_ACCOUNT_MERGED = "ACCOUNT_MERGED";
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.iflytek.skillhub.domain.registry.RegistryModePolicy registryMode;
+
+    private void requireTeamMutation() {
+        if (registryMode != null) {
+            com.iflytek.skillhub.domain.registry.RegistryModePolicy.requireNamespace(
+                    registryMode.forMutation(), NamespaceType.TEAM);
+        }
+    }
+
     private final NamespaceMemberRepository namespaceMemberRepository;
     private final NamespaceService namespaceService;
     private final NamespaceAccessPolicy namespaceAccessPolicy;
@@ -51,6 +61,7 @@ public class NamespaceMemberService {
 
     @Transactional
     public NamespaceMember addMember(Long namespaceId, String userId, NamespaceRole role, String operatorUserId) {
+        requireTeamMutation();
         lockUserThenNamespace(userId, namespaceId);
         assertMemberMutationAllowed(namespaceId);
         namespaceService.assertAdminOrOwner(namespaceId, operatorUserId);
@@ -76,6 +87,7 @@ public class NamespaceMemberService {
                                                   String userId,
                                                   boolean granted,
                                                   String operatorUserId) {
+        requireTeamMutation();
         lockUserThenNamespace(userId, namespaceId);
         assertMemberMutationAllowed(namespaceId);
         namespaceService.assertAdminOrOwner(namespaceId, operatorUserId);
@@ -100,6 +112,7 @@ public class NamespaceMemberService {
 
     @Transactional
     public void removeMember(Long namespaceId, String userId, String operatorUserId) {
+        requireTeamMutation();
         lockUserThenNamespace(userId, namespaceId);
         assertMemberMutationAllowed(namespaceId);
         namespaceService.assertAdminOrOwner(namespaceId, operatorUserId);
@@ -117,6 +130,7 @@ public class NamespaceMemberService {
 
     @Transactional
     public NamespaceMember updateMemberRole(Long namespaceId, String userId, NamespaceRole newRole, String operatorUserId) {
+        requireTeamMutation();
         lockUserThenNamespace(userId, namespaceId);
         assertMemberMutationAllowed(namespaceId);
         namespaceService.assertAdminOrOwner(namespaceId, operatorUserId);
@@ -137,6 +151,7 @@ public class NamespaceMemberService {
 
     @Transactional
     public void transferOwnership(Long namespaceId, String currentOwnerId, String newOwnerId) {
+        requireTeamMutation();
         if (currentOwnerId.compareTo(newOwnerId) <= 0) {
             userAccountRepository.findLockedById(currentOwnerId);
             userAccountRepository.findLockedById(newOwnerId);

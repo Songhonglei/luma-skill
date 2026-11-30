@@ -43,6 +43,9 @@ public class SecurityScanService {
     private final String scanMode;
     private final boolean enabled;
     private com.iflytek.skillhub.domain.skill.service.SkillDownloadService bundles;
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.iflytek.skillhub.domain.registry.RegistryModePolicy registryMode;
+
     private TeamAutoPublicationService teamAutoPublication;
 
     @Autowired(required = false)
@@ -106,6 +109,18 @@ public class SecurityScanService {
         if (version.getStatus() != SkillVersionStatus.SCAN_FAILED) {
             throw new IllegalStateException("Only SCAN_FAILED versions can be retried");
         }
+        return queueStoredVersion(version, bundleKey, publisherId);
+    }
+
+    @Transactional
+    public ScanTask scanStoredSubmission(SkillVersion version, String publisherId) {
+        if (!enabled || version.getStatus() != SkillVersionStatus.PENDING_REVIEW) {
+            throw new IllegalStateException("A stored submission needs an active scanner and pending review");
+        }
+        return queueStoredVersion(version, bundles.ensureScanBundle(version), publisherId);
+    }
+
+    private ScanTask queueStoredVersion(SkillVersion version, String bundleKey, String publisherId) {
         ScanTask scanTask = new ScanTask(
                 UUID.randomUUID().toString(),
                 version.getId(),
@@ -193,6 +208,7 @@ public class SecurityScanService {
 
     @Transactional
     public void processScanFailure(String taskId, Long versionId, ScannerType scannerType, String reason) {
+        if (registryMode != null) { registryMode.forMutation(); }
         SecurityAudit audit = auditRepository.findByTaskId(taskId)
                 .filter(candidate -> candidate.getSkillVersionId().equals(versionId))
                 .filter(candidate -> candidate.getScannerType() == scannerType)
@@ -232,6 +248,7 @@ public class SecurityScanService {
                                   Long versionId,
                                   ScannerType scannerType,
                                   SecurityScanResponse response) {
+        if (registryMode != null) { registryMode.forMutation(); }
         SecurityAudit audit = auditRepository.findByTaskId(taskId)
                 .filter(candidate -> candidate.getSkillVersionId().equals(versionId))
                 .filter(candidate -> candidate.getScannerType() == scannerType)

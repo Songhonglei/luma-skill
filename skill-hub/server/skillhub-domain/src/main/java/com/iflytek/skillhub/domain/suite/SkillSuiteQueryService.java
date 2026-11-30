@@ -24,6 +24,9 @@ import java.util.Set;
 @Service
 public class SkillSuiteQueryService {
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.iflytek.skillhub.domain.registry.RegistryModePolicy registryMode;
+
     private final NamespaceRepository namespaceRepository;
     private final SkillSuiteRepository suiteRepository;
     private final SkillSuiteVersionRepository versionRepository;
@@ -95,6 +98,7 @@ public class SkillSuiteQueryService {
             Map<Long, NamespaceRole> namespaceRoles,
             Set<String> platformRoles
     ) {
+        if (registryMode != null) { registryMode.requireDistribution(namespace.getType()); }
         if (!canRead(namespace, suite, version, userId, namespaceRoles, platformRoles)) {
             throw new DomainForbiddenException("error.suite.access.denied");
         }
@@ -126,6 +130,7 @@ public class SkillSuiteQueryService {
     ) {
         Namespace namespace = namespaceRepository.findBySlug(namespaceSlug)
                 .orElseThrow(() -> new DomainNotFoundException("namespace.not_found", namespaceSlug));
+        if (registryMode != null) { registryMode.requireDistribution(namespace.getType()); }
         SkillSuite suite = suiteRepository.findByNamespaceIdAndSlug(namespace.getId(), suiteSlug)
                 .orElseThrow(() -> new DomainNotFoundException("error.suite.notFound", suiteSlug));
         return versionRepository.findBySuiteId(suite.getId()).stream()

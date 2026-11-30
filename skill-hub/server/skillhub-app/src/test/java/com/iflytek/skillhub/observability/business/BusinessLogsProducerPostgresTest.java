@@ -6,6 +6,7 @@ import com.iflytek.skillhub.domain.audit.AuditLogService;
 import com.iflytek.skillhub.domain.event.SkillBusinessEvent;
 import com.iflytek.skillhub.domain.governance.GovernanceNotificationService;
 import com.iflytek.skillhub.domain.namespace.*;
+import com.iflytek.skillhub.domain.registry.RegistryModePolicy;
 import com.iflytek.skillhub.domain.review.*;
 import com.iflytek.skillhub.domain.security.*;
 import com.iflytek.skillhub.domain.skill.*;
@@ -60,7 +61,7 @@ import static org.mockito.Mockito.when;
 @ActiveProfiles("test")
 @Testcontainers
 @org.springframework.test.annotation.DirtiesContext(classMode = org.springframework.test.annotation.DirtiesContext.ClassMode.AFTER_CLASS)
-@Import({SkillOwnerAccessPolicy.class, JpaSkillRepositoryAdapter.class, SkillPublishService.class,
+@Import({RegistryModePolicy.class, SkillOwnerAccessPolicy.class, JpaSkillRepositoryAdapter.class, SkillPublishService.class,
         SkillReviewSubmitService.class, SkillGovernanceService.class, SkillVisibilityService.class,
         SkillDownloadService.class, SkillSlugResolutionService.class, ReviewService.class, PromotionService.class,
         ReviewPermissionChecker.class, BusinessLogsProducerPostgresTest.Configuration.class})

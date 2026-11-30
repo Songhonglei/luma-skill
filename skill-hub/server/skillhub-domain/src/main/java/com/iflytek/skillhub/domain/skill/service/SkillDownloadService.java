@@ -37,6 +37,9 @@ import java.util.zip.ZipOutputStream;
 public class SkillDownloadService {
     private static final Logger log = LoggerFactory.getLogger(SkillDownloadService.class);
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.iflytek.skillhub.domain.registry.RegistryModePolicy registryMode;
+
     private final NamespaceRepository namespaceRepository;
     private final SkillRepository skillRepository;
     private final SkillVersionRepository skillVersionRepository;
@@ -287,8 +290,10 @@ public class SkillDownloadService {
     }
 
     private Namespace findNamespace(String slug) {
-        return namespaceRepository.findBySlug(slug)
+        Namespace namespace = namespaceRepository.findBySlug(slug)
                 .orElseThrow(() -> new DomainBadRequestException("error.namespace.slug.notFound", slug));
+        if (registryMode != null) { registryMode.requireDistribution(namespace.getType()); }
+        return namespace;
     }
 
     private void assertCanDownload(Namespace namespace,

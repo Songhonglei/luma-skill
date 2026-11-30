@@ -442,6 +442,11 @@ class RouteSecurityPolicyRegistryTest {
     }
 
     @Test
+    void authorizeApiToken_allowsPublicRegistryModeRead() {
+        assertTrue(registry.authorizeApiToken("GET", "/api/v1/registry-mode", Set.of()).allowed());
+    }
+
+    @Test
     void authorizeApiToken_allowsPublicLabelCatalogue() {
         assertTrue(registry.authorizeApiToken("GET", "/api/v1/labels", Set.of()).allowed());
         assertTrue(registry.authorizeApiToken("GET", "/api/web/labels", Set.of()).allowed());

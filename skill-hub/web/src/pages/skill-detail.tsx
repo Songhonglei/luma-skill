@@ -1,3 +1,5 @@
+import { ContributeButton } from '@/features/registry/registry-actions'
+import { isSingleSpace, useRegistryMode } from '@/features/registry/registry-mode'
 import { startTransition, useCallback, useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams, useNavigate, useRouterState, useSearch } from '@tanstack/react-router'
@@ -235,6 +237,7 @@ export function SkillDetailPage() {
   )
   const pendingRevocation = revocationHistory?.find((request) => request.status === 'PENDING')
   const headlineVersion = skill ? getHeadlineVersion(skill) : null
+  const registryMode = useRegistryMode().data?.mode
   const publishedVersion = skill ? getPublishedVersion(skill) : null
   const publishedVersions = versions?.filter((version) => version.status === 'PUBLISHED') ?? []
   const promotionVersion = publishedVersion?.status === 'PUBLISHED' ? publishedVersion : null
@@ -980,7 +983,7 @@ export function SkillDetailPage() {
                 </div>
               </div>
               <div className="mt-2 flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs">
-                <code className="min-w-0 break-all text-muted-foreground">@{skill.namespace}/{skill.slug}</code>
+                <code className="min-w-0 break-all text-muted-foreground">{isSingleSpace(registryMode) ? skill.slug : `@${skill.namespace}/${skill.slug}`}</code>
                 {skill.status && skill.status !== 'ACTIVE' && (
                   <span className={cn(
                     'badge-soft',
@@ -1002,7 +1005,7 @@ export function SkillDetailPage() {
                     {skill.visibility === 'PRIVATE' && <Lock className="h-3 w-3" />}
                     {skill.visibility === 'NAMESPACE_ONLY' && <Users className="h-3 w-3" />}
                     {skill.visibility === 'PUBLIC' && t('publish.visibilityOptions.public')}
-                    {skill.visibility === 'PRIVATE' && t('publish.visibilityOptions.private')}
+                    {skill.visibility === 'PRIVATE' && t(registryMode ? 'registry.private' : 'publish.visibilityOptions.private')}
                     {skill.visibility === 'NAMESPACE_ONLY' && t('publish.visibilityOptions.namespaceOnly')}
                   </span>
                 )}
@@ -1080,6 +1083,9 @@ export function SkillDetailPage() {
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
+        {registryMode && user && skill.ownerId !== user.userId && skill.visibility !== 'PRIVATE'
+          && publishedVersion?.id && skill.status === 'ACTIVE' && !skill.hidden
+          && <ContributeButton namespace={namespace} slug={slug} versionId={publishedVersion.id} />}
       </header>
 
       {showingUnpublishedPreview && (

@@ -7,11 +7,13 @@ const statusClassNames: Record<ReviewTask['status'], string> = {
   PENDING: 'border-amber-500/25 bg-amber-500/10 text-amber-800 dark:text-amber-300',
   APPROVED: 'border-emerald-500/25 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300',
   REJECTED: 'border-red-500/25 bg-red-500/10 text-red-800 dark:text-red-300',
+  CANCELLED: 'border-border bg-muted text-muted-foreground',
   SUPERSEDED: 'border-border bg-muted text-muted-foreground',
 }
 
 function statusKey(status: ReviewTask['status']) {
   if (status === 'PENDING') return 'reviewProgress.statusPending'
+  if (status === 'CANCELLED') return 'registry.status.CANCELLED'
   if (status === 'APPROVED') return 'reviewProgress.statusApproved'
   if (status === 'SUPERSEDED') return 'review.statusSuperseded'
   return 'reviewProgress.statusRejected'

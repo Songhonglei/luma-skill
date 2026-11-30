@@ -24,6 +24,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class SecurityScanRetryAppService {
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.iflytek.skillhub.domain.registry.RegistryModePolicy registryMode;
+
     private final SkillOwnerAccessPolicy ownerAccess;
 
     private final SkillRepository skillRepository;
@@ -55,6 +58,7 @@ public class SecurityScanRetryAppService {
                                                 Set<String> platformRoles,
                                                 Map<Long, NamespaceRole> namespaceRoles,
                                                 AuditRequestContext auditContext) {
+        if (registryMode != null) { registryMode.forMutation(); }
         Skill skill = skillRepository.findById(skillId)
                 .orElseThrow(() -> new DomainBadRequestException("error.skill.notFound", skillId));
         authorize(skill, userId, platformRoles, namespaceRoles);

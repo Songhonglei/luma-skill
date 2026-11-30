@@ -50,6 +50,9 @@ class PostgresVersionCompatibilityTest {
                 flyway.validate();
                 assertThat(flyway.info().pending()).isEmpty();
                 assertThat(flyway.info().applied()).allMatch(info -> info.getState() == MigrationState.SUCCESS);
+                assertThat(new JdbcTemplate(source).queryForObject(
+                        "SELECT mode FROM registry_operating_mode WHERE id = 1", String.class))
+                        .isEqualTo("STANDARD");
             } finally {
                 FLYWAY_LOGGER.detachAppender(flywayLogs);
                 FLYWAY_LOGGER.setLevel(null);
@@ -100,6 +103,8 @@ class PostgresVersionCompatibilityTest {
                     .isEqualTo("PUBLISHED");
             assertThat(jdbc.queryForObject("SELECT created_by FROM namespace WHERE id=?", String.class, namespace))
                     .isEqualTo("legacy-owner");
+            assertThat(jdbc.queryForObject("SELECT mode FROM registry_operating_mode WHERE id = 1", String.class))
+                    .isNull();
         }
     }
 

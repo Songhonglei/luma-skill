@@ -192,7 +192,7 @@ public class ReviewPortalAppService {
     public PageResponse<ReviewTaskResponse> listReviewQueue(String status, Long namespaceId,
             String query, String reviewKind, String originType, int page, int size,
             String sortDirection, String userId, Map<Long, NamespaceRole> userNsRoles) {
-        String normalizedStatus = normalizeFilter(status, Set.of("PENDING", "APPROVED", "REJECTED", "SUPERSEDED"));
+        String normalizedStatus = normalizeFilter(status, Set.of("PENDING", "APPROVED", "REJECTED", "SUPERSEDED", "CANCELLED"));
         String normalizedOrigin = normalizeFilter(originType, Set.of("USER", "GITHUB_SYNC"));
         String normalizedKind = normalizeFilter(reviewKind, Set.of("FIRST_PUBLISH", "VERSION_UPDATE",
                 "SUITE_PUBLISH", "VISIBILITY_CHANGE", "AVATAR_CHANGE"));

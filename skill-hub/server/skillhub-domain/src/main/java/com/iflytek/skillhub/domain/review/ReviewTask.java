@@ -77,6 +77,38 @@ public class ReviewTask {
     @Column(nullable = false)
     private Integer version = 1;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "registry_mode")
+    private com.iflytek.skillhub.domain.registry.RegistryMode registryMode;
+
+    @Column(name = "contribution_base_version_id")
+    private Long contributionBaseVersionId;
+
+    @Column(name = "contribution_owner_id")
+    private String contributionOwnerId;
+
+    @Column(name = "contribution_owner_approved_at")
+    private Instant contributionOwnerApprovedAt;
+
+    public com.iflytek.skillhub.domain.registry.RegistryMode getRegistryMode() { return registryMode; }
+    public Long getContributionBaseVersionId() { return contributionBaseVersionId; }
+    public String getContributionOwnerId() { return contributionOwnerId; }
+    public boolean isContribution() { return contributionOwnerId != null; }
+    public boolean isContributionOwnerApproved() { return contributionOwnerApprovedAt != null; }
+
+    public void captureRegistryMode(com.iflytek.skillhub.domain.registry.RegistryMode mode) {
+        registryMode = mode;
+    }
+
+    public void captureContribution(long baseVersionId, String ownerId) {
+        contributionBaseVersionId = baseVersionId;
+        contributionOwnerId = ownerId;
+    }
+
+    public void approveContributionOwner(Instant time) {
+        contributionOwnerApprovedAt = time;
+    }
+
     @Column(name = "submitted_by", nullable = false)
     private String submittedBy;
 
