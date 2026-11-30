@@ -55,7 +55,13 @@ export const SIDEBAR_GROUPS: SidebarGroup[] = [
       { key: 'namespaces', icon: Globe, label: 'sidebar.namespaces', to: '/dashboard/namespaces', analyticsId: 'namespace.list.open' },
       { key: 'stars', icon: Star, label: 'sidebar.stars', to: '/dashboard/stars', analyticsId: 'navigation.starred.open' },
       { key: 'subscriptions', icon: Heart, label: 'sidebar.subscriptions', to: '/dashboard/subscriptions', analyticsId: 'navigation.subscriptions.open' },
+    ],
+  },
+  {
+    label: 'sidebar.requestsAndReviews',
+    items: [
       { key: 'reviewProgress', icon: Clock, label: 'sidebar.reviewProgress', to: '/dashboard/review-progress', analyticsId: 'review.progress.open' },
+      { key: 'reviews', icon: ClipboardList, label: 'reviewCenter.title', to: '/dashboard/reviews', analyticsId: 'review.queue.open' },
     ],
   },
 ]

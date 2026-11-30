@@ -16,6 +16,7 @@ export function clearSessionScopedQueries(queryClient: QueryClient) {
   queryClient.removeQueries({ queryKey: ['namespaces', 'my'] })
   queryClient.removeQueries({ queryKey: ['governance'] })
   queryClient.removeQueries({ queryKey: ['reviews'] })
+  queryClient.removeQueries({ queryKey: ['skill-transfers'] })
   queryClient.removeQueries({ queryKey: ['suites', 'workspace'] })
   void queryClient.resetQueries({ queryKey: ['resources', 'search'] })
   queryClient.removeQueries({ queryKey: ['promotions'] })

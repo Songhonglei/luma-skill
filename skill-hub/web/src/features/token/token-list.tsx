@@ -9,7 +9,6 @@ import {
   Plus,
   Search,
   ShieldCheck,
-  Terminal,
   Trash2,
   Upload,
 } from 'lucide-react'
@@ -37,6 +36,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  DialogTrigger,
 } from '@/shared/ui/dialog'
 import { Label } from '@/shared/ui/label'
 import {
@@ -82,7 +82,6 @@ export function TokenList() {
   const [searchInput, setSearchInput] = useState('')
   const [query, setQuery] = useState('')
   const [status, setStatus] = useState<'ALL' | 'ACTIVE' | 'EXPIRED'>('ALL')
-  const [helpOpen, setHelpOpen] = useState(false)
   const lastPageRef = useRef<{
     query: string
     status: string
@@ -280,18 +279,56 @@ export function TokenList() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-start justify-between gap-4 rounded-lg bg-info/5 p-4">
-        <ShieldCheck
-          className="mt-0.5 h-5 w-5 shrink-0 text-info"
-          aria-hidden="true"
-        />
-        <div className="min-w-0 flex-1">
-          <p className="text-sm font-medium">{t('token.boundaryTitle')}</p>
-          <p className="mt-1 text-xs leading-5 text-muted-foreground">
-            {t('token.boundaryDescription')}
+      <Dialog>
+        <section
+          aria-labelledby="token-usage-title"
+          className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-lg bg-info/5 px-4 py-2"
+        >
+          <h2 id="token-usage-title" className="flex items-center gap-2 text-sm font-medium">
+            <ShieldCheck className="h-4 w-4 shrink-0 text-info" aria-hidden="true" />
+            {t('token.usageTitle')}
+          </h2>
+          <p className="order-last w-full text-xs leading-5 text-muted-foreground lg:order-none lg:w-auto lg:flex-1">
+            {t('token.usageDescription')}
           </p>
-        </div>
-      </div>
+          <DialogTrigger asChild>
+            <Button variant="outline" size="sm">
+              <BookOpen className="h-4 w-4" aria-hidden="true" />
+              {t('token.capabilityHelp')}
+            </Button>
+          </DialogTrigger>
+        </section>
+        <DialogContent className="w-[min(calc(100vw-2rem),42.5rem)] grid-cols-1 gap-3 p-4 sm:p-6">
+          <DialogHeader className="text-left">
+            <DialogTitle className="pr-8">{t('token.helpTitle')}</DialogTitle>
+            <DialogDescription className="sr-only">{t('token.helpDescription')}</DialogDescription>
+          </DialogHeader>
+          <Table className="table-fixed">
+            <TableHeader className="bg-muted/50">
+              <TableRow>
+                <TableHead scope="col" className="w-[27%] px-2 sm:w-[24%] sm:px-3">{t('token.helpCapability')}</TableHead>
+                <TableHead scope="col" className="w-[33%] px-2 sm:px-3">{t('token.helpIdentifier')}</TableHead>
+                <TableHead scope="col" className="px-2 sm:px-3">{t('token.helpDetails')}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {TOKEN_CAPABILITIES.map(({ scope, label }) => (
+                <TableRow key={scope}>
+                  <TableCell className="px-2 py-2 align-top text-sm font-medium sm:px-3">
+                    {t(`token.capabilityLabels.${label}`)}
+                  </TableCell>
+                  <TableCell className="px-2 py-2 align-top text-xs text-muted-foreground sm:px-3">
+                    <code className="[overflow-wrap:anywhere]">{scope}</code>
+                  </TableCell>
+                  <TableCell className="px-2 py-2 align-top text-xs leading-5 text-muted-foreground sm:px-3">
+                    {t(`createToken.capabilityDescriptions.${label}`)}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </DialogContent>
+      </Dialog>
       <section
         className="overflow-hidden rounded-xl border bg-card"
         aria-labelledby="token-list-title"
@@ -570,48 +607,6 @@ export function TokenList() {
           </div>
         ) : null}
       </section>
-      <div className="flex flex-wrap items-start justify-between gap-4 rounded-xl bg-muted/40 p-5">
-        <div className="flex min-w-0 flex-1 gap-3">
-          <Terminal className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
-          <div>
-            <h3 className="text-sm font-semibold">{t('token.usageTitle')}</h3>
-            <p className="mt-2 text-xs leading-5 text-muted-foreground">
-              {t('token.usageDescription')}
-            </p>
-            <p className="mt-1 text-xs leading-5 text-muted-foreground">
-              {t('token.copyHint')}
-            </p>
-          </div>
-        </div>
-        <Button variant="outline" onClick={() => setHelpOpen(true)}>
-          <BookOpen className="h-4 w-4" aria-hidden="true" />
-          {t('token.capabilityHelp')}
-        </Button>
-      </div>
-      <Dialog open={helpOpen} onOpenChange={setHelpOpen}>
-        <DialogContent className="w-[min(calc(100vw-2rem),42.5rem)]">
-          <DialogHeader>
-            <DialogTitle>{t('token.helpTitle')}</DialogTitle>
-            <DialogDescription>{t('token.helpDescription')}</DialogDescription>
-          </DialogHeader>
-          <dl className="space-y-4">
-            {TOKEN_CAPABILITIES.map(({ scope, label }) => (
-              <div key={scope} className="min-w-0">
-                <dt className="text-sm font-medium">
-                  {t(`token.capabilityLabels.${label}`)}{' '}
-                  <code className="break-words text-xs font-normal text-muted-foreground">
-                    {scope}
-                  </code>
-                </dt>
-                <dd className="mt-1 text-xs leading-5 text-muted-foreground">
-                  {t(`createToken.capabilityDescriptions.${label}`)}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </DialogContent>
-      </Dialog>
-
       <ConfirmDialog
         confirmAnalyticsId="account.token.revoke.confirm"
         cancelAnalyticsId="account.token.revoke.cancel"

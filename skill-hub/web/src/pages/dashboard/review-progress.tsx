@@ -1,3 +1,5 @@
+import { SkillTransferPanel } from '@/features/skill-transfer/skill-transfer-panel'
+import type { TransferFilters } from '@/features/skill-transfer/skill-transfer-api'
 import { RegistryPersonalWork } from '@/features/registry/registry-actions'
 import { reviewResubmitSearch } from '@/features/review/review-progress-actions'
 import { useState, type FormEvent } from 'react'
@@ -18,7 +20,7 @@ import { Input } from '@/shared/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
 
 type ReviewStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED'
-type ReviewSubjectFilter = 'SKILL_VERSION' | 'SUITE_VERSION'
+type ReviewSubjectFilter = 'SKILL_VERSION' | 'SUITE_VERSION' | 'SKILL_TRANSFER'
 const PAGE_SIZE = 20
 
 const statusClassNames: Record<ReviewStatus, string> = {
@@ -39,13 +41,16 @@ export function ReviewProgressPage() {
     setAppliedQuery(search.q)
     setQueryInput(search.q ?? '')
   }
+  const transfersOnly = search.type === 'SKILL_TRANSFER'
+  const showTransfers = !search.type || transfersOnly
+  const transferFilters: TransferFilters = { q: search.q, status: search.status }
   const progressQuery = useMyReviewProgress({
-    subjectType: search.type,
+    subjectType: transfersOnly ? undefined : search.type,
     status: search.status,
     q: search.q,
     page: search.page ?? 0,
     size: PAGE_SIZE,
-  })
+  }, !transfersOnly)
 
   const page = search.page ?? 0
   const hasFilters = Boolean(search.q || search.type || search.status)
@@ -75,6 +80,23 @@ export function ReviewProgressPage() {
     event.preventDefault()
     updateSearch({ q: queryInput.trim(), page: 0 })
   }
+
+  const emptyResults = (
+    <div className="rounded-xl border border-dashed border-border/70">
+      <EmptyState
+        title={t(page > 0 ? 'reviewCenter.pageEmpty' : hasFilters ? 'reviewProgress.noMatches' : 'reviewProgress.emptyTitle')}
+        description={page === 0 && !hasFilters ? t('reviewProgress.emptyDescription') : undefined}
+        action={page > 0 ? (
+          <Button variant="outline" size="sm" onClick={() => updateSearch({ page: 0 })}>{t('reviewCenter.firstPage')}</Button>
+        ) : hasFilters ? (
+          <Button variant="outline" size="sm" onClick={() => {
+            setQueryInput('')
+            updateSearch({ q: '', status: null, subjectType: null })
+          }}>{t('list.clearFilters')}</Button>
+        ) : undefined}
+      />
+    </div>
+  )
 
   return (
     <div className="space-y-8 animate-fade-up">
@@ -115,6 +137,7 @@ export function ReviewProgressPage() {
                   <SelectItem data-analytics-id="review.progress.type" value="ALL">{t('reviewProgress.typeAll')}</SelectItem>
                   <SelectItem data-analytics-id="review.progress.type" value="SKILL_VERSION">{t('reviewProgress.typeSkill')}</SelectItem>
                   <SelectItem data-analytics-id="review.progress.type" value="SUITE_VERSION">{t('reviewProgress.typeSuite')}</SelectItem>
+                  <SelectItem data-analytics-id="review.progress.type" value="SKILL_TRANSFER">{t('reviewProgress.typeTransfer')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -140,7 +163,7 @@ export function ReviewProgressPage() {
             </div>
           </div>
 
-          {progressQuery.data ? (
+          {!transfersOnly && progressQuery.data ? (
             <div className="grid gap-3 sm:grid-cols-3" role="group" aria-label={t('reviewProgress.statusFilter')}>
               {([
                 ['PENDING', progressQuery.data.statusCounts.pending, 'statusPending'],
@@ -169,7 +192,7 @@ export function ReviewProgressPage() {
             </div>
           ) : null}
 
-          {progressQuery.isLoading ? (
+          {!transfersOnly && (progressQuery.isLoading ? (
             <div className="space-y-3" aria-label={t('reviewProgress.loading')}>
               {Array.from({ length: 4 }).map((_, index) => (
                 <div key={index} className="h-28 animate-shimmer rounded-xl" />
@@ -195,23 +218,13 @@ export function ReviewProgressPage() {
               ))}
             </div>
           ) : (
-            <div className="rounded-xl border border-dashed border-border/70">
-              <EmptyState
-                title={t(page > 0 ? 'reviewCenter.pageEmpty' : hasFilters ? 'reviewProgress.noMatches' : 'reviewProgress.emptyTitle')}
-                description={page === 0 && !hasFilters ? t('reviewProgress.emptyDescription') : undefined}
-                action={page > 0 ? (
-                  <Button variant="outline" size="sm" onClick={() => updateSearch({ page: 0 })}>{t('reviewCenter.firstPage')}</Button>
-                ) : hasFilters ? (
-                  <Button variant="outline" size="sm" onClick={() => {
-                    setQueryInput('')
-                    updateSearch({ q: '', status: null, subjectType: null })
-                  }}>{t('list.clearFilters')}</Button>
-                ) : undefined}
-              />
-            </div>
-          )}
+            showTransfers ? null : emptyResults
+          ))}
 
-          {totalPages > 1 ? (
+          {showTransfers && <SkillTransferPanel view="OUTGOING" filters={transferFilters} selectedId={search.transfer}
+            fallback={transfersOnly || (progressQuery.isSuccess && !progressQuery.data.items.length) ? emptyResults : undefined} />}
+
+          {!transfersOnly && totalPages > 1 ? (
             <Pagination analyticsId="review.progress.paginate"
               page={page}
               totalPages={totalPages}

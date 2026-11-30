@@ -213,7 +213,7 @@ export function SystemConfigPage() {
             {!draft.passwordLoginEnabled && <p className="mb-4 text-sm text-muted-foreground">{t('systemConfig.registrationRequiresLogin')}</p>}
             <footer className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t pt-4">
               <span className="text-xs text-muted-foreground">{t(settingsDirty ? 'systemConfig.unsaved' : 'systemConfig.upToDate')}</span>
-              <div className="flex gap-2">
+              <div className="ml-auto flex flex-wrap justify-end gap-2">
                 <Button data-analytics-id="admin.auth.discard" variant="outline" disabled={!settingsDirty || updateSettings.isPending}
                   onClick={() => { setDraft(localAuthDraft(settings.data!)); setError('') }}>{t('systemConfig.discard')}</Button>
                 <Button data-analytics-id="admin.auth.save" disabled={!settingsDirty || updateSettings.isPending}

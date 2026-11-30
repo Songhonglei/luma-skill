@@ -145,13 +145,11 @@ export function DeviceAuthPage() {
             </div>
           )}
 
-          <Button
-            type="submit"
-            className="w-full"
-            disabled={isSubmitting || part1.length !== 4 || part2.length !== 4}
-          >
-            {isSubmitting ? t('device.submitting') : t('device.submit')}
-          </Button>
+          <div className="flex justify-end">
+            <Button type="submit" disabled={isSubmitting || part1.length !== 4 || part2.length !== 4}>
+              {isSubmitting ? t('device.submitting') : t('device.submit')}
+            </Button>
+          </div>
         </form>
 
         <div className="text-center text-sm text-muted-foreground">

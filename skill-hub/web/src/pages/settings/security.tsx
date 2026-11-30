@@ -115,9 +115,11 @@ export function SecuritySettingsPage() {
                 />
               </div>
               {errorMessage ? <p className="text-sm text-red-600">{errorMessage}</p> : null}
-              <Button type="submit" disabled={isSubmitting}>
-                {isSubmitting ? t('security.submitting') : t('security.submit')}
-              </Button>
+              <div className="flex justify-end">
+                <Button type="submit" disabled={isSubmitting}>
+                  {isSubmitting ? t('security.submitting') : t('security.submit')}
+                </Button>
+              </div>
             </form>
           ) : (
             <div className="rounded-lg border border-border/70 bg-muted/30 p-4">

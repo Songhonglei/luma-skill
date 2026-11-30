@@ -24,6 +24,10 @@ vi.mock('@/shared/hooks/use-namespace-queries', () => ({
 vi.mock('@/features/review/use-review-scopes', () => ({ useReviewScopes: () => ({ data: mocks.scopeError ? undefined : mocks.scopes ?? mocks.namespaces, isLoading: false, isError: mocks.scopeError, refetch: mocks.refetch }) }))
 vi.mock('@/features/review/use-review-list', () => ({ useReviewList: (...args: unknown[]) => mocks.list(...args) }))
 vi.mock('@/features/skill/skill-avatar', () => ({ SkillAvatar: () => <span /> }))
+vi.mock('@/features/registry/registry-actions', () => ({ RegistryContributionWork: () => null }))
+vi.mock('@/features/skill-transfer/skill-transfer-panel', () => ({
+  SkillTransferPanel: ({ view }: { view: string }) => <div data-testid="transfer-view">{view}</div>,
+}))
 vi.mock('./profile-review-table', () => ({ ProfileReviewTable: () => <div>profile-review-table</div> }))
 vi.mock('@/shared/ui/select', () => {
   function descendants(children: ReactNode): Array<{ value?: string; id?: string; className?: string; children?: ReactNode }> {
@@ -104,7 +108,10 @@ describe('unified review center', () => {
   it('uses one request queue without dedicated GitHub tabs', () => {
     renderPage()
     expect(screen.queryAllByRole('tab')).toHaveLength(0)
-    expect(screen.getByRole('form', { name: 'reviewCenter.filters.title' })).toBeTruthy()
+    const form = screen.getByRole('form', { name: 'reviewCenter.filters.title' })
+    expect(form.contains(screen.getByLabelText('reviewCenter.filters.namespace'))).toBe(true)
+    expect(form.contains(screen.getByLabelText('reviewCenter.filters.reviewKind'))).toBe(true)
+    expect(form.querySelector('details')).toBeNull()
     expect(screen.getAllByText('Meeting notes')).toHaveLength(2)
     expect(lastFilters()?.slice(0, 6)).toEqual(['PENDING', undefined, 0, 20, 'DESC', true])
   })
@@ -158,6 +165,7 @@ describe('unified review center', () => {
 
   it('allows a team owner to use the same center but does not treat USER_ADMIN as a skill reviewer', () => {
     mocks.roles = ['USER_ADMIN']
+    mocks.search = { type: 'profile' }
     const first = renderPage()
     expect(screen.getByText('profile-review-table')).toBeTruthy()
     expect(lastFilters()?.[5]).toBe(false)
@@ -169,6 +177,15 @@ describe('unified review center', () => {
     expect(screen.getByRole('form')).toBeTruthy()
     expect(lastFilters()?.[1]).toBe(4)
     expect(lastFilters()?.[5]).toBe(true)
+  })
+
+  it('shows the incoming transfer queue for members without moderation privileges', () => {
+    mocks.roles = []
+    mocks.search = { reviewKind: 'SKILL_TRANSFER', transfer: 17 }
+    renderPage()
+    expect(screen.getByTestId('transfer-view').textContent).toBe('INCOMING')
+    expect(screen.queryAllByText('Meeting notes')).toHaveLength(0)
+    expect(lastFilters()?.[5]).toBe(false)
   })
 
   it('does not present a failed request as an empty result', () => {

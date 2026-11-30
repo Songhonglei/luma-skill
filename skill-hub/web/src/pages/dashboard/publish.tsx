@@ -492,22 +492,22 @@ function PublishForm({ search, draftKey }: { search: PublishSearch; draftKey: st
             ) : (
               <form aria-busy={importing} className="space-y-2 rounded-lg border bg-background p-3" onSubmit={event => { event.preventDefault(); void importExternal() }}>
                 <Label htmlFor="external-skill-url">{t('publish.external.url')}</Label>
-                <div className="flex flex-col gap-2 sm:flex-row">
-                  <Input id="external-skill-url" type="url" maxLength={2048} value={sourceInput}
-                    className="min-w-0 flex-1" disabled={importing || ownerReadOnly || isBusy}
-                    placeholder="https://github.com/owner/repo/tree/main/skill"
-                    aria-describedby="external-skill-help" onChange={event => {
-                      setSourceInput(event.target.value)
-                      setImportError('')
-                      handleRemoveSelectedFile()
-                    }} />
+                <Input id="external-skill-url" type="url" maxLength={2048} value={sourceInput}
+                  disabled={importing || ownerReadOnly || isBusy}
+                  placeholder="https://github.com/owner/repo/tree/main/skill"
+                  aria-describedby="external-skill-help" onChange={event => {
+                    setSourceInput(event.target.value)
+                    setImportError('')
+                    handleRemoveSelectedFile()
+                  }} />
+                <p id="external-skill-help" className="text-xs text-muted-foreground">{t('publish.external.help')}</p>
+                {importError && <p role="alert" className="text-sm text-destructive">{importError}</p>}
+                {selectedFile && (packagePreview.isPending || packagePreview.isSuccess) && <p role="status" className="text-xs font-medium">{t(packagePreview.isSuccess ? 'publish.external.checked' : 'publish.readingPackage')}</p>}
+                <div className="flex justify-end">
                   <Button type="submit" variant="outline" disabled={!sourceInput.trim() || importing || ownerReadOnly || isBusy}>
                     {t(importing ? 'publish.external.checking' : 'publish.external.import')}
                   </Button>
                 </div>
-                <p id="external-skill-help" className="text-xs text-muted-foreground">{t('publish.external.help')}</p>
-                {importError && <p role="alert" className="text-sm text-destructive">{importError}</p>}
-                {selectedFile && (packagePreview.isPending || packagePreview.isSuccess) && <p role="status" className="text-xs font-medium">{t(packagePreview.isSuccess ? 'publish.external.checked' : 'publish.readingPackage')}</p>}
               </form>
             )}
             {selectedFile && packagePreview.data && (

@@ -9,10 +9,11 @@ interface MyReviewProgressParams {
   size: number
 }
 
-export function useMyReviewProgress(params: MyReviewProgressParams) {
+export function useMyReviewProgress(params: MyReviewProgressParams, enabled = true) {
   return useQuery({
     queryKey: ['reviews', 'my-progress', params],
     queryFn: () => reviewApi.listMyProgress(params),
+    enabled,
   })
 }
 

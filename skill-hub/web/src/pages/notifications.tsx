@@ -148,7 +148,7 @@ export function NotificationsPage() {
                         <p className="mt-0.5 text-xs text-muted-foreground truncate">{display.description}</p>
                       ) : null}
                       <p className="mt-0.5 text-xs text-muted-foreground">
-                        {t('notification.timeAgo', { time: formatRelativeTime(item.createdAt, i18n.language) })}
+                        {formatRelativeTime(item.createdAt, i18n.language, true)}
                       </p>
                     </div>
                   </button>

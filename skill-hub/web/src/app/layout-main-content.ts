@@ -45,7 +45,6 @@ export function getAppMainContentLayout(pathname: string): AppMainContentLayout 
   }
 
   const standalone = pathname === '/dashboard/publish'
-    || pathname === '/dashboard/reviews' || pathname.startsWith('/dashboard/reviews/')
   if (!standalone && (
     pathname === '/dashboard' || pathname.startsWith('/dashboard/') || pathname.startsWith('/settings/')
     || consoleArea(pathname) === 'admin'
