@@ -2,7 +2,7 @@ import { startTransition, useCallback, useEffect, useRef, useState, type MouseEv
 import { useTranslation } from 'react-i18next'
 import { Link, useParams, useNavigate, useRouterState, useSearch } from '@tanstack/react-router'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, Bell, Bookmark, Boxes, ChevronDown, ChevronUp, Clock, Copy, Download, GitCompareArrows, Globe, Info, Lock, MessageSquare, MoreHorizontal, Settings2, ShieldCheck, Terminal, Users, type LucideIcon } from 'lucide-react'
+import { ArrowLeft, Bell, Bookmark, Boxes, ChevronDown, ChevronUp, Clock, Copy, Download, Flag, GitCompareArrows, Globe, Info, Lock, MessageSquare, MoreHorizontal, Settings2, ShieldCheck, Terminal, Users, type LucideIcon } from 'lucide-react'
 import { SkillInstructions } from '@/features/skill/skill-instructions'
 import { MarkdownRenderer } from '@/features/skill/markdown-renderer'
 import { SkillVisibilityDialog } from '@/features/skill/skill-visibility-dialog'
@@ -52,6 +52,7 @@ import { navigateAfterOverlays } from '@/shared/lib/navigate-after-overlays'
 import { NamespaceBadge } from '@/shared/components/namespace-badge'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/shared/ui/tabs'
 import { Button } from '@/shared/ui/button'
+import { Switch } from '@/shared/ui/switch'
 import { Card } from '@/shared/ui/card'
 import { ConfirmDialog } from '@/shared/components/confirm-dialog'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
@@ -144,6 +145,9 @@ export function SkillDetailPage() {
   const [managementOpen, setManagementOpen] = useState(false)
   const managementTrigger = useRef<HTMLButtonElement>(null)
   const moreTrigger = useRef<HTMLButtonElement>(null)
+  const promotionSwitch = useRef<HTMLButtonElement>(null)
+  const globalActionTrigger = useRef<HTMLButtonElement | null>(null)
+  const globalActionHeading = useRef<HTMLHeadingElement>(null)
   const [auditOpen, setAuditOpen] = useState(false)
   const [reportReason, setReportReason] = useState('')
   const [reportDetails, setReportDetails] = useState('')
@@ -186,11 +190,11 @@ export function SkillDetailPage() {
   const { data: skill, isLoading: isLoadingSkill, isFetching: isFetchingSkill, error: skillError } = useSkillDetail(qns, qslug, detailQueriesEnabled)
   const skillReady = detailQueriesEnabled && Boolean(skill) && !isLoadingSkill && !isFetchingSkill && !skillError
   const { data: versions } = useSkillVersions(qns, qslug, skillReady)
-  const { data: promotionState, isLoading: isLoadingPromotionState, error: promotionStateError } = usePromotionSourceState(
+  const { data: promotionState, isLoading: isLoadingPromotionState, isFetching: isFetchingPromotionState, error: promotionStateError } = usePromotionSourceState(
     skill?.id ?? 0,
     skillReady && Boolean(user) && namespace !== 'global' && Boolean(skill?.canManageLifecycle || skill?.canSubmitPromotion || isPromotionAdmin),
   )
-  const { data: revocationHistory, isLoading: isLoadingRevocationHistory, error: revocationHistoryError } = usePromotionRevocationHistory(
+  const { data: revocationHistory, isLoading: isLoadingRevocationHistory, isFetching: isFetchingRevocationHistory, error: revocationHistoryError } = usePromotionRevocationHistory(
     skill?.id ?? 0,
     skillReady && Boolean(user) && namespace !== 'global' && Boolean(skill?.canManageLifecycle || skill?.canSubmitPromotion || isPromotionAdmin),
   )
@@ -730,6 +734,13 @@ export function SkillDetailPage() {
     }
   }
 
+  const restoreGlobalActionFocus = (event: Event) => {
+    event.preventDefault()
+    const trigger = globalActionTrigger.current
+    if (trigger?.isConnected && !trigger.disabled) trigger.focus()
+    else globalActionHeading.current?.focus()
+  }
+
   const handleSubmitPromotion = async () => {
     if (!skill || !promotionVersion || !promotionState || promotionState.pendingPromotionId) {
       return
@@ -868,6 +879,14 @@ export function SkillDetailPage() {
     : myNamespaces?.some(item => item.slug === namespace && (item.currentUserRole === 'OWNER' || item.currentUserRole === 'ADMIN'))))
   const showPromotionManagement = namespace !== 'global' && (skill.canManageLifecycle || skill.canSubmitPromotion || isPromotionAdmin)
     && (Boolean(promotionVersion) || Boolean(promotionState?.targetSkillId) || Boolean(revocationHistory?.length))
+  const globallyEnabled = Boolean(promotionState?.targetSkillId)
+  const promotionPending = Boolean(promotionState?.pendingPromotionId)
+  const promotionBusy = isFetchingPromotionState || submitPromotionMutation.isPending
+    || submitRevocationMutation.isPending || directRevocationMutation.isPending
+  const revocationUnavailable = Boolean(pendingRevocation || isLoadingRevocationHistory || isFetchingRevocationHistory || revocationHistoryError)
+  const globalStatusKey = pendingRevocation ? 'skillDetail.globalRevocationInReview'
+    : promotionPending ? (globallyEnabled ? 'skillDetail.globalUpdateInReview' : 'skillDetail.globalEnableInReview')
+      : globallyEnabled ? 'skillDetail.globalEnabled' : 'skillDetail.globalDisabled'
   const showManagement = skill.canManageLifecycle || showPromotionManagement || canManageLabels || canHideSkill
     || Boolean(canManageSecurityScan && securityAuditVersion?.status === 'SCAN_FAILED') || canTakeDownAvatar
   const canOpenReport = canInteract && canReport
@@ -998,17 +1017,18 @@ export function SkillDetailPage() {
             <DropdownMenuContent align="end">
               {quickInstallCommand && (
                 <DropdownMenuItem data-analytics-id="skill.command.copy" className="gap-2" onSelect={() => copyDetailText(quickInstallCommand)}>
-                  <Terminal aria-hidden="true" className="size-4" />{t('skillDetail.copyInstallCommand')}
+                  <Terminal aria-hidden="true" className="size-4 shrink-0" />{t('skillDetail.copyInstallCommand')}
                 </DropdownMenuItem>
               )}
               <ShareMenuItem namespace={namespace} slug={slug} description={skill.summary} />
               {user && selectedVersionEntry && (
                 <DropdownMenuItem data-analytics-id="security.scan.open" className="gap-2" onSelect={() => setAuditOpen(true)}>
-                  <ShieldCheck aria-hidden="true" className="size-4" />{t('securityAudit.title')}
+                  <ShieldCheck aria-hidden="true" className="size-4 shrink-0" />{t('skillDetail.securityMenu')}
                 </DropdownMenuItem>
               )}
               {canOpenReport && (
-                <DropdownMenuItem data-analytics-id="report.create.open" onSelect={handleOpenReport} disabled={hasReported || reportMutation.isPending}>
+                <DropdownMenuItem data-analytics-id="report.create.open" className="gap-2" onSelect={handleOpenReport} disabled={hasReported || reportMutation.isPending}>
+                  <Flag aria-hidden="true" className="size-4 shrink-0" />
                   {hasReported ? t('skillDetail.reportedSkill') : t('skillDetail.reportSkill')}
                 </DropdownMenuItem>
               )}
@@ -1509,97 +1529,125 @@ export function SkillDetailPage() {
                   ))}
                 </dl>
               )}
-              <div className="flex flex-wrap items-center gap-2">
-                {skill.canManageLifecycle && <>
-                  {skill.status === 'ACTIVE' && !skill.hidden && publishedVersion && <SkillVisibilityDialog
-                    namespace={namespace} slug={slug} visibility={skill.visibility} disabled={hasPendingOwnerPreview} />}
-                  {skill.status === 'ARCHIVED' ? (
-                    <Button data-analytics-id="skill.unarchive.request" size="sm" variant="outline" onClick={() => setUnarchiveConfirmOpen(true)} disabled={unarchiveMutation.isPending}>
-                      {unarchiveMutation.isPending ? t('skillDetail.processing') : t('skillDetail.unarchiveAction')}
+              {showPromotionManagement && (
+                <div className="space-y-2.5 rounded-lg border border-border/60 bg-muted/25 p-3">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0 space-y-1.5">
+                      <h4 id="global-promotion-label" ref={globalActionHeading} tabIndex={-1} className="text-sm font-medium">{t('skillDetail.promoteToGlobal')}</h4>
+                      <div id="global-promotion-status" role="status" className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+                        {promotionStateError ? (
+                          <span className="text-destructive">{t('skillDetail.promotionStateError')}</span>
+                        ) : isLoadingPromotionState || !promotionState ? (
+                          <span>{t('skillDetail.promotionStateLoading')}</span>
+                        ) : (
+                          <>
+                            <span className={cn('rounded-full px-2 py-0.5 font-medium',
+                              pendingRevocation || promotionPending
+                                ? 'bg-warning/10 text-foreground'
+                                : globallyEnabled ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground')}>
+                              {t(globalStatusKey)}
+                            </span>
+                            {promotionState.targetCurrentVersion && (
+                              <span className="break-all font-mono">v{promotionState.targetCurrentVersion}</span>
+                            )}
+                            {promotionVersion && selectedVersion !== promotionVersion.version && (
+                              <span>{t('skillDetail.promotionCurrentSource', { version: promotionVersion.version })}</span>
+                            )}
+                          </>
+                        )}
+                      </div>
+                    </div>
+                    {promotionState && !promotionStateError && (
+                      <Switch ref={promotionSwitch} className="mt-0.5"
+                        data-analytics-id={globallyEnabled ? 'skill.revocation.request' : 'skill.promotion.create.request'}
+                        aria-labelledby="global-promotion-label" aria-describedby="global-promotion-status"
+                        checked={globallyEnabled}
+                        disabled={promotionBusy || (globallyEnabled
+                          ? revocationUnavailable
+                          : promotionPending || !promotionVersion || !(skill.canSubmitPromotion || isPromotionAdmin))}
+                        onCheckedChange={(checked) => {
+                          globalActionTrigger.current = promotionSwitch.current
+                          if (checked) {
+                            setPromotionConfirmOpen(true)
+                          } else {
+                            setRevocationReason('')
+                            setRevocationMode('request')
+                          }
+                        }}
+                      />
+                    )}
+                  </div>
+                  {globallyEnabled && !promotionStateError && <>
+                    {revocationHistoryError && <p className="text-xs text-destructive">{t('skillDetail.revocationHistoryError')}</p>}
+                    {(promotionVersion && !promotionPending || isPromotionAdmin && !pendingRevocation) && (
+                      <div className="flex flex-wrap justify-end gap-1">
+                        {promotionVersion && !promotionPending && (
+                          <Button data-analytics-id="skill.promotion.update.request" size="sm" variant="ghost"
+                            onClick={(event) => { globalActionTrigger.current = event.currentTarget; setPromotionConfirmOpen(true) }}
+                            disabled={promotionBusy || revocationUnavailable || !(skill.canSubmitPromotion || isPromotionAdmin)}>
+                            {t('skillDetail.submitGlobalUpdate')}
+                          </Button>
+                        )}
+                        {isPromotionAdmin && !pendingRevocation && (
+                          <Button data-analytics-id="skill.revocation.direct" size="sm" variant="ghost"
+                            className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                            onClick={(event) => { globalActionTrigger.current = event.currentTarget; setRevocationReason(''); setRevocationMode('direct') }}
+                            disabled={promotionBusy || revocationUnavailable}>
+                            {t('skillDetail.directRevocation')}
+                          </Button>
+                        )}
+                      </div>
+                    )}
+                  </>}
+                  {!!revocationHistory?.length && (
+                    <details className="text-xs text-muted-foreground">
+                      <summary className="cursor-pointer rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring">
+                        {t('skillDetail.revocationHistoryTitle')}
+                      </summary>
+                      <ul className="mt-2 space-y-1 pl-3">
+                        {revocationHistory.map((request) => (
+                          <li key={request.id}>{t('skillDetail.revocationHistoryItem', {
+                            status: t(`skillDetail.revocationStatus.${request.status}`),
+                            date: formatLocalDateTime(request.submittedAt, i18n.language),
+                          })}</li>
+                        ))}
+                      </ul>
+                    </details>
+                  )}
+                </div>
+              )}
+              {(skill.canManageLifecycle || canHideSkill) && (
+                <div className="flex flex-wrap items-center gap-2 border-t border-border/60 pt-3">
+                  {skill.canManageLifecycle && <>
+                    {skill.status === 'ACTIVE' && !skill.hidden && publishedVersion && <SkillVisibilityDialog
+                      namespace={namespace} slug={slug} visibility={skill.visibility} disabled={hasPendingOwnerPreview} />}
+                    {skill.status === 'ARCHIVED' ? (
+                      <Button data-analytics-id="skill.unarchive.request" size="sm" variant="outline" onClick={() => setUnarchiveConfirmOpen(true)} disabled={unarchiveMutation.isPending}>
+                        {unarchiveMutation.isPending ? t('skillDetail.processing') : t('skillDetail.unarchiveAction')}
+                      </Button>
+                    ) : publishedVersion ? (
+                      <Button data-analytics-id="skill.archive.request" size="sm" variant="outline" onClick={() => setArchiveConfirmOpen(true)} disabled={archiveMutation.isPending}>
+                        {archiveMutation.isPending ? t('skillDetail.processing') : t('skillDetail.archiveAction')}
+                      </Button>
+                    ) : null}
+                  </>}
+                  {canHideSkill && (!skill.hidden ? (
+                    <Button data-analytics-id="skill.hide.request" size="sm" variant="outline" onClick={() => hideMutation.mutate()} disabled={hideMutation.isPending}>
+                      {hideMutation.isPending ? t('skillDetail.processing') : t('skillDetail.hideAction')}
                     </Button>
-                  ) : publishedVersion ? (
-                    <Button data-analytics-id="skill.archive.request" size="sm" variant="outline" onClick={() => setArchiveConfirmOpen(true)} disabled={archiveMutation.isPending}>
-                      {archiveMutation.isPending ? t('skillDetail.processing') : t('skillDetail.archiveAction')}
+                  ) : (
+                    <Button data-analytics-id="skill.unhide.request" size="sm" variant="outline" onClick={() => unhideMutation.mutate()} disabled={unhideMutation.isPending}>
+                      {unhideMutation.isPending ? t('skillDetail.processing') : t('skillDetail.unhideAction')}
                     </Button>
-                  ) : null}
-                  {canHardDeleteSkill && (
-                    <Button data-analytics-id="skill.delete.request" size="sm" variant="destructive"
+                  ))}
+                  {skill.canManageLifecycle && canHardDeleteSkill && (
+                    <Button data-analytics-id="skill.delete.request" size="sm" variant="outline" className="ml-auto border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive"
                       onClick={() => setDeleteSkillConfirmOpen(true)} disabled={deleteSkillMutation.isPending}>
                       {deleteSkillMutation.isPending ? t('skillDetail.processing') : t('skillDetail.deleteAction')}
                     </Button>
                   )}
-                </>}
-                {canHideSkill && (!skill.hidden ? (
-                  <Button data-analytics-id="skill.hide.request" size="sm" variant="outline" onClick={() => hideMutation.mutate()} disabled={hideMutation.isPending}>
-                    {hideMutation.isPending ? t('skillDetail.processing') : t('skillDetail.hideAction')}
-                  </Button>
-                ) : (
-                  <Button data-analytics-id="skill.unhide.request" size="sm" variant="outline" onClick={() => unhideMutation.mutate()} disabled={unhideMutation.isPending}>
-                    {unhideMutation.isPending ? t('skillDetail.processing') : t('skillDetail.unhideAction')}
-                  </Button>
-                ))}
-              </div>
-              {showPromotionManagement && <>
-                {isLoadingPromotionState && <p className="text-sm text-muted-foreground">{t('skillDetail.promotionStateLoading')}</p>}
-                {promotionStateError && <p className="text-sm text-destructive">{t('skillDetail.promotionStateError')}</p>}
-                {promotionState && (
-                  <>
-                    <div className="flex flex-wrap items-center gap-2">
-                      {promotionVersion && selectedVersion !== promotionVersion.version && (
-                        <span className="rounded-full bg-muted px-2.5 py-1 text-xs text-muted-foreground">
-                          {t('skillDetail.promotionCurrentSource', { version: promotionVersion.version })}
-                        </span>
-                      )}
-                      <p className="rounded-full bg-muted px-2.5 py-1 text-xs text-muted-foreground">
-                        {promotionState.targetSkillId
-                          ? t('skillDetail.promotionGlobalCurrent', { version: promotionState.targetCurrentVersion ?? t('skillDetail.promotionNoGlobalVersion') })
-                          : t('skillDetail.promotionNoGlobalSkill')}
-                      </p>
-                      {promotionState.pendingPromotionId ? (
-                        <p className="text-sm text-muted-foreground">{t('skillDetail.promotionPending')}</p>
-                      ) : promotionVersion ? (
-                        <Button data-analytics-id={promotionState.requestKind === 'UPDATE' ? 'skill.promotion.update.request' : 'skill.promotion.create.request'} size="sm" variant="outline" onClick={() => setPromotionConfirmOpen(true)} disabled={!(skill.canSubmitPromotion || isPromotionAdmin) || Boolean(pendingRevocation) || submitPromotionMutation.isPending}>
-                          {submitPromotionMutation.isPending ? t('skillDetail.processing') : t(promotionState.requestKind === 'UPDATE' ? 'skillDetail.submitGlobalUpdate' : 'skillDetail.promoteToGlobal')}
-                        </Button>
-                      ) : null}
-                    </div>
-                    {promotionState.targetSkillId && (
-                      <div className="space-y-2 border-t border-border/60 pt-3">
-                        <p className="text-sm text-muted-foreground">{t('skillDetail.revocationDescription')}</p>
-                        {isLoadingRevocationHistory && <p className="text-sm text-muted-foreground">{t('skillDetail.revocationHistoryLoading')}</p>}
-                        {revocationHistoryError && <p className="text-sm text-destructive">{t('skillDetail.revocationHistoryError')}</p>}
-                        {pendingRevocation ? (
-                          <p className="text-sm text-muted-foreground">{t('skillDetail.revocationPending')}</p>
-                        ) : !isLoadingRevocationHistory && !revocationHistoryError && (
-                          <div className="flex flex-wrap gap-2">
-                            <Button data-analytics-id="skill.revocation.request" size="sm" variant="outline" onClick={() => setRevocationMode('request')}>
-                              {t('skillDetail.requestRevocation')}
-                            </Button>
-                            {isPromotionAdmin && (
-                              <Button data-analytics-id="skill.revocation.direct" size="sm" variant="destructive" onClick={() => setRevocationMode('direct')}>
-                                {t('skillDetail.directRevocation')}
-                              </Button>
-                            )}
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </>
-                )}
-                {revocationHistory && revocationHistory.length > 0 && (
-                  <div className="space-y-1 border-t border-border/60 pt-3 text-sm text-muted-foreground">
-                    <p className="font-medium text-foreground">{t('skillDetail.revocationHistoryTitle')}</p>
-                    {revocationHistory.map((request) => (
-                      <p key={request.id}>
-                        {t('skillDetail.revocationHistoryItem', {
-                          status: t(`skillDetail.revocationStatus.${request.status}`),
-                          date: formatLocalDateTime(request.submittedAt, i18n.language),
-                        })}
-                      </p>
-                    ))}
-                  </div>
-                )}
-              </>}
+                </div>
+              )}
             </Card>
           )}
         </DialogContent>
@@ -1651,13 +1699,15 @@ export function SkillDetailPage() {
             version: promotionVersion?.version ?? '',
           })}
         onConfirm={handleSubmitPromotion}
+        onCloseAutoFocus={restoreGlobalActionFocus}
       />
 
       <Dialog open={revocationMode !== null} onOpenChange={(open) => { if (!open) setRevocationMode(null) }}>
-        <DialogContent closeAnalyticsId={revocationMode === 'direct' ? 'skill.revocation.direct.cancel' : 'skill.revocation.request.cancel'} aria-label={t('skillDetail.revocationConfirmTitle')}>
+        <DialogContent closeAnalyticsId={revocationMode === 'direct' ? 'skill.revocation.direct.cancel' : 'skill.revocation.request.cancel'} aria-label={t('skillDetail.revocationConfirmTitle')}
+          onCloseAutoFocus={restoreGlobalActionFocus}>
           <DialogHeader>
             <DialogTitle>{t('skillDetail.revocationConfirmTitle')}</DialogTitle>
-            <DialogDescription>{t('skillDetail.revocationConfirmDescription', { skill: skill.displayName, slug: skill.slug })}</DialogDescription>
+            <DialogDescription>{t(revocationMode === 'direct' ? 'skillDetail.revocationConfirmDescription' : 'skillDetail.revocationRequestConfirmDescription', { skill: skill.displayName, slug: skill.slug })}</DialogDescription>
           </DialogHeader>
           <Textarea
             aria-label={t('skillDetail.revocationReasonLabel')}
