@@ -287,7 +287,7 @@ test('recovers from package validation and reviewer rejection', async ({ browser
       buffer: Buffer.from(zipSync({ 'README.md': strToU8('# Missing instructions') })),
     })
     expect((await rejectedPreview).status()).toBe(400)
-    await expect(page.getByRole('alert').filter({ hasText: 'Missing required file: SKILL.md at root' })).toBeVisible()
+    await expect(page.getByRole('alert').filter({ hasText: 'SKILL.md is missing from the ZIP root. Add it and select the package again.' })).toBeVisible()
     await input.setInputFiles(packagePath)
     await expect(shortDescription).toHaveValue(summary)
     await expect(displayName).toHaveValue(title)

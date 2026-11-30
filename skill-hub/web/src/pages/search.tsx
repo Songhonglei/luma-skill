@@ -12,6 +12,7 @@ import { clearMarketScroll, getMarketScroll, saveMarketScroll, useMarketScroll }
 import { SkillCard } from '@/features/skill/skill-card'
 import { SkeletonList } from '@/shared/components/skeleton-loader'
 import { EmptyState } from '@/shared/components/empty-state'
+import { useMyNamespaces } from '@/shared/hooks/use-namespace-queries'
 import { useVisibleLabels } from '@/shared/hooks/use-label-queries'
 import { useMyStars } from '@/shared/hooks/use-user-queries'
 import { toRouterPath } from '@/shared/lib/base-path'
@@ -21,9 +22,10 @@ import { Button } from '@/shared/ui/button'
 const PAGE_SIZE = 12
 interface MarketFilters { q: string; namespace: string; label: string; sort: string; starredOnly: boolean }
 
-function filterStarredSkills(skills: SkillSummary[], query: string, namespace: string): SkillSummary[] {
+function filterStarredSkills(skills: SkillSummary[], query: string, namespace: string, spaceNames: Map<string, string>): SkillSummary[] {
   const normalizedQuery = query.trim().toLowerCase()
   const normalizedNamespace = namespace.trim().toLowerCase()
+  const spaceTerm = normalizedQuery.replace(/^@\s*/, '')
 
   return skills.filter((skill) => {
     const matchesNamespace = !normalizedNamespace || skill.namespace.toLowerCase() === normalizedNamespace
@@ -33,7 +35,9 @@ function filterStarredSkills(skills: SkillSummary[], query: string, namespace: s
     if (!normalizedQuery) {
       return true
     }
-    return [skill.displayName, skill.summary, skill.namespace, skill.slug]
+    const spaceName = spaceNames.get(skill.namespace)?.toLowerCase()
+    return Boolean(!normalizedNamespace && spaceTerm && spaceName?.includes(spaceTerm))
+      || [skill.displayName, skill.summary, skill.namespace, skill.slug]
         .filter(Boolean)
         .some((value) => value!.toLowerCase().includes(normalizedQuery))
   })
@@ -74,7 +78,9 @@ export function SearchPage() {
   const query = useMarketSkills(params, viewer, language, !starredOnly && !isAuthLoading)
   const { data: labels } = useVisibleLabels()
   const favorites = useMyStars(starredOnly && isAuthenticated)
-  const filteredFavorites = starredOnly ? sortStarredSkills(filterStarredSkills(favorites.data ?? [], q, namespace), sort) : []
+  const { data: spaces } = useMyNamespaces(isAuthenticated && (queryInput.trimStart().startsWith('@') || starredOnly))
+  const spaceNames = new Map(spaces?.map(space => [space.slug, space.displayName]))
+  const filteredFavorites = starredOnly ? sortStarredSkills(filterStarredSkills(favorites.data ?? [], q, namespace, spaceNames), sort) : []
   const favoritesVisible = favoriteWindow.key === scrollKey ? favoriteWindow.count : PAGE_SIZE
   const displayItems = starredOnly ? filteredFavorites.slice(0, favoritesVisible) : flattenMarketSkills(query.data?.pages)
   const resultCount = starredOnly ? filteredFavorites.length : query.data?.pages[0]?.total ?? 0
@@ -98,7 +104,7 @@ export function SearchPage() {
   }
   const current: MarketFilters = { q, namespace, label: selectedLabel, sort, starredOnly }
   const handleSearch = (text: string) => {
-    const parsed = parseNamespaceSearchInput(text)
+    const parsed = parseNamespaceSearchInput(text, isAuthenticated ? spaces : undefined)
     setQueryInput(text)
     startTransition(() => applyFilters({ ...current, q: parsed.query, namespace: parsed.namespace }, true))
   }
@@ -136,7 +142,7 @@ export function SearchPage() {
         onLabelChange={label => applyFilters({ ...current, label: label === selectedLabel ? '' : label })}
         starredOnly={starredOnly} onStarredToggle={handleStarredToggle} sort={sort} onSortChange={value => applyFilters({ ...current, sort: value })}
         namespace={namespace} onNamespaceClear={() => applyFilters({ ...current, namespace: '' })}
-        resultCount={resultCount} isUpdating={isUpdatingResults} />
+        resultCount={resultCount} isUpdating={isUpdatingResults} spaces={isAuthenticated ? spaces : undefined} />
       {isPageLoading ? <div role="status" aria-label={t('common.loading')}><SkeletonList count={PAGE_SIZE} /></div> : loadFailed && displayItems.length === 0 ? (
         <div className="text-center" role="alert"><EmptyState title={t('search.source.loadFailed')} action={<Button data-analytics-id="search.source.retry" variant="outline" size="sm" onClick={retry}>{t('search.source.retry')}</Button>} /></div>
       ) : displayItems.length > 0 ? (

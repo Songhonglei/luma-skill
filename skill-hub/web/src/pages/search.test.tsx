@@ -111,6 +111,7 @@ vi.mock('@/features/search/use-market-skills', async original => ({
   },
 }))
 
+vi.mock('@/shared/hooks/use-namespace-queries', () => ({ useMyNamespaces: () => ({ data: [] }) }))
 vi.mock('@/shared/hooks/use-label-queries', () => ({
   useVisibleLabels: () => ({
     data: [

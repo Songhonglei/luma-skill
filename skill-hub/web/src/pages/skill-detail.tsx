@@ -61,6 +61,7 @@ import { Input } from '@/shared/ui/input'
 import { Textarea } from '@/shared/ui/textarea'
 import { toast } from '@/shared/lib/toast'
 import { cn } from '@/shared/lib/utils'
+import { toRouterPath } from '@/shared/lib/base-path'
 import {
   useSkillDetail,
   useSkillVersions,
@@ -181,13 +182,13 @@ export function SkillDetailPage() {
   const overviewLayoutQuietRef = useRef(false)
   const overviewQuietGenerationRef = useRef(0)
   const { namespace, slug } = useParams({ from: '/space/$namespace/$slug' })
-  const { user, hasRole } = useAuth()
+  const { user, hasRole, isLoading: isLoadingAuth } = useAuth()
   const { data: myNamespaces } = useMyNamespaces(Boolean(user))
   const isPromotionAdmin = hasRole('SKILL_ADMIN') || hasRole('SUPER_ADMIN')
   const detailQueriesEnabled = isSkillDetailQueriesEnabled(skillDeleted)
   const qns = detailQueriesEnabled ? namespace : ''
   const qslug = detailQueriesEnabled ? slug : ''
-  const { data: skill, isLoading: isLoadingSkill, isFetching: isFetchingSkill, error: skillError } = useSkillDetail(qns, qslug, detailQueriesEnabled)
+  const { data: skill, isLoading: isLoadingSkill, isFetching: isFetchingSkill, error: skillError, refetch: retrySkill } = useSkillDetail(qns, qslug, detailQueriesEnabled)
   const skillReady = detailQueriesEnabled && Boolean(skill) && !isLoadingSkill && !isFetchingSkill && !skillError
   const { data: versions } = useSkillVersions(qns, qslug, skillReady)
   const { data: promotionState, isLoading: isLoadingPromotionState, isFetching: isFetchingPromotionState, error: promotionStateError } = usePromotionSourceState(
@@ -483,7 +484,7 @@ export function SkillDetailPage() {
     navigate({
       to: '/login',
       search: {
-        returnTo: `${location.pathname}${location.searchStr}${location.hash}`,
+        returnTo: toRouterPath(location.pathname, location.searchStr, location.hash),
       },
     })
   }
@@ -795,7 +796,9 @@ export function SkillDetailPage() {
     }
   }
 
-  if (isLoadingSkill) {
+  const isAccessError = skillError instanceof ApiError && [401, 403].includes(skillError.status)
+
+  if (isLoadingSkill || (isAccessError && isLoadingAuth)) {
     return (
       <div className="space-y-6 animate-fade-up">
         <div className="h-10 w-64 animate-shimmer rounded-lg" />
@@ -806,14 +809,12 @@ export function SkillDetailPage() {
   }
 
   if (skillError) {
-    const isForbidden = skillError instanceof Error && skillError.message.includes('403')
-
-    if (isForbidden && !user) {
+    if (isAccessError && !user) {
       return (
         <div className="text-center py-20 animate-fade-up">
           <h2 className="text-2xl font-bold font-heading mb-2">{t('skillDetail.loginRequired')}</h2>
           <p className="text-muted-foreground mb-6">{t('skillDetail.loginRequiredDesc')}</p>
-          <Button data-analytics-id="auth.login.open" onClick={requireLogin}>{t('common.login')}</Button>
+          <Button data-analytics-id="auth.login.open" onClick={requireLogin}>{t('skillDetail.loginToContinue')}</Button>
         </div>
       )
     }
@@ -828,9 +829,23 @@ export function SkillDetailPage() {
     }
 
     return (
-      <div className="text-center py-20 animate-fade-up">
-        <h2 className="text-2xl font-bold font-heading mb-2">{t('skillDetail.accessDenied')}</h2>
-        <p className="text-muted-foreground">{t('skillDetail.accessDeniedDesc')}</p>
+      <div className="space-y-4 px-4 py-20 text-center animate-fade-up">
+        <h2 className="text-2xl font-bold font-heading">{t(isAccessError ? 'skillDetail.accessDenied' : 'skillDetail.loadFailed')}</h2>
+        {isAccessError && <p className="text-muted-foreground">{t('skillDetail.accessDeniedDesc')}</p>}
+        {isAccessError ? (
+          <Button variant="outline" onClick={async () => {
+            try {
+              const link = new URL(window.location.pathname, window.location.origin)
+              if (requestedVersion) link.searchParams.set('version', requestedVersion)
+              await copyToClipboard(link.href)
+              toast.success(t('skillDetail.share.copied'))
+            } catch {
+              toast.error(t('copyButton.failed'))
+            }
+          }}><Copy aria-hidden="true" className="size-4" />{t('skillDetail.copyAccessLink')}</Button>
+        ) : (
+          <Button variant="outline" onClick={() => void retrySkill()}>{t('skillDetail.retry')}</Button>
+        )}
       </div>
     )
   }
@@ -890,10 +905,8 @@ export function SkillDetailPage() {
   const showManagement = skill.canManageLifecycle || showPromotionManagement || canManageLabels || canHideSkill
     || Boolean(canManageSecurityScan && securityAuditVersion?.status === 'SCAN_FAILED') || canTakeDownAvatar
   const canOpenReport = canInteract && canReport
-  const compareFrom = selectedVersionEntry?.status === 'PUBLISHED'
-    ? selectedVersionEntry.version
-    : promotionVersion?.version ?? publishedVersions[0]?.version
-  const canCompare = skill.canManageLifecycle && !!compareFrom && publishedVersions.length > 1
+  const compareFrom = selectedVersionEntry?.status === 'PUBLISHED' ? selectedVersionEntry.version : publishedVersions[0]?.version
+  const canCompare = !!compareFrom && publishedVersions.length > 1
   const hasPrivatePublishActions = skill.canManageLifecycle && skill.visibility === 'PRIVATE'
     && versions?.some(version => version.status === 'UPLOADED')
 
@@ -1210,16 +1223,16 @@ export function SkillDetailPage() {
                 {(canCompare || comparePair) && (
                   <div className="mb-3 flex justify-end">
                     {comparePair ? (
-                      <IconAction label={t('skillDetail.backToVersions')} data-analytics-id="skill.comparison.close" onClick={() => setComparePair(null)}>
-                        <ArrowLeft aria-hidden="true" className="size-4" />
-                      </IconAction>
+                      <Button size="sm" variant="outline" data-analytics-id="skill.comparison.close" onClick={() => setComparePair(null)}>
+                        <ArrowLeft aria-hidden="true" className="size-4" />{t('skillDetail.backToVersions')}
+                      </Button>
                     ) : (
-                      <IconAction label={t('skillDetail.compareVersions')} data-analytics-id="skill.comparison.open" onClick={() => {
+                      <Button size="sm" variant="outline" data-analytics-id="skill.comparison.open" onClick={() => {
                         const from = publishedVersions.find(version => version.version !== compareFrom)?.version
                         if (from && compareFrom) setComparePair({ from, to: compareFrom })
                       }}>
-                        <GitCompareArrows aria-hidden="true" className="size-4" />
-                      </IconAction>
+                        <GitCompareArrows aria-hidden="true" className="size-4" />{t('skillDetail.compareVersions')}
+                      </Button>
                     )}
                   </div>
                 )}
