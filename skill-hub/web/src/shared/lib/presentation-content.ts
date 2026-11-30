@@ -161,7 +161,7 @@ export const PRESENTATION_LINKS = {
   "contributing": "https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/CONTRIBUTING.md",
   "changelog": "https://github.com/Songhonglei/luma-skill/releases",
   "codeOfConduct": "https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/CODE_OF_CONDUCT.md",
-  "community": "https://github.com/Songhonglei/luma-skill/discussions"
+  "community": "https://github.com/Songhonglei/luma-skill/issues"
 } as const
 export type PresentationLink = keyof typeof PRESENTATION_LINKS
 

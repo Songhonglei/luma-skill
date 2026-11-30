@@ -47,6 +47,7 @@ describe('presentation allowlist and safe links', () => {
   })
   it('resolves root-relative frontend links and rejects executable or credentialed URLs', () => {
     const value = defaultSitePresentation()
+    expect(presentationLinkUrl(value, 'community')).toBe('https://github.com/Songhonglei/luma-skill/issues')
     value.links.repository = '/source'
     expect(presentationLinkUrl(value, 'repository')).toBe('/skillhub/source')
     for (const unsafe of ['javascript:alert(1)', '//evil.test', '/\\evil.test', 'https://user:pass@host.test', 'https://team.test/\npath', 'data:text/html,test', '/../docs', '/%2e%2e/docs', '/%252e%252e/docs', '/a/../docs', '/%255c%255cevil.test']) {
