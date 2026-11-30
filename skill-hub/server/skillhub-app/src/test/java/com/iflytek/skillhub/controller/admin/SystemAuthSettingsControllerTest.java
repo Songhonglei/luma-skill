@@ -42,7 +42,7 @@ class SystemAuthSettingsControllerTest {
     @Test
     void superAdminCanChangeSettings() throws Exception {
         when(service.updateLocalSettings(any(), eq("admin"), any()))
-                .thenReturn(new SystemAuthSettingsResponse(false, true, 1L, Instant.now()));
+                .thenReturn(new SystemAuthSettingsResponse(false, true, false, 1L, Instant.now()));
 
         mockMvc.perform(put("/api/v1/admin/system-config/auth/local")
                         .with(authentication(auth("SUPER_ADMIN"))).with(csrf())

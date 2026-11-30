@@ -11,6 +11,7 @@ public class LocalAuthSettingsService {
     public static final String SETTING_KEY = "auth.local";
     public static final String PASSWORD_LOGIN_KEY = "passwordLoginEnabled";
     public static final String SELF_REGISTRATION_KEY = "selfRegistrationEnabled";
+    public static final String ADMIN_ACTIVATION_KEY = "adminActivationRequired";
 
     private final SystemSettingRepository repository;
 
@@ -27,13 +28,15 @@ public class LocalAuthSettingsService {
             throw unavailable();
         }
         Map<String, Object> value = setting.getValue();
+        Object activation = value.getOrDefault(ADMIN_ACTIVATION_KEY, false);
         if (!(value.get(PASSWORD_LOGIN_KEY) instanceof Boolean passwordLoginEnabled)
                 || !(value.get(SELF_REGISTRATION_KEY) instanceof Boolean selfRegistrationEnabled)
-                || value.size() != 2) {
+                || !(activation instanceof Boolean adminActivationRequired)
+                || value.size() != (value.containsKey(ADMIN_ACTIVATION_KEY) ? 3 : 2)) {
             throw unavailable();
         }
         return new LocalAuthSettings(setting.getId(), passwordLoginEnabled,
-                selfRegistrationEnabled, setting.getVersion(), setting.getUpdatedAt());
+                selfRegistrationEnabled, adminActivationRequired, setting.getVersion(), setting.getUpdatedAt());
     }
 
     private AuthFlowException unavailable() {
@@ -46,9 +49,11 @@ public class LocalAuthSettingsService {
         }
     }
 
-    public void requireSelfRegistration() {
-        if (!current().registrationAvailable()) {
+    public LocalAuthSettings requireRegistration(boolean hasInvitation) {
+        LocalAuthSettings settings = current();
+        if (!settings.passwordLoginEnabled() || (!hasInvitation && !settings.selfRegistrationEnabled())) {
             throw new AuthFlowException(HttpStatus.FORBIDDEN, "error.auth.local.registration.disabled");
         }
+        return settings;
     }
 }

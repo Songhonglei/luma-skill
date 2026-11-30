@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useBlocker } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { ApiError, systemConfigApi } from '@/api/client'
-import type { ExternalRoleGrantRule } from '@/api/types'
+import type { ExternalRoleGrantRule, SystemAuthSettings } from '@/api/types'
 import { Button } from '@/shared/ui/button'
 import { ListStatusIcon } from '@/shared/components/list-status-icon'
 import { Input } from '@/shared/ui/input'
@@ -29,6 +29,16 @@ const operationsTabs = ['mail', 'deliveries', 'index'] as const
 type OperationsTab = (typeof operationsTabs)[number]
 type SettingsNavigation = { section: Section } | { tab: OperationsTab }
 
+type LocalAuthDraft = Pick<SystemAuthSettings, 'passwordLoginEnabled' | 'selfRegistrationEnabled' | 'adminActivationRequired'>
+
+function localAuthDraft(settings: SystemAuthSettings): LocalAuthDraft {
+  return {
+    passwordLoginEnabled: settings.passwordLoginEnabled,
+    selfRegistrationEnabled: settings.selfRegistrationEnabled,
+    adminActivationRequired: settings.adminActivationRequired ?? false,
+  }
+}
+
 export function SystemConfigPage() {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
@@ -48,7 +58,7 @@ export function SystemConfigPage() {
   const [roleCode, setRoleCode] = useState('')
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
-  const [draft, setDraft] = useState<{ passwordLoginEnabled: boolean; selfRegistrationEnabled: boolean } | null>(null)
+  const [draft, setDraft] = useState<LocalAuthDraft | null>(null)
   const [confirmLoginOff, setConfirmLoginOff] = useState(false)
   const [ruleToDisable, setRuleToDisable] = useState<ExternalRoleGrantRule | null>(null)
   const [ruleEditor, setRuleEditor] = useState<ExternalRoleGrantRule | 'new' | null>(null)
@@ -58,21 +68,22 @@ export function SystemConfigPage() {
   useEffect(() => {
     if (settings.data && initializedVersion.current !== settings.data.version) {
       initializedVersion.current = settings.data.version
-      setDraft({ passwordLoginEnabled: settings.data.passwordLoginEnabled, selfRegistrationEnabled: settings.data.selfRegistrationEnabled })
+      setDraft(localAuthDraft(settings.data))
     }
   }, [settings.data])
   const refresh = useCallback(async () => { await queryClient.invalidateQueries({ queryKey: ['system-config'] }) }, [queryClient])
   const updateSettings = useMutation({
     mutationFn: systemConfigApi.updateLocalAuth,
     onSuccess: async value => {
-      queryClient.setQueryData(['auth', 'local-capabilities'], { passwordLoginEnabled: value.passwordLoginEnabled, selfRegistrationEnabled: value.selfRegistrationEnabled, registrationAvailable: value.passwordLoginEnabled && value.selfRegistrationEnabled })
+      queryClient.setQueryData(['auth', 'local-capabilities'], { ...localAuthDraft(value), registrationAvailable: value.passwordLoginEnabled && value.selfRegistrationEnabled })
       queryClient.setQueryData(['system-config', 'local'], value)
     },
   })
   const createRule = useMutation({ mutationFn: systemConfigApi.createRoleGrant, onSuccess: refresh })
   const updateRule = useMutation({ mutationFn: ({ id, version, code }: { id: number; version: number; code: string }) => systemConfigApi.updateRoleGrant(id, { version, roleCode: code }), onSuccess: refresh })
   const disableRule = useMutation({ mutationFn: ({ id, version }: { id: number; version: number }) => systemConfigApi.disableRoleGrant(id, version), onSuccess: refresh })
-  const settingsDirty = !!settings.data && !!draft && (settings.data.passwordLoginEnabled !== draft.passwordLoginEnabled || settings.data.selfRegistrationEnabled !== draft.selfRegistrationEnabled)
+  const settingsDirty = !!settings.data && !!draft && (settings.data.passwordLoginEnabled !== draft.passwordLoginEnabled || settings.data.selfRegistrationEnabled !== draft.selfRegistrationEnabled
+    || (settings.data.adminActivationRequired ?? false) !== draft.adminActivationRequired)
   const ruleDirty = ruleEditor === 'new' ? !!providerCode || !!email || roleCode !== (roles.data?.[0]?.code ?? '') : !!ruleEditor && roleCode !== ruleEditor.roleCode
   const busy = updateSettings.isPending || createRule.isPending || updateRule.isPending || disableRule.isPending || Object.values(busyFlags).some(Boolean)
   const localDirty = settingsDirty || dirtyFlags.avatar || dirtyFlags.email || ruleDirty
@@ -113,7 +124,7 @@ export function SystemConfigPage() {
   function discardAndNavigate() {
     if (!pendingNavigation || busy) return
     if (section !== 'operations') setResetKeys(current => ({ ...current, [section]: current[section] + 1 }))
-    if (section === 'access' && settings.data) { setDraft({ passwordLoginEnabled: settings.data.passwordLoginEnabled, selfRegistrationEnabled: settings.data.selfRegistrationEnabled }); setRuleEditor(null) }
+    if (section === 'access' && settings.data) { setDraft(localAuthDraft(settings.data)); setRuleEditor(null) }
     setDirtyFlags(current => ({ ...current, ...(section === 'site' ? { site: false } : section === 'recommendations' ? { recommendations: false } : section === 'access' ? { avatar: false } : { email: false }) }))
     navigateSettings(pendingNavigation)
   }
@@ -166,7 +177,54 @@ export function SystemConfigPage() {
       </section>}
       <div hidden={section !== 'access'} className="space-y-6"><div className="grid items-stretch gap-6 xl:grid-cols-2"><section className="flex min-w-0 flex-col rounded-xl border p-5"><header className="mb-6"><h3 className="text-lg font-semibold">{t('systemConfig.localAuth')}</h3><p className="mt-1 text-sm leading-5 text-muted-foreground">{t('systemConfig.lockoutHelp')}</p></header>
         {settings.isError && <p role="alert">{t('systemConfig.loadFailed')}</p>}{settings.isPending && <p role="status">{t('systemConfig.loading')}</p>}
-        {settings.data && draft && <><div className="divide-y">{([['passwordLoginEnabled', 'passwordLogin', 'passwordLoginHelp'], ['selfRegistrationEnabled', 'selfRegistration', 'selfRegistrationHelp']] as const).map(([field, title, help]) => <div key={field} className="flex items-center justify-between gap-6 py-4"><div className="min-w-0 space-y-1"><Label htmlFor={field}>{t(`systemConfig.${title}`)}</Label><p id={`${field}-help`} className="text-xs leading-5 text-muted-foreground">{t(`systemConfig.${help}`)}</p></div><Switch id={field} aria-describedby={`${field}-help`} data-analytics-id={field === 'passwordLoginEnabled' ? 'admin.auth.password.toggle' : 'admin.auth.registration.toggle'} checked={draft[field]} disabled={updateSettings.isPending} onCheckedChange={value => setDraft({ ...draft, [field]: value })} /></div>)}</div>{!draft.passwordLoginEnabled && draft.selfRegistrationEnabled && <p className="mb-4 text-sm text-muted-foreground">{t('systemConfig.registrationRequiresLogin')}</p>}<footer className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t pt-4"><span className="text-xs text-muted-foreground">{t(settingsDirty ? 'systemConfig.unsaved' : 'systemConfig.upToDate')}</span><div className="flex gap-2"><Button data-analytics-id="admin.auth.discard" variant="outline" disabled={!settingsDirty || updateSettings.isPending} onClick={() => { setDraft({ passwordLoginEnabled: settings.data!.passwordLoginEnabled, selfRegistrationEnabled: settings.data!.selfRegistrationEnabled }); setError('') }}>{t('systemConfig.discard')}</Button><Button data-analytics-id="admin.auth.save" disabled={!settingsDirty || updateSettings.isPending} onClick={() => { if (draft.passwordLoginEnabled === false && settings.data!.passwordLoginEnabled) setConfirmLoginOff(true); else void saveSettings() }}>{t(updateSettings.isPending ? 'systemConfig.saving' : 'systemConfig.saveChanges')}</Button></div></footer></>}
+        {settings.data && draft && (
+          <>
+            <div className="divide-y">
+              {(['passwordLoginEnabled', 'selfRegistrationEnabled'] as const).map((field) => {
+                const label = field === 'passwordLoginEnabled' ? 'passwordLogin' : 'selfRegistration'
+                return (
+                  <div key={field} className="flex items-center justify-between gap-6 py-4">
+                    <div className="min-w-0 space-y-1">
+                      <Label htmlFor={field}>{t(`systemConfig.${label}`)}</Label>
+                      <p id={`${field}-help`} className="text-xs leading-5 text-muted-foreground">{t(`systemConfig.${label}Help`)}</p>
+                    </div>
+                    <Switch id={field} aria-describedby={`${field}-help`}
+                      data-analytics-id={field === 'passwordLoginEnabled' ? 'admin.auth.password.toggle' : 'admin.auth.registration.toggle'}
+                      checked={draft[field]} disabled={updateSettings.isPending}
+                      onCheckedChange={(value) => setDraft({ ...draft, [field]: value })} />
+                  </div>
+                )
+              })}
+            </div>
+            <fieldset className="my-4 space-y-2 rounded-lg border px-3 pb-3" disabled={updateSettings.isPending}>
+              <legend className="px-1 text-sm font-medium">{t('systemConfig.memberActivationTitle')}</legend>
+              <p className="text-xs leading-5 text-muted-foreground">{t('systemConfig.memberActivationHelp')}</p>
+              <label className="flex cursor-pointer items-center gap-2 text-sm">
+                <input type="radio" name="member-account-activation" className="accent-primary"
+                  checked={!draft.adminActivationRequired} onChange={() => setDraft({ ...draft, adminActivationRequired: false })} />
+                {t('systemConfig.memberActivationImmediate')}
+              </label>
+              <label className="flex cursor-pointer items-center gap-2 text-sm">
+                <input type="radio" name="member-account-activation" className="accent-primary"
+                  checked={draft.adminActivationRequired} onChange={() => setDraft({ ...draft, adminActivationRequired: true })} />
+                {t('systemConfig.memberActivationManaged')}
+              </label>
+            </fieldset>
+            {!draft.passwordLoginEnabled && <p className="mb-4 text-sm text-muted-foreground">{t('systemConfig.registrationRequiresLogin')}</p>}
+            <footer className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t pt-4">
+              <span className="text-xs text-muted-foreground">{t(settingsDirty ? 'systemConfig.unsaved' : 'systemConfig.upToDate')}</span>
+              <div className="flex gap-2">
+                <Button data-analytics-id="admin.auth.discard" variant="outline" disabled={!settingsDirty || updateSettings.isPending}
+                  onClick={() => { setDraft(localAuthDraft(settings.data!)); setError('') }}>{t('systemConfig.discard')}</Button>
+                <Button data-analytics-id="admin.auth.save" disabled={!settingsDirty || updateSettings.isPending}
+                  onClick={() => {
+                    if (!draft.passwordLoginEnabled && settings.data!.passwordLoginEnabled) setConfirmLoginOff(true)
+                    else void saveSettings()
+                  }}>{t(updateSettings.isPending ? 'systemConfig.saving' : 'systemConfig.saveChanges')}</Button>
+              </div>
+            </footer>
+          </>
+        )}
       </section><AvatarReviewSettingsPanel key={resetKeys.access} onDirtyChange={dirtyCallbacks.avatar} onBusyChange={busyCallbacks.avatar} /></div>
       <section className="space-y-5 border-t pt-6"><div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="text-lg font-semibold">{t('systemConfig.initialRoleRules')}</h3><p className="mt-1 text-sm text-muted-foreground">{t('systemConfig.ruleApplies')}</p></div><Button data-analytics-id="admin.role.rule.add" disabled={!roles.data?.length || busy} onClick={() => openRule('new')}><Plus aria-hidden className="h-4 w-4" />{t('systemConfig.addRule')}</Button></div><p className="border-l-2 bg-muted/40 px-4 py-3 text-xs leading-5 text-muted-foreground">{t('systemConfig.externalRulesNotice')}</p>{rules.isError || roles.isError ? <p role="alert">{t('systemConfig.loadFailed')}</p> : null}{rules.isPending ? <p role="status">{t('systemConfig.loading')}</p> : null}{rules.data?.length === 0 && <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">{t('systemConfig.noRules')}</p>}{!!rules.data?.length && <div className="overflow-x-auto"><table className="w-full min-w-[600px] text-left text-sm"><thead className="bg-muted/50 text-xs text-muted-foreground"><tr>{['accountSource', 'role', 'ruleStatus', 'actions'].map(key => <th key={key} className="px-3 py-3 font-medium">{t(`systemConfig.${key}`)}</th>)}</tr></thead><tbody>{rules.data.map(rule => <tr key={rule.id} className="border-b"><td className="max-w-80 break-all px-3 py-4"><p className="font-medium">{rule.email}</p><p className="mt-1 text-xs text-muted-foreground">{rule.providerCode}</p>{rule.status === 'CONSUMED' && <p className="mt-1 text-xs text-muted-foreground">{t('systemConfig.grantedTo', { userId: rule.grantedUserId, subject: rule.matchedSubject })}</p>}</td><td className="px-3 py-4">{roles.data?.find(role => role.code === rule.roleCode)?.name ?? rule.roleCode}</td><td className="px-3 py-4"><ListStatusIcon kind={rule.status === 'ACTIVE' ? 'active' : rule.status === 'CONSUMED' ? 'used' : 'disabled'} label={t(`systemConfig.status.${rule.status}`)} /></td><td className="px-3 py-4">{rule.status === 'ACTIVE' ? <div className="flex gap-1"><Button data-analytics-id="admin.role.rule.edit.open" size="xs" variant="ghost" disabled={busy} onClick={() => openRule(rule)}><Pencil aria-hidden className="h-3.5 w-3.5" />{t('systemConfig.editRule')}</Button><Button data-analytics-id="admin.role.rule.disable" size="xs" variant="ghost" disabled={busy} onClick={() => setRuleToDisable(rule)}>{t('systemConfig.disable')}</Button></div> : <span className="text-xs text-muted-foreground">{t('systemConfig.readOnly')}</span>}</td></tr>)}</tbody></table></div>}</section>
       </div>

@@ -68,7 +68,7 @@ class LocalAuthControllerTest {
 
     @org.junit.jupiter.api.BeforeEach
     void localAuthEnabled() {
-        given(localAuthSettingsService.current()).willReturn(new LocalAuthSettings(1L, true, true, 0L, null));
+        given(localAuthSettingsService.current()).willReturn(new LocalAuthSettings(1L, true, true, false, 0L, null));
     }
 
     @ParameterizedTest
@@ -76,7 +76,7 @@ class LocalAuthControllerTest {
     void publicCapabilitiesReflectBothSettingsWithoutExposingInternalFields(
             boolean passwordLogin, boolean selfRegistration, boolean registrationAvailable) throws Exception {
         given(localAuthSettingsService.current()).willReturn(
-                new LocalAuthSettings(1L, passwordLogin, selfRegistration, 7L, null));
+                new LocalAuthSettings(1L, passwordLogin, selfRegistration, false, 7L, null));
 
         mockMvc.perform(get("/api/v1/auth/local/capabilities"))
                 .andExpect(status().isOk())
@@ -126,7 +126,7 @@ class LocalAuthControllerTest {
             "local",
             Set.of()
         );
-        given(localAuthService.register("bob", "Abcd123!", "bob@example.com")).willReturn(principal);
+        given(localAuthService.register("bob", "Abcd123!", "bob@example.com", null)).willReturn(principal);
         given(localCredentialRepository.existsByUserId("usr_2")).willReturn(true);
 
         mockMvc.perform(post("/api/v1/auth/local/register")
@@ -154,7 +154,7 @@ class LocalAuthControllerTest {
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.code").value(400));
 
-        verify(localAuthService, never()).register("bob", "Abcd123!", "not-an-email");
+        verify(localAuthService, never()).register("bob", "Abcd123!", "not-an-email", null);
     }
 
     @Test
@@ -168,7 +168,7 @@ class LocalAuthControllerTest {
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.code").value(400));
 
-        verify(localAuthService, never()).register("bob", "Abcd123!", " ");
+        verify(localAuthService, never()).register("bob", "Abcd123!", " ", null);
     }
 
     @Test

@@ -9,6 +9,7 @@ const authMethodsFixture = vi.hoisted(() => ({
 vi.mock('@tanstack/react-router', () => ({
   Link: ({ children }: { children: unknown }) => children,
   useNavigate: () => vi.fn(),
+  useLocation: () => '',
   useSearch: () => ({ returnTo: '' }),
 }))
 

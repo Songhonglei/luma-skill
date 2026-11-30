@@ -34,6 +34,7 @@ import {
 } from '@/shared/ui/dialog'
 import { Label } from '@/shared/ui/label'
 import { CopyButton } from '@/shared/components/copy-button'
+import { MemberInvitation } from '@/features/admin/member-invitation'
 import {
   useAdminUsers,
   useApproveUser,
@@ -155,7 +156,7 @@ export function AdminUsersPage() {
   return (
     <div className="space-y-8 animate-fade-up">
       <div>
-        <DashboardPageHeader title={t('adminUsers.title')} />
+        <DashboardPageHeader title={t('adminUsers.title')} actions={<MemberInvitation />} />
       </div>
 
       <Card className="p-5">

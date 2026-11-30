@@ -5,6 +5,7 @@ import com.iflytek.skillhub.auth.entity.UserRoleBinding;
 import com.iflytek.skillhub.auth.repository.RoleRepository;
 import com.iflytek.skillhub.auth.repository.UserRoleBindingRepository;
 import com.iflytek.skillhub.domain.event.UserActivatedEvent;
+import com.iflytek.skillhub.domain.namespace.GlobalNamespaceMembershipService;
 import com.iflytek.skillhub.domain.shared.exception.DomainBadRequestException;
 import com.iflytek.skillhub.domain.shared.exception.DomainForbiddenException;
 import com.iflytek.skillhub.domain.shared.exception.DomainNotFoundException;
@@ -50,6 +51,7 @@ public class AdminUserAppService {
     private final UserRoleBindingRepository userRoleBindingRepository;
     private final RoleRepository roleRepository;
     private final ApplicationEventPublisher eventPublisher;
+    private final GlobalNamespaceMembershipService globalMemberships;
     private final NotificationEmailPolicyProvider emailPolicy;
     private final NotificationEmailCancellation emailCancellation;
     private final com.iflytek.skillhub.notification.email.NotificationEmailAccountLifecycle emailLifecycle;
@@ -60,6 +62,7 @@ public class AdminUserAppService {
             UserRoleBindingRepository userRoleBindingRepository,
             RoleRepository roleRepository,
             ApplicationEventPublisher eventPublisher,
+            GlobalNamespaceMembershipService globalMemberships,
             NotificationEmailPolicyProvider emailPolicy,
             NotificationEmailCancellation emailCancellation,
             com.iflytek.skillhub.notification.email.NotificationEmailAccountLifecycle emailLifecycle) {
@@ -68,6 +71,7 @@ public class AdminUserAppService {
         this.userRoleBindingRepository = userRoleBindingRepository;
         this.roleRepository = roleRepository;
         this.eventPublisher = eventPublisher;
+        this.globalMemberships = globalMemberships;
         this.emailPolicy = emailPolicy;
         this.emailCancellation = emailCancellation;
         this.emailLifecycle = emailLifecycle;
@@ -136,6 +140,9 @@ public class AdminUserAppService {
             emailCancellation.cancelCategories(userId, Set.of(NotificationCategory.values()));
         }
         if (nextStatus == UserStatus.ACTIVE && previousStatus != UserStatus.ACTIVE) {
+            if (previousStatus == UserStatus.PENDING || previousStatus == UserStatus.DISABLED) {
+                globalMemberships.ensureMember(userId);
+            }
             emailLifecycle.markActive(userId);
             eventPublisher.publishEvent(
                     new UserActivatedEvent(user.getId(), user.getDisplayName(), user.getEmail()));

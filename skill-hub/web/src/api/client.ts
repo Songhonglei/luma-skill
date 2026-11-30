@@ -389,8 +389,8 @@ export const authApi = {
     })
   },
 
-  async localRegister(request: LocalRegisterRequest): Promise<User> {
-    return fetchJson<User>('/api/v1/auth/local/register', {
+  async localRegister(request: LocalRegisterRequest): Promise<User | null> {
+    return fetchJson<User | null>('/api/v1/auth/local/register', {
       method: 'POST',
       headers: await ensureCsrfHeaders({
         'Content-Type': 'application/json',
@@ -480,7 +480,7 @@ export const systemConfigApi = {
     return fetchJson<SystemAuthSettings>('/api/v1/admin/system-config/auth/local')
   },
 
-  updateLocalAuth(request: Pick<SystemAuthSettings, 'passwordLoginEnabled' | 'selfRegistrationEnabled' | 'version'>): Promise<SystemAuthSettings> {
+  updateLocalAuth(request: Pick<SystemAuthSettings, 'passwordLoginEnabled' | 'selfRegistrationEnabled' | 'adminActivationRequired' | 'version'>): Promise<SystemAuthSettings> {
     return fetchJson<SystemAuthSettings>('/api/v1/admin/system-config/auth/local', {
       method: 'PUT',
       headers: getCsrfHeaders({ 'Content-Type': 'application/json' }),
@@ -1715,6 +1715,14 @@ export const adminApi = {
       method: 'PUT',
       headers: getCsrfHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({ status }),
+    })
+  },
+
+  async inviteMember(email: string): Promise<{ token: string; expiresAt: string }> {
+    return fetchJson('/api/v1/admin/users/invitations', {
+      method: 'POST',
+      headers: await ensureCsrfHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ email }),
     })
   },
 

@@ -1,3 +1,5 @@
+vi.mock('@/features/admin/member-invitation', () => ({ MemberInvitation: () => null }))
+
 import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('react-i18next', async () => {

@@ -71,11 +71,13 @@ describe('SystemConfigPage', () => {
     await waitFor(() => expect(api.updateLocalAuth.mock.calls[0]?.[0]).toEqual({
       passwordLoginEnabled: false,
       selfRegistrationEnabled: true,
+      adminActivationRequired: false,
       version: 3,
     }))
     await waitFor(() => expect(client.getQueryData(['auth', 'local-capabilities'])).toEqual({
       passwordLoginEnabled: false,
       selfRegistrationEnabled: true,
+      adminActivationRequired: false,
       registrationAvailable: false,
     }))
   })
@@ -116,9 +118,26 @@ describe('SystemConfigPage', () => {
     expect(api.updateLocalAuth).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: 'systemConfig.saveChanges' }))
     await waitFor(() => expect(api.updateLocalAuth.mock.calls[0]?.[0]).toEqual({
-      passwordLoginEnabled: true, selfRegistrationEnabled: false, version: 3,
+      passwordLoginEnabled: true, selfRegistrationEnabled: false, adminActivationRequired: false, version: 3,
     }))
     expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('saves the selected member activation rule with the login settings', async () => {
+    api.updateLocalAuth.mockResolvedValue({
+      passwordLoginEnabled: true, selfRegistrationEnabled: true, adminActivationRequired: true, version: 4,
+    })
+    setup()
+    const immediate = await screen.findByRole('radio', { name: 'systemConfig.memberActivationImmediate' })
+    const managed = screen.getByRole('radio', { name: 'systemConfig.memberActivationManaged' })
+    expect(immediate).toHaveProperty('checked', true)
+    fireEvent.click(managed)
+    expect(immediate).toHaveProperty('checked', false)
+    expect(api.updateLocalAuth).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'systemConfig.saveChanges' }))
+    await waitFor(() => expect(api.updateLocalAuth.mock.calls[0]?.[0]).toEqual({
+      passwordLoginEnabled: true, selfRegistrationEnabled: true, adminActivationRequired: true, version: 3,
+    }))
   })
 
   it('locks the confirmation while a change is being saved', async () => {

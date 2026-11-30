@@ -8,11 +8,14 @@ import com.iflytek.skillhub.domain.shared.exception.DomainBadRequestException;
 import com.iflytek.skillhub.domain.shared.exception.DomainForbiddenException;
 import com.iflytek.skillhub.domain.shared.exception.DomainNotFoundException;
 import com.iflytek.skillhub.domain.user.UserAccount;
+import com.iflytek.skillhub.domain.namespace.GlobalNamespaceMembershipService;
 import com.iflytek.skillhub.domain.user.UserAccountRepository;
 import com.iflytek.skillhub.domain.user.UserStatus;
 import com.iflytek.skillhub.dto.PageResponse;
 import com.iflytek.skillhub.repository.AdminUserSearchRepository;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
@@ -39,12 +42,13 @@ class AdminUserAppServiceTest {
     private final ApplicationEventPublisher eventPublisher = mock(ApplicationEventPublisher.class);
     private final com.iflytek.skillhub.notification.email.NotificationEmailPolicyProvider emailPolicy = mock(com.iflytek.skillhub.notification.email.NotificationEmailPolicyProvider.class);
     private final com.iflytek.skillhub.notification.email.delivery.NotificationEmailCancellation emailCancellation = mock(com.iflytek.skillhub.notification.email.delivery.NotificationEmailCancellation.class);
+    private final GlobalNamespaceMembershipService globalMemberships = mock(GlobalNamespaceMembershipService.class);
     private final AdminUserAppService service = new AdminUserAppService(
             adminUserSearchRepository,
             userAccountRepository,
             userRoleBindingRepository,
             roleRepository,
-            eventPublisher, emailPolicy, emailCancellation, mock(com.iflytek.skillhub.notification.email.NotificationEmailAccountLifecycle.class)
+            eventPublisher, globalMemberships, emailPolicy, emailCancellation, mock(com.iflytek.skillhub.notification.email.NotificationEmailAccountLifecycle.class)
     );
 
     @Test
@@ -145,6 +149,18 @@ class AdminUserAppServiceTest {
         verify(userRoleBindingRepository).deleteByUserId("user-1");
         verify(userRoleBindingRepository, never()).save(any(UserRoleBinding.class));
         assertThat(response.role()).isEqualTo("USER");
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = UserStatus.class, names = {"PENDING", "DISABLED"})
+    void openingAnInactiveAccountJoinsGlobalSpace(UserStatus previousStatus) {
+        var account = user("user-1", "alice", "alice@example.com", previousStatus);
+        when(userAccountRepository.findLockedFreshById("user-1")).thenReturn(Optional.of(account));
+
+        service.updateUserStatus("user-1", "ACTIVE");
+
+        verify(globalMemberships).ensureMember("user-1");
+        assertThat(account.getStatus()).isEqualTo(UserStatus.ACTIVE);
     }
 
     @Test
