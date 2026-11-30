@@ -1,4 +1,6 @@
 'use strict';
+const appName = 'LumaSkill';
+const defaultTitle = document.title;
 const $ = (selector, parent = document) => parent.querySelector(selector);
 const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmtDate = value => new Date(value).toLocaleString('zh-CN', {hour12:false});
@@ -43,7 +45,9 @@ function showGate(onboard) {
   clearSessionView();state.auditContext=null;state.detail=null;state.version=null;state.skills=[];state.taskHistory=null;state.taskEvents=null;state.enrollmentHistory=null;state.taskHistoryRequest=(state.taskHistoryRequest||0)+1;
   document.querySelectorAll('dialog[open]').forEach(dialog=>dialog.close());
   $('#workspace').hidden = true; $('#gate').hidden = false;
-  $('#gate').innerHTML = `<div class="brand"><img src="/static/icon.svg" width="30" height="30" alt=""><strong>Skill 工作台</strong></div><h1>${onboard ? '设置你的工作台' : '登录工作台'}</h1>${onboard ? '<p class="muted">创建管理员账号。</p>' : ''}<form id="gate-form">${onboard ? '<label>初始化码<input name="token" type="password" required autocomplete="off"></label><p class="hint">从服务器数据目录的 <code>run/setup-code</code> 读取。</p>' : ''}<label>账号<input name="username" required maxlength="64" autocomplete="username"></label><label>密码<input name="password" type="password" required ${onboard ? 'minlength="12"' : ''} maxlength="256" autocomplete="${onboard ? 'new-password' : 'current-password'}"></label><p class="error" id="gate-error" role="alert"></p><button class="primary" type="submit">${onboard ? '创建并进入' : '登录'}</button></form>`;
+  const brand = $('.app-header .brand').innerHTML;
+  document.title = `${onboard ? '初始化' : '登录'} · ${appName}`;
+  $('#gate').innerHTML = `<div class="brand">${brand}</div><h1>${onboard ? '设置你的工作台' : '登录工作台'}</h1>${onboard ? '<p class="muted">创建管理员账号。</p>' : ''}<form id="gate-form">${onboard ? '<label>初始化码<input name="token" type="password" required autocomplete="off"></label><p class="hint">从服务器数据目录的 <code>run/setup-code</code> 读取。</p>' : ''}<label>账号<input name="username" required maxlength="64" autocomplete="username"></label><label>密码<input name="password" type="password" required ${onboard ? 'minlength="12"' : ''} maxlength="256" autocomplete="${onboard ? 'new-password' : 'current-password'}"></label><p class="error" id="gate-error" role="alert"></p><button class="primary" type="submit">${onboard ? '创建并进入' : '登录'}</button></form>`;
   $('#gate-form').onsubmit = async event => {
     event.preventDefault(); const button = $('button[type=submit]', event.target); button.disabled = true;
     try { const body = Object.fromEntries(new FormData(event.target)); if (onboard) await api('/onboard', {method:'POST',body}); state.user = await api('/login', {method:'POST',body:{username:body.username,password:body.password}}); await init(); }
@@ -81,7 +85,8 @@ async function route() {
       report?.focus({preventScroll:true});
       report?.scrollIntoView();
     }
-    document.title = ($('#main h1')?.textContent || 'Skill') + ' · Skill 工作台';
+    const pageTitle = $('#main h1')?.textContent;
+    document.title = pageTitle ? `${pageTitle} · ${appName}` : defaultTitle;
   } catch (error) { if(navigation===view.navigation&&state.user) $('#main').innerHTML=emptyState('页面暂时无法打开',error.message,'<button class="primary" data-ui="retry-route">重试</button><a class="button" href="#skills">返回 Skill 库</a>'); }
   finally { if(navigation===view.navigation) $('#main').removeAttribute('aria-busy'); }
 }
