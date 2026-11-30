@@ -2,6 +2,7 @@ package com.iflytek.skillhub.domain.review;
 
 import com.iflytek.skillhub.domain.namespace.NamespaceRole;
 import com.iflytek.skillhub.domain.namespace.NamespaceType;
+import com.iflytek.skillhub.domain.registry.RegistryMode;
 import com.iflytek.skillhub.domain.skill.Skill;
 import com.iflytek.skillhub.domain.skill.SkillVisibility;
 import org.junit.jupiter.api.Test;
@@ -14,6 +15,38 @@ import static org.junit.jupiter.api.Assertions.*;
 class ReviewPermissionCheckerTest {
 
     private final ReviewPermissionChecker checker = new ReviewPermissionChecker();
+
+    @Test
+    void agileContributionCanOnlyBeReviewedByItsOwner() {
+        var task = new ReviewTask(1L, 2L, 3L, "1.1.0", "contributor");
+        task.captureRegistryMode(RegistryMode.AGILE);
+        task.captureContribution(4L, "owner");
+
+        assertTrue(checker.canReview(task, "owner", NamespaceType.GLOBAL, Map.of(), Set.of()));
+        assertFalse(checker.canReview(task, "contributor", NamespaceType.GLOBAL, Map.of(), Set.of("SUPER_ADMIN")));
+        assertFalse(checker.canReview(task, "other-admin", NamespaceType.GLOBAL, Map.of(), Set.of("SUPER_ADMIN")));
+    }
+
+    @Test
+    void standardContributionRequiresOwnerBeforePlatformReview() {
+        var task = new ReviewTask(1L, 2L, 3L, "1.1.0", "contributor");
+        task.captureRegistryMode(RegistryMode.STANDARD);
+        task.captureContribution(4L, "owner");
+
+        assertFalse(checker.canReview(task, "reviewer", NamespaceType.GLOBAL, Map.of(), Set.of("SKILL_ADMIN")));
+        task.approveContributionOwner(java.time.Instant.EPOCH);
+        assertTrue(checker.canReview(task, "reviewer", NamespaceType.GLOBAL, Map.of(), Set.of("SKILL_ADMIN")));
+    }
+
+    @Test
+    void advancedTeamRequiresAnIndependentReviewerFromThatSpace() {
+        var task = new ReviewTask(1L, 2L, 3L, "1.1.0", "space-admin");
+        task.captureRegistryMode(RegistryMode.ADVANCED);
+
+        assertFalse(checker.canReview(task, "other-admin", NamespaceType.TEAM, Map.of(), Set.of("SUPER_ADMIN")));
+        assertFalse(checker.canReview(task, "space-admin", NamespaceType.TEAM, Map.of(3L, NamespaceRole.ADMIN), Set.of()));
+        assertTrue(checker.canReview(task, "space-owner", NamespaceType.TEAM, Map.of(3L, NamespaceRole.OWNER), Set.of()));
+    }
 
     // --- canReview tests ---
 

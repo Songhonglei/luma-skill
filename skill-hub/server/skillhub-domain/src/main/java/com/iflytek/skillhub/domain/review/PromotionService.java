@@ -44,6 +44,16 @@ import java.util.Set;
  */
 @Service
 public class PromotionService {
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.iflytek.skillhub.domain.registry.RegistryModePolicy registryMode;
+
+    private void requirePromotionMode() {
+        if (registryMode != null) {
+            com.iflytek.skillhub.domain.registry.RegistryModePolicy.requireNamespace(
+                    registryMode.forMutation(), com.iflytek.skillhub.domain.namespace.NamespaceType.TEAM);
+        }
+    }
+
     private final SkillOwnerAccessPolicy ownerAccess;
 
     private final PromotionRequestRepository promotionRequestRepository;
@@ -100,6 +110,7 @@ public class PromotionService {
                                             Long targetNamespaceId, String userId,
                                             Map<Long, NamespaceRole> userNamespaceRoles,
                                             Set<String> platformRoles) {
+        requirePromotionMode();
         return submitPromotionInternal(sourceSkillId, sourceVersionId, targetNamespaceId,
                 userId, userNamespaceRoles, platformRoles, false);
     }
@@ -180,6 +191,7 @@ public class PromotionService {
     public PromotionRequest approvePromotion(Long promotionId, String reviewerId,
                                              String comment, Set<String> platformRoles,
                                              Set<String> submitterPlatformRoles) {
+        requirePromotionMode();
         PromotionRequest request = promotionRequestRepository.findById(promotionId)
                 .orElseThrow(() -> new DomainNotFoundException("promotion.not_found", promotionId));
 
@@ -380,6 +392,7 @@ public class PromotionService {
     @Transactional
     public PromotionRequest rejectPromotion(Long promotionId, String reviewerId,
                                             String comment, Set<String> platformRoles) {
+        requirePromotionMode();
         PromotionRequest request = promotionRequestRepository.findById(promotionId)
                 .orElseThrow(() -> new DomainNotFoundException("promotion.not_found", promotionId));
 

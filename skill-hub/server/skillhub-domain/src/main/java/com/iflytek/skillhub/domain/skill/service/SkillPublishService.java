@@ -1,5 +1,8 @@
 package com.iflytek.skillhub.domain.skill.service;
 
+import com.iflytek.skillhub.domain.registry.RegistryMode;
+import com.iflytek.skillhub.domain.registry.RegistryModePolicy;
+
 import com.iflytek.skillhub.domain.event.BusinessEventSnapshot;
 
 import com.iflytek.skillhub.domain.skill.SkillOwnerAccessPolicy;
@@ -75,6 +78,36 @@ import java.util.zip.ZipOutputStream;
  */
 @Service
 public class SkillPublishService {
+    private RegistryModePolicy registryMode;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.iflytek.skillhub.domain.governance.GovernanceNotificationService registryNotifications;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public void setRegistryMode(RegistryModePolicy registryMode) {
+        this.registryMode = registryMode;
+    }
+
+    @Transactional
+    public PublishResult contribute(String namespaceSlug, String targetSlug, Long baseVersionId,
+                                    List<PackageEntry> entries, String publisherId,
+                                    Set<String> roles, boolean confirmWarnings) {
+        Namespace namespace = namespaceRepository.findBySlug(namespaceSlug)
+                .orElseThrow(() -> new DomainBadRequestException("error.namespace.slug.notFound", namespaceSlug));
+        List<Skill> matches = skillRepository.findByNamespaceIdAndSlug(namespace.getId(), targetSlug).stream()
+                .filter(skill -> java.util.Objects.equals(skill.getLatestVersionId(), baseVersionId))
+                .toList();
+        if (matches.size() != 1) {
+            throw new DomainBadRequestException("error.registry.contribution.stale");
+        }
+        Skill target = matches.getFirst();
+        return publishFromEntriesInternal(namespaceSlug, entries, publisherId, target.getVisibility(),
+                roles, confirmWarnings, false, false, null, null, null, null, null,
+                false, null, false, new ContributionTarget(target.getId(), baseVersionId));
+    }
+
+    private record ContributionTarget(long skillId, long baseVersionId) {}
+
     private final SkillOwnerAccessPolicy ownerAccess;
 
     private static final DateTimeFormatter AUTO_VERSION_FORMATTER =
@@ -607,10 +640,24 @@ public class SkillPublishService {
             BundlePublicationTarget bundleTarget, GithubSyncPublicationTarget syncTarget, String displayName,
             String shortDescription, String overview, boolean resetPresentation,
             Set<String> tokenCapabilities, boolean rerelease) {
+        return publishFromEntriesInternal(namespaceSlug, entries, publisherId, visibility, platformRoles,
+                confirmWarnings, forceAutoPublish, bypassMembershipCheck, bundleTarget, syncTarget,
+                displayName, shortDescription, overview, resetPresentation, tokenCapabilities, rerelease, null);
+    }
+
+    private PublishResult publishFromEntriesInternal(
+            String namespaceSlug, List<PackageEntry> entries, String publisherId,
+            SkillVisibility visibility, Set<String> platformRoles, boolean confirmWarnings,
+            boolean forceAutoPublish, boolean bypassMembershipCheck,
+            BundlePublicationTarget bundleTarget, GithubSyncPublicationTarget syncTarget, String displayName,
+            String shortDescription, String overview, boolean resetPresentation,
+            Set<String> tokenCapabilities, boolean rerelease, ContributionTarget contribution) {
+        RegistryMode mode = registryMode == null ? null : registryMode.forMutation();
 
         // 1. Find namespace by slug
         Namespace namespace = namespaceRepository.findBySlug(namespaceSlug)
                 .orElseThrow(() -> new DomainBadRequestException("error.namespace.slug.notFound", namespaceSlug));
+        RegistryModePolicy.requireNamespace(mode, namespace.getType());
         assertNamespaceWritable(namespace);
         if (syncTarget != null && namespace.getType() != NamespaceType.CATALOG
                 && namespace.getType() != NamespaceType.TEAM) {
@@ -625,7 +672,7 @@ public class SkillPublishService {
         boolean isSuperAdmin = platformRoles.contains("SUPER_ADMIN");
 
         // 2. Check publisher is member unless SUPER_ADMIN short-circuits permission checks
-        if (!isSuperAdmin && !bypassMembershipCheck) {
+        if ((!isSuperAdmin || contribution != null) && !bypassMembershipCheck) {
             namespaceMemberRepository.findByNamespaceIdAndUserId(namespace.getId(), publisherId)
                     .orElseThrow(() -> new DomainBadRequestException("error.skill.publish.publisher.notMember", namespaceSlug));
         }
@@ -674,6 +721,29 @@ public class SkillPublishService {
             throw bundleStateChanged();
         }
 
+        Skill contributionSkill = null;
+        if (contribution != null) {
+            if (mode == null) {
+                throw new DomainBadRequestException("error.registry.contribution.unavailable");
+            }
+            contributionSkill = skillRepository.findLockedById(contribution.skillId()).orElseThrow();
+            SkillVersion base = skillVersionRepository.findById(contribution.baseVersionId()).orElseThrow();
+            if (!java.util.Objects.equals(contributionSkill.getLatestVersionId(), contribution.baseVersionId())
+                    || !contributionSkill.getNamespaceId().equals(namespace.getId())
+                    || !contributionSkill.getSlug().equals(skillSlug)
+                    || contributionSkill.getOwnerId().equals(publisherId)
+                    || contributionSkill.getVisibility() != visibility
+                    || visibility == SkillVisibility.PRIVATE
+                    || contributionSkill.isGithubSyncManaged() || contributionSkill.isHidden()
+                    || contributionSkill.getStatus() != SkillStatus.ACTIVE
+                    || !com.iflytek.skillhub.domain.skill.SkillInstallability.isInstallableVersion(base)) {
+                throw new DomainBadRequestException("error.registry.contribution.stale");
+            }
+            if (!reviewTaskRepository.findBySkillIdAndStatus(contributionSkill.getId(), ReviewTaskStatus.PENDING).isEmpty()) {
+                throw new DomainBadRequestException("error.registry.contribution.pending");
+            }
+        }
+
         // 5. Run PrePublishValidator
         PrePublishValidator.SkillPackageContext context = new PrePublishValidator.SkillPackageContext(
                 entries, metadata, publisherId, namespace.getId());
@@ -716,7 +786,8 @@ public class SkillPublishService {
             boolean isBoundTarget = (bundleTarget != null
                     && Objects.equals(existing.getId(), bundleTarget.expectedSkillId()))
                     || (syncTarget != null
-                    && Objects.equals(existing.getId(), syncTarget.expectedSkillId()));
+                    && Objects.equals(existing.getId(), syncTarget.expectedSkillId()))
+                    || (contribution != null && Objects.equals(existing.getId(), contribution.skillId()));
             if (syncTarget != null && exactBoundSkill && !isBoundTarget) {
                 continue;
             }
@@ -741,7 +812,9 @@ public class SkillPublishService {
 
         Skill skill;
         boolean newSkill = false;
-        if (syncTarget != null && syncTarget.expectedSkillId() != null) {
+        if (contributionSkill != null) {
+            skill = contributionSkill;
+        } else if (syncTarget != null && syncTarget.expectedSkillId() != null) {
             skill = existingSkills.stream()
                     .filter(existing -> Objects.equals(existing.getId(), syncTarget.expectedSkillId()))
                     .findFirst().orElseThrow();
@@ -848,6 +921,9 @@ public class SkillPublishService {
         // 7. Check version doesn't already exist
         java.util.Optional<SkillVersion> existingVersion = skillVersionRepository.findBySkillIdAndVersion(skill.getId(), metadata.version());
         if (existingVersion.isPresent()) {
+            if (contribution != null) {
+                throw new DomainBadRequestException("error.skill.version.exists", metadata.version());
+            }
             if (syncTarget != null) {
                 throw new DomainBadRequestException("error.skill.publish.githubSync.versionExists", skillSlug);
             }
@@ -867,7 +943,10 @@ public class SkillPublishService {
         if (syncTarget != null) {
             version.setGithubSyncIngestionId(syncTarget.ingestionId());
         }
-        boolean autoPublish = tokenCapabilities == null && (forceAutoPublish || isSuperAdmin);
+        boolean privatePublish = mode != null && visibility == SkillVisibility.PRIVATE
+                && (tokenCapabilities == null || tokenCapabilities.contains(SkillTokenCapabilityPolicy.PUBLISH_PRIVATE));
+        boolean autoPublish = privatePublish
+                || (mode == null && tokenCapabilities == null && (forceAutoPublish || isSuperAdmin));
         if (autoPublish) {
             version.setStatus(SkillVersionStatus.PUBLISHED);
             version.setPublishedAt(currentTime());
@@ -1020,19 +1099,28 @@ public class SkillPublishService {
                     : ReviewTask.forGithubSyncSkillVersion(version.getId(), skill.getId(),
                             namespace.getId(), version.getVersion(), publisherId,
                             syncTarget.ingestionId());
+            reviewTask.captureRegistryMode(mode);
+            if (contribution != null) {
+                reviewTask.captureContribution(contribution.baseVersionId(), skill.getOwnerId());
+            }
             // Only ordinary single-Skill submissions may capture team-only automatic eligibility.
             // Privileged direct publish, GitHub sync and Bundle orchestration keep their own rules.
             boolean maySubmit = tokenCapabilities == null
                     || tokenCapabilities.contains(SkillTokenCapabilityPolicy.SUBMIT);
-            Optional<UUID> autoPublicationGrant = syncTarget == null && bundleTarget == null
+            Optional<UUID> autoPublicationGrant = mode == null && syncTarget == null && bundleTarget == null
                     && teamAutoPublicationPolicy != null
                     ? teamAutoPublicationPolicy.grantForSubmission(
                             namespace, skill, newSkill, visibility, publisherId, maySubmit)
                     : Optional.empty();
             autoPublicationGrant.ifPresent(grantId -> reviewTask.captureAutoPublicationEligibility(grantId, maySubmit));
             ReviewTask savedReviewTask = reviewTaskRepository.save(reviewTask);
+            if (contribution != null && registryNotifications != null) {
+                registryNotifications.notifyUser(skill.getOwnerId(), "REVIEW", "REVIEW_TASK",
+                        savedReviewTask.getId(), "Skill contribution",
+                        com.iflytek.skillhub.domain.audit.AuditDetail.of("status", "PENDING"));
+            }
             // Eligible tasks announce themselves to reviewers only if they fall back to normal review.
-            if (autoPublicationGrant.isEmpty()) {
+            if (autoPublicationGrant.isEmpty() && mode != RegistryMode.AGILE && contribution == null) {
                 eventPublisher.publishEvent(new ReviewSubmittedEvent(
                         savedReviewTask.getId(),
                         skill.getId(),
@@ -1044,7 +1132,7 @@ public class SkillPublishService {
         }
 
         // Trigger security scan for all versions (including auto-publish)
-        if (securityScanService.isEnabled()) {
+        if (securityScanService.isEnabled() && !privatePublish) {
             securityScanService.triggerScan(version.getId(), entries, publisherId);
         }
 

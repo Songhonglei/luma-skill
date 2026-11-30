@@ -16,6 +16,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class SkillVisibilityAppService {
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.iflytek.skillhub.domain.registry.RegistryModePolicy registryMode;
+
     private final NamespaceRepository namespaces;
     private final SkillSlugResolutionService resolver;
     private final SkillVisibilityService visibility;
@@ -34,6 +37,7 @@ public class SkillVisibilityAppService {
     @Transactional
     public Result change(String namespace, String slug, SkillVisibility target, String actor,
             Map<Long, NamespaceRole> roles, AuditRequestContext context) {
+        if (registryMode != null) { registryMode.forMutation(); }
         String cleanNamespace = namespace.startsWith("@") ? namespace.substring(1) : namespace;
         var ns = namespaces.findBySlug(cleanNamespace)
                 .orElseThrow(() -> new DomainNotFoundException("namespace.not_found", cleanNamespace));

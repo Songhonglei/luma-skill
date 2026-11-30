@@ -24,6 +24,18 @@ import java.util.HexFormat;
 @Service
 public class NamespaceInvitationService {
     private static final SecureRandom RANDOM = new SecureRandom();
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.iflytek.skillhub.domain.registry.RegistryModePolicy registryMode;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.iflytek.skillhub.domain.registry.RegistryJoinService joins;
+
+    private com.iflytek.skillhub.domain.registry.RegistryMode requireInvitationMode() {
+        var mode = registryMode == null ? null : registryMode.forMutation();
+        com.iflytek.skillhub.domain.registry.RegistryModePolicy.requireNamespace(mode, NamespaceType.TEAM);
+        return mode;
+    }
+
     private final NamespaceRepository namespaces;
     private final NamespaceInvitationRepository invitations;
     private final NamespaceMemberRepository members;
@@ -46,7 +58,7 @@ public class NamespaceInvitationService {
 
     public record Created(String token, Instant expiresAt, boolean replaced) {}
     public enum PreviewOutcome { CONFIRM_REQUIRED, ALREADY_MEMBER }
-    public enum AcceptOutcome { JOINED, ALREADY_MEMBER }
+    public enum AcceptOutcome { JOINED, ALREADY_MEMBER, PENDING }
     public record Preview(String namespaceSlug, String namespaceDisplayName, String namespaceAvatarUrl,
                           PreviewOutcome outcome, Instant expiresAt) {}
     public record Accepted(String namespaceSlug, AcceptOutcome outcome) {}
@@ -58,6 +70,7 @@ public class NamespaceInvitationService {
 
     @Transactional
     public Created create(String slug, String actorId, boolean replace) {
+        requireInvitationMode();
         requireActiveLockedUser(actorId);
         Namespace namespace = lock(slug);
         requireManager(namespace, actorId);
@@ -92,6 +105,7 @@ public class NamespaceInvitationService {
 
     @Transactional
     public void revoke(String slug, String actorId) {
+        requireInvitationMode();
         requireActiveLockedUser(actorId);
         Namespace namespace = lock(slug);
         requireManager(namespace, actorId);
@@ -129,6 +143,7 @@ public class NamespaceInvitationService {
 
     @Transactional
     public Accepted accept(String token, String userId) {
+        var mode = requireInvitationMode();
         // Membership writers and account merge lock users before the Namespace root.
         // The FK check on namespace_member would otherwise invert that order.
         requireActiveLockedUser(userId);
@@ -144,7 +159,12 @@ public class NamespaceInvitationService {
         }
         requireActiveUser(userId);
         requireValid(namespace, invitation);
-        members.save(new NamespaceMember(namespace.getId(), userId, NamespaceRole.MEMBER));
+        boolean requiresApproval = mode == com.iflytek.skillhub.domain.registry.RegistryMode.ADVANCED;
+        if (requiresApproval) {
+            joins.submit(namespace.getSlug(), userId);
+        } else {
+            members.save(new NamespaceMember(namespace.getId(), userId, NamespaceRole.MEMBER));
+        }
         Instant acceptedAt = clock.instant();
         invitation.consume(userId, acceptedAt);
         NamespaceInvitationHistory history = history(invitation);
@@ -152,7 +172,7 @@ public class NamespaceInvitationService {
         histories.save(history);
         invitations.save(invitation);
         record(userId, "NAMESPACE_INVITE_ACCEPTED", namespace.getId(), history.getId());
-        return new Accepted(namespace.getSlug(), AcceptOutcome.JOINED);
+        return new Accepted(namespace.getSlug(), requiresApproval ? AcceptOutcome.PENDING : AcceptOutcome.JOINED);
     }
 
     @Transactional(readOnly = true)

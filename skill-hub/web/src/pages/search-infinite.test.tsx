@@ -7,6 +7,7 @@ const state = vi.hoisted(() => ({
   query: {} as Record<string, unknown>, favorites: [] as Array<Record<string, unknown>>, starredOnly: false,
   next: vi.fn(), retry: vi.fn(), navigate: vi.fn(), trim: vi.fn(),
 }))
+vi.mock('@/features/registry/registry-mode', () => ({ useRegistryMode: () => ({}), isSingleSpace: () => false }))
 vi.mock('@/api/client', () => ({ fetchJson: vi.fn(), WEB_API_PREFIX: '/api/web' }))
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => state.navigate, useSearch: () => ({ q: '', source: 'platform', sort: 'newest', starredOnly: state.starredOnly }) }))
 vi.mock('@tanstack/react-query', async original => ({ ...await original<typeof import('@tanstack/react-query')>(), useQueryClient: () => ({ setQueryData: state.trim }) }))

@@ -36,6 +36,16 @@ import java.util.Set;
  */
 @Service
 public class SkillReviewSubmitService {
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.iflytek.skillhub.domain.registry.RegistryModePolicy registryMode;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.iflytek.skillhub.domain.namespace.NamespaceRepository registryNamespaces;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    @org.springframework.context.annotation.Lazy
+    private com.iflytek.skillhub.domain.security.SecurityScanService registryScanner;
+
     private final SkillOwnerAccessPolicy ownerAccess;
 
     private final SkillRepository skillRepository;
@@ -87,6 +97,7 @@ public class SkillReviewSubmitService {
     @Transactional
     public void submitForReview(Long skillId, Long versionId, SkillVisibility targetVisibility,
                                 String actorUserId, Map<Long, NamespaceRole> userNamespaceRoles, java.util.Set<String> platformRoles) {
+        var mode = registryMode == null ? null : registryMode.forMutation();
         Skill skill = skillRepository.findById(skillId)
                 .orElseThrow(() -> new DomainBadRequestException("error.skill.notFound", skillId));
         if (skill.isGithubSyncManaged()) {
@@ -116,6 +127,13 @@ public class SkillReviewSubmitService {
             throw new DomainBadRequestException("error.skill.version.mismatch");
         }
 
+        if (mode != null) {
+            requireRegistryNamespace(mode, skill);
+            if (targetVisibility == SkillVisibility.PRIVATE || !registryScanner.isEnabled()) {
+                throw new DomainBadRequestException("error.registry.mode.scanRequired");
+            }
+        }
+
         // Update version
         version.setStatus(SkillVersionStatus.PENDING_REVIEW);
         version.setRequestedVisibility(targetVisibility);
@@ -124,7 +142,11 @@ public class SkillReviewSubmitService {
         // Create review task
         ReviewTask reviewTask = new ReviewTask(
                 versionId, skill.getId(), skill.getNamespaceId(), version.getVersion(), actorUserId);
+        reviewTask.captureRegistryMode(mode);
         reviewTaskRepository.save(reviewTask);
+        if (mode != null) {
+            registryScanner.scanStoredSubmission(version, actorUserId);
+        }
     }
 
     /**
@@ -155,6 +177,7 @@ public class SkillReviewSubmitService {
     public void confirmPublish(Long skillId, Long versionId, String actorUserId,
                                Map<Long, NamespaceRole> userNamespaceRoles,
                                Set<String> platformRoles, Set<String> tokenCapabilities) {
+        var mode = registryMode == null ? null : registryMode.forMutation();
         SkillTokenCapabilityPolicy.require(tokenCapabilities, SkillTokenCapabilityPolicy.PUBLISH_PRIVATE);
         Skill skill = skillRepository.findById(skillId)
                 .orElseThrow(() -> new DomainBadRequestException("error.skill.notFound", skillId));
@@ -173,6 +196,8 @@ public class SkillReviewSubmitService {
         }
         // Validate ownership
         assertCanManageLifecycle(skill, actorUserId, userNamespaceRoles, platformRoles);
+
+        if (mode != null) { requireRegistryNamespace(mode, skill); }
 
         // Validate skill visibility is PRIVATE
         if (skill.getVisibility() != SkillVisibility.PRIVATE) {
@@ -203,6 +228,11 @@ public class SkillReviewSubmitService {
         eventPublisher.publishEvent(new SkillPublishedEvent(
                 skill.getId(), version.getId(), actorUserId,
                 BusinessEventSnapshot.capture(skill, actorUserId, "private_confirm")));
+    }
+
+    private void requireRegistryNamespace(com.iflytek.skillhub.domain.registry.RegistryMode mode, Skill skill) {
+        var namespace = registryNamespaces.findById(skill.getNamespaceId()).orElseThrow();
+        com.iflytek.skillhub.domain.registry.RegistryModePolicy.requireNamespace(mode, namespace.getType());
     }
 
 private void assertCanManageLifecycle(Skill skill, String actorUserId,

@@ -1,4 +1,66 @@
 {
+  "registry": {
+    "withdraw": "撤回",
+    "queueHealth": "待审超一天 {{waitingOverDay}} · 无人可审 {{withoutReviewer}} · 扫描失败 {{scanFailed}}",
+    "openReviews": "审核中心",
+    "search": "搜索技能名称或描述",
+    "title": "运营模式",
+    "current": "当前",
+    "legacy": "当前沿用原有规则。确认启用后使用所选模式。",
+    "saved": "运营模式已更新",
+    "preview": "预览影响",
+    "confirm": "确定",
+    "cancel": "取消",
+    "close": "关闭",
+    "modes": {
+      "AGILE": {
+        "title": "敏捷模式",
+        "description": "统一技能库。安全检查通过后直接发布，贡献由技能所有者审核。"
+      },
+      "STANDARD": {
+        "title": "普通模式",
+        "description": "统一技能库。公开发布由平台技能管理员审核。"
+      },
+      "ADVANCED": {
+        "title": "高级模式",
+        "description": "按空间管理。空间负责人审核成员加入和团队发布。"
+      }
+    },
+    "downgrade": "确认后取消在途事项，受影响用户需要重新提交。已发布的全局技能继续分发。",
+    "upgrade": "在途申请按原规则处理，新的申请使用所选模式。",
+    "counts": "取消 {{applications}} 项申请，作废 {{invitations}} 个邀请，停止 {{distributions}} 项在途分发。",
+    "spaceContent": "非全局技能",
+    "retain": "保留原数据，暂停非全局分发",
+    "publishGlobal": "将 {{count}} 个合格版本公开发布到全局，保留原数据",
+    "affected": "查看 {{skills}} 个技能和 {{suites}} 个套件",
+    "conflicts": "全局或待发布技能之间存在同名冲突",
+    "suitePaused": "暂停分发",
+    "reason": {
+      "PRIVATE": "仅自己，保留原数据",
+      "INVALID_SLUG": "标识无法用于全局",
+      "PACKAGE_UNAVAILABLE": "技能包不可用",
+      "SCAN_REQUIRED": "当前版本缺少通过的安全扫描"
+    },
+    "private": "仅自己",
+    "contribute": "参与贡献",
+    "contributionHelp": "上传更新后的技能 ZIP 包。安全检查通过后由技能所有者审核。",
+    "contributionSent": "更新已提交。",
+    "package": "技能 ZIP 包",
+    "acceptWarnings": "已核对提示，继续提交",
+    "submit": "提交",
+    "contributionsPending": "待我审核的贡献",
+    "join": "申请加入",
+    "joinRequests": "加入空间申请",
+    "approve": "通过",
+    "reject": "拒绝",
+    "status": {
+      "PENDING": "待审核",
+      "APPROVED": "已通过",
+      "REJECTED": "已拒绝",
+      "WITHDRAWN": "已撤回",
+      "CANCELLED": "因模式切换已取消"
+    }
+  },
   "legal": {
     "contents": "章节目录"
   },

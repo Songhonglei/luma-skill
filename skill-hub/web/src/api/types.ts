@@ -634,7 +634,7 @@ export interface ReviewTask {
   namespace: string
   skillSlug?: string | null
   version: string | null
-  status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'SUPERSEDED'
+  status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'SUPERSEDED' | 'CANCELLED'
   submittedBy: string
   submittedByName?: string
   reviewedBy?: string
@@ -703,7 +703,7 @@ export interface ReviewProgress extends Pick<components['schemas']['ReviewProgre
   namespace: string
   skillSlug?: string
   skillVersion: string
-  latestStatus: 'PENDING' | 'APPROVED' | 'REJECTED'
+  latestStatus: 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED'
   latestReviewComment?: string
   latestSubmittedAt: string
   latestReviewedAt?: string

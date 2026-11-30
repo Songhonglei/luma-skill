@@ -3,6 +3,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const buttonRecords: Array<{ label: string }> = []
 
+vi.mock('@/features/registry/registry-mode', () => ({ useRegistryMode: () => ({}) }))
+vi.mock('@/features/registry/registry-actions', () => ({ JoinSpaceButton: () => null }))
+vi.mock('@/features/auth/use-auth', () => ({ useAuth: () => ({ user: null }) }))
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => vi.fn(),
   useParams: () => ({ namespace: 'global' }),
@@ -44,6 +47,7 @@ vi.mock('@/shared/components/empty-state', () => ({
 
 const useNamespaceDetailMock = vi.fn()
 vi.mock('@/shared/hooks/use-namespace-queries', () => ({
+  useMyNamespaces: () => ({ isSuccess: false }),
   useNamespaceDetail: () => useNamespaceDetailMock(),
 }))
 

@@ -9,6 +9,7 @@ const paginationProps: Array<{ onPageChange: (page: number) => void }> = []
 const searchBarProps: Array<{ value?: string; onSearch?: (query: string) => void }> = []
 const searchSkillParams: Array<Record<string, unknown>> = []
 
+vi.mock('@/features/registry/registry-mode', () => ({ useRegistryMode: () => ({}), isSingleSpace: () => false }))
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => navigateMock,
   useSearch: () => useSearchMock(),

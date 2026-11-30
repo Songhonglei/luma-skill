@@ -1,3 +1,4 @@
+import { RegistryPersonalWork } from '@/features/registry/registry-actions'
 import { reviewResubmitSearch } from '@/features/review/review-progress-actions'
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
@@ -16,7 +17,7 @@ import { Card, CardContent } from '@/shared/ui/card'
 import { Input } from '@/shared/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
 
-type ReviewStatus = 'PENDING' | 'APPROVED' | 'REJECTED'
+type ReviewStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED'
 type ReviewSubjectFilter = 'SKILL_VERSION' | 'SUITE_VERSION'
 const PAGE_SIZE = 20
 
@@ -24,6 +25,7 @@ const statusClassNames: Record<ReviewStatus, string> = {
   PENDING: 'border-amber-500/25 bg-amber-500/10 text-amber-800 dark:text-amber-300',
   APPROVED: 'border-emerald-500/25 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300',
   REJECTED: 'border-red-500/25 bg-red-500/10 text-red-800 dark:text-red-300',
+  CANCELLED: 'border-border bg-muted text-muted-foreground',
 }
 
 export function ReviewProgressPage() {
@@ -80,6 +82,7 @@ export function ReviewProgressPage() {
         title={t('reviewProgress.title')}
       />
 
+      <RegistryPersonalWork />
       <Card className="border-border/70">
         <CardContent className="space-y-4 p-3 sm:p-5 md:p-6">
           <h2 className="text-sm font-semibold">{t('reviewProgress.statusSummary')}</h2>
@@ -131,6 +134,7 @@ export function ReviewProgressPage() {
                   <SelectItem data-analytics-id="review.progress.status" value="PENDING">{t('reviewProgress.statusPending')}</SelectItem>
                   <SelectItem data-analytics-id="review.progress.status" value="APPROVED">{t('reviewProgress.statusApproved')}</SelectItem>
                   <SelectItem data-analytics-id="review.progress.status" value="REJECTED">{t('reviewProgress.statusRejected')}</SelectItem>
+                  <SelectItem data-analytics-id="review.progress.status" value="CANCELLED">{t('registry.status.CANCELLED')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -260,7 +264,7 @@ function ProgressItem({
               {isMetadata ? t('review.metadataChange') : `v${item.skillVersion}`}
             </span>
             <span className={cn('rounded-full border px-2.5 py-1 text-xs font-medium', statusClassNames[status])}>
-              {t(`reviewProgress.status${status === 'PENDING' ? 'Pending' : status === 'APPROVED' ? 'Approved' : 'Rejected'}`)}
+              {status === 'CANCELLED' ? t('registry.status.CANCELLED') : t(`reviewProgress.status${status === 'PENDING' ? 'Pending' : status === 'APPROVED' ? 'Approved' : 'Rejected'}`)}
             </span>
           </div>
           <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
@@ -276,7 +280,7 @@ function ProgressItem({
         </div>
 
         <div className="flex shrink-0 flex-wrap gap-2">
-          {status === 'REJECTED' && !isSuite ? (
+          {(status === 'REJECTED' || status === 'CANCELLED') && !isSuite ? (
             <Link data-analytics-id="skill.resubmit.open"
               to="/dashboard/publish"
               search={reviewResubmitSearch(item)}
@@ -286,7 +290,7 @@ function ProgressItem({
               {t('reviewProgress.resubmit')}
             </Link>
           ) : null}
-          {status === 'REJECTED' && isSuite ? <Link data-analytics-id="suite.workspace.open"
+          {(status === 'REJECTED' || status === 'CANCELLED') && isSuite ? <Link data-analytics-id="suite.workspace.open"
             to="/dashboard/suites/$namespace/$slug" params={{ namespace: item.namespace, slug }}
             search={{ version: item.skillVersion }} className={buttonVariants({ variant: 'outline', size: 'sm' })}
           >{t('suite.view')}</Link> : null}

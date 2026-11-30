@@ -33,7 +33,11 @@ export function JoinPage() {
         queryClient.invalidateQueries({ queryKey: ['namespaces'] }),
         queryClient.invalidateQueries({ queryKey: ['namespace-invitation-history', result.namespaceSlug] }),
       ])
-      await navigate({ to: '/space/$namespace', params: { namespace: result.namespaceSlug }, replace: true })
+      if (result.outcome === 'PENDING') {
+        await navigate({ to: '/dashboard/review-progress', replace: true })
+      } else {
+        await navigate({ to: '/space/$namespace', params: { namespace: result.namespaceSlug }, replace: true })
+      }
     },
   })
   const invalid = !token || (preview.error instanceof ApiError && preview.error.status === 404)

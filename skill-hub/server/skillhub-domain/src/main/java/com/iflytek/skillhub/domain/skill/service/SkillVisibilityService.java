@@ -18,6 +18,9 @@ import org.springframework.transaction.annotation.Transactional;
 /** Changes access scope without changing the published package or version identity. */
 @Service
 public class SkillVisibilityService {
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.iflytek.skillhub.domain.registry.RegistryModePolicy registryMode;
+
     private final SkillOwnerAccessPolicy ownerAccess;
     @jakarta.persistence.PersistenceContext
     private jakarta.persistence.EntityManager entityManager;
@@ -45,6 +48,7 @@ public class SkillVisibilityService {
     @Transactional
     public ReviewTask change(Long skillId, SkillVisibility target, String actor,
             Map<Long, NamespaceRole> roles, Set<String> platformRoles) {
+        var mode = registryMode == null ? null : registryMode.forMutation();
         Skill skill = lockedSkill(skillId);
         ownerAccess.assertCanWrite(skill, actor, platformRoles);
         assertCanManage(skill, actor, roles, platformRoles);
@@ -65,6 +69,7 @@ public class SkillVisibilityService {
             return null;
         }
         ReviewTask task = ReviewTask.forVisibility(skill, target, actor);
+        task.captureRegistryMode(mode);
         var previousScan = audits.findLatestActiveByVersionIdAndScannerType(skill.getLatestVersionId(), ScannerType.SKILL_SCANNER);
         if (previousScan.filter(audit -> audit.getTaskId() != null).filter(this::safeScan).isPresent()) {
             task.setVisibilityScanTaskId(previousScan.get().getTaskId());
@@ -126,6 +131,7 @@ public class SkillVisibilityService {
     private void assertActive(Skill skill) {
         Namespace namespace = namespaces.findById(skill.getNamespaceId())
                 .orElseThrow(() -> new DomainNotFoundException("namespace.not_found", skill.getNamespaceId()));
+        if (registryMode != null) { registryMode.requireDistribution(namespace.getType()); }
         if (namespace.getStatus() != NamespaceStatus.ACTIVE || skill.getStatus() != SkillStatus.ACTIVE
                 || skill.isHidden() || skill.getLatestVersionId() == null
                 || versions.findById(skill.getLatestVersionId())

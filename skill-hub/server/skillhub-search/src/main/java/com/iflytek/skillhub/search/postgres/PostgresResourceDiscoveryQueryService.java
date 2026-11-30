@@ -42,6 +42,9 @@ public class PostgresResourceDiscoveryQueryService implements ResourceDiscoveryQ
                 WHERE skill.status = 'ACTIVE'
                   AND skill.hidden = FALSE
                   AND namespace.status <> 'ARCHIVED'
+                  AND (namespace.type = 'GLOBAL' OR NOT EXISTS (
+                      SELECT 1 FROM registry_operating_mode WHERE mode IN ('AGILE','STANDARD')
+                  ))
                   AND version.status = 'PUBLISHED'
                   AND version.download_ready = TRUE
                   AND version.yanked_at IS NULL
@@ -73,6 +76,9 @@ public class PostgresResourceDiscoveryQueryService implements ResourceDiscoveryQ
                                  OR member_version.skill_id <> member.skill_id
                                  OR member_skill.status <> 'ACTIVE'
                                  OR member_namespace.status <> 'ACTIVE'
+                                 OR (member_namespace.type <> 'GLOBAL' AND EXISTS (
+                                     SELECT 1 FROM registry_operating_mode WHERE mode IN ('AGILE','STANDARD')
+                                 ))
                                  OR member_skill.hidden = TRUE
                                  OR member_version.status <> 'PUBLISHED'
                                  OR member_version.download_ready = FALSE
@@ -96,6 +102,9 @@ public class PostgresResourceDiscoveryQueryService implements ResourceDiscoveryQ
                 WHERE suite.status = 'ACTIVE'
                   AND suite.hidden = FALSE
                   AND namespace.status <> 'ARCHIVED'
+                  AND (namespace.type = 'GLOBAL' OR NOT EXISTS (
+                      SELECT 1 FROM registry_operating_mode WHERE mode IN ('AGILE','STANDARD')
+                  ))
                   AND version.status = 'PUBLISHED'
                   AND (version.visibility = 'PUBLIC'
                        OR (version.visibility = 'NAMESPACE_ONLY' AND suite.namespace_id IN (:memberNamespaceIds)))

@@ -1,3 +1,4 @@
+import { RegistryModeSettings } from '@/features/registry/registry-mode-settings'
 import { Globe, Tags, ShieldCheck, Send, Plus, Pencil, Shield } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -21,9 +22,9 @@ import { RecommendationSettingsPanel } from '@/features/recommendation/recommend
 import { SitePresentationSettingsPanel } from '@/features/site-presentation/site-presentation-settings'
 import { SearchIndexMaintenance } from '@/features/governance/search-index-maintenance'
 
-type Section = 'site' | 'recommendations' | 'access' | 'operations'
+type Section = 'site' | 'recommendations' | 'access' | 'operations' | 'registry'
 type DraftDomain = 'site' | 'recommendations' | 'avatar' | 'email'
-const sections = ['site', 'recommendations', 'access', 'operations'] as const
+const sections = ['site', 'recommendations', 'access', 'operations', 'registry'] as const
 const operationsTabs = ['mail', 'deliveries', 'index'] as const
 type OperationsTab = (typeof operationsTabs)[number]
 type SettingsNavigation = { section: Section } | { tab: OperationsTab }
@@ -36,7 +37,7 @@ export function SystemConfigPage() {
   const roles = useQuery({ queryKey: ['system-config', 'roles'], queryFn: systemConfigApi.listRoles })
   const [section, setSection] = useState<Section>('site')
   const [operationsTab, setOperationsTab] = useState<OperationsTab>('mail')
-  const [resetKeys, setResetKeys] = useState({ site: 0, recommendations: 0, access: 0 })
+  const [resetKeys, setResetKeys] = useState({ site: 0, recommendations: 0, access: 0, registry: 0 })
   const [dirtyFlags, setDirtyFlags] = useState<Record<DraftDomain, boolean>>({ site: false, recommendations: false, avatar: false, email: false })
   const [busyFlags, setBusyFlags] = useState<Record<DraftDomain | 'index', boolean>>({ site: false, recommendations: false, avatar: false, email: false, index: false })
   const dirtyCallbacks = useMemo(() => Object.fromEntries((['site', 'recommendations', 'avatar', 'email'] as const).map(key => [key, (value: boolean) => setDirtyFlags(previous => previous[key] === value ? previous : { ...previous, [key]: value })])) as Record<DraftDomain, (value: boolean) => void>, [])
@@ -138,10 +139,10 @@ export function SystemConfigPage() {
       <h1 className="text-2xl font-semibold">{t('systemConfig.title')}</h1>
       <nav aria-label={t('recommendations.settingsNavigation')} className="flex flex-wrap gap-1 border-b pb-2">
         {sections.map(id => {
-          const Icon = { site: Globe, recommendations: Tags, access: ShieldCheck, operations: Send }[id]
+          const Icon = { site: Globe, recommendations: Tags, access: ShieldCheck, operations: Send, registry: Shield }[id]
           return (
             <Button key={id} variant={section === id ? 'soft' : 'ghost'} aria-pressed={section === id} disabled={busy} onClick={() => changeSection(id)}>
-              <Icon aria-hidden className="h-4 w-4 shrink-0" />{t(`recommendations.navigation.${id}`)}
+              <Icon aria-hidden className="h-4 w-4 shrink-0" />{t(id === 'registry' ? 'registry.title' : `recommendations.navigation.${id}`)}
             </Button>
           )
         })}
@@ -152,6 +153,7 @@ export function SystemConfigPage() {
       {message && <p role="status" className="rounded-lg bg-emerald-500/10 px-4 py-3 text-sm text-emerald-700 dark:text-emerald-300">{message}</p>}
       <div hidden={section !== 'site'}><SitePresentationSettingsPanel key={resetKeys.site} onDirtyChange={dirtyCallbacks.site} onBusyChange={busyCallbacks.site} /></div>
       <div hidden={section !== 'recommendations'}><RecommendationSettingsPanel key={resetKeys.recommendations} onDirtyChange={dirtyCallbacks.recommendations} onBusyChange={busyCallbacks.recommendations} /></div>
+      {section === 'registry' && <RegistryModeSettings />}
       {section === 'operations' && <section aria-label={t('recommendations.navigation.operations')}>
         <Tabs value={operationsTab} onValueChange={changeOperationsTab} className="min-w-0 space-y-4">
           <TabsList aria-label={t('systemConfig.operationsNavigation')} className="flex flex-wrap gap-x-4 gap-y-0">

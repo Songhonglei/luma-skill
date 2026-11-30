@@ -113,6 +113,14 @@ public class JpaReviewQueueQueryRepository implements ReviewQueueQueryRepository
             where.append("ns.type = 'TEAM' AND ns.id IN (:managedNamespaceIds)");
             parameters.put("managedNamespaceIds", managedNamespaceIds);
         }
+        where.append("""
+                 AND (task.registry_mode IS DISTINCT FROM 'AGILE'
+                      OR task.status <> 'PENDING' OR task.avatar_candidate_id IS NOT NULL OR task.avatar_removal
+                      OR task.subject_type = 'SKILL_METADATA')
+                 AND (task.contribution_owner_id IS NULL
+                      OR task.contribution_owner_approved_at IS NOT NULL
+                      OR task.status <> 'PENDING')
+                """);
         if (filter.namespaceId() != null) {
             where.append(" AND task.namespace_id = :namespaceId");
             parameters.put("namespaceId", filter.namespaceId());

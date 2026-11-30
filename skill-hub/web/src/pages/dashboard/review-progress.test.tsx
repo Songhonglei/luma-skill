@@ -5,6 +5,7 @@ import { ReviewProgressPage } from './review-progress'
 
 const mocks = vi.hoisted(() => ({ suite: false, progressHook: vi.fn() }))
 
+vi.mock('@/features/registry/registry-actions', () => ({ RegistryPersonalWork: () => null }))
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
     t: (key: string) => key,

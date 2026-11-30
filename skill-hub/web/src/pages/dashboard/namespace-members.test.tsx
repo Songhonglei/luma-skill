@@ -12,6 +12,8 @@ const state = vi.hoisted(() => ({
   remove: vi.fn(),
   autoPublication: vi.fn(),
 }))
+vi.mock('@/features/registry/registry-mode', () => ({ useRegistryMode: () => ({}) }))
+vi.mock('@/features/registry/registry-actions', () => ({ SpaceJoinRequests: () => null }))
 vi.mock('@tanstack/react-router', () => ({ useParams: () => ({ slug: 'team' }) }))
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({

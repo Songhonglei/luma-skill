@@ -1,3 +1,5 @@
+import { SpaceJoinRequests } from '@/features/registry/registry-actions'
+import { useRegistryMode } from '@/features/registry/registry-mode'
 import { useEffect, useRef, useState } from 'react'
 import { Check, Loader2, Trash2, X } from 'lucide-react'
 import { useParams } from '@tanstack/react-router'
@@ -53,6 +55,7 @@ export function NamespaceMembersPage() {
   const { t, i18n } = useTranslation()
   const params = useParams({ from: '/dashboard/namespaces/$slug/members' })
   const slug = params.slug
+  const mode = useRegistryMode().data?.mode
   const [page, setPage] = useState(0)
   const [draftRoles, setDraftRoles] = useState<Record<string, string>>({})
   const [pendingRemoval, setPendingRemoval] = useState<PendingRemoval | null>(null)
@@ -206,6 +209,7 @@ export function NamespaceMembersPage() {
       <NamespaceManagementBack />
       <NamespaceHeader namespace={namespace} viewerRole={currentUserRole} />
       <NamespaceManagementNav slug={slug} active="members" />
+      {mode === 'ADVANCED' && canManageMembers && <SpaceJoinRequests namespace={slug} />}
 
       <div className="space-y-6">
         {readOnlyMessage ? (

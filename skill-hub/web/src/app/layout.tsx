@@ -1,3 +1,4 @@
+import { isSingleSpace, useRegistryMode } from '@/features/registry/registry-mode'
 import { Suspense, useEffect, useRef, useState } from 'react'
 import { Outlet, Link, useRouterState } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
@@ -25,6 +26,7 @@ import { AUTH_ENTRY_PATHS, SPLIT_AUTH_PATHS, consoleArea, getAppMainContentLayou
  * fallback used while lazy route modules are loading.
  */
 export function Layout() {
+  const singleSpace = isSingleSpace(useRegistryMode().data?.mode)
   const { settings: presentation } = useSitePresentation()
   const { t, i18n } = useTranslation()
   const { pathname, resolvedPathname } = useRouterState({
@@ -49,7 +51,8 @@ export function Layout() {
     .map((group) => ({
       ...group,
       items: group.items.filter((item) => (
-        (!item.admin || governanceVisible)
+        (!singleSpace || (item.to !== '/dashboard/namespaces' && item.to !== '/admin/namespaces'))
+        && (!item.admin || governanceVisible)
         && (!item.roles || item.roles.some(role => user?.platformRoles?.includes(role)))
         && (!item.passwordCapability || user?.canChangePassword === true)
       )),

@@ -1,3 +1,4 @@
+import { isSingleSpace, useRegistryMode } from '@/features/registry/registry-mode'
 import { useEffect, useId, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useBlocker, useNavigate, useSearch } from '@tanstack/react-router'
@@ -99,7 +100,9 @@ function PublishForm({ search, draftKey }: { search: PublishSearch; draftKey: st
   const [importing, setImporting] = useState(false)
   const [importError, setImportError] = useState('')
   const [mustReselectPackage, setMustReselectPackage] = useState(restoredDraft?.hadPackage ?? false)
-  const [namespaceSlug, setNamespaceSlug] = useState(restoredDraft?.namespace ?? prefill.namespace)
+  const mode = useRegistryMode().data?.mode
+  const singleSpace = isSingleSpace(mode)
+  const [formNamespace, setNamespaceSlug] = useState(restoredDraft?.namespace ?? prefill.namespace)
   const [visibility, setVisibility] = useState(restoredDraft?.visibility ?? prefill.visibility)
   const [visibilityEdited, setVisibilityEdited] = useState(restoredDraft?.visibilityEdited ?? false)
   const [warningDialogOpen, setWarningDialogOpen] = useState(false)
@@ -107,6 +110,7 @@ function PublishForm({ search, draftKey }: { search: PublishSearch; draftKey: st
   const [isPackaging, setIsPackaging] = useState(false)
   const [folderError, setFolderError] = useState('')
   const selectionGeneration = useRef(0)
+  const namespaceSlug = singleSpace && !updateSlug ? 'global' : formNamespace
   const resourceReady = !updateSlug || namespaceSlug === prefill.namespace
   useEffect(() => () => { selectionGeneration.current += 1 }, [])
 
@@ -174,11 +178,14 @@ function PublishForm({ search, draftKey }: { search: PublishSearch; draftKey: st
   const avatarOnly = isUpdate && !selectedFile && !mustReselectPackage && sourceMode === 'local'
   const selectedNamespace = namespaces?.find((ns) => ns.slug === namespaceSlug)
   const blockedNamespace = selectedNamespace?.status === 'ARCHIVED' || selectedNamespace?.status === 'FROZEN'
-  const useTeamDefault = !updateSlug && !search.visibility && !visibilityEdited && selectedNamespace?.type === 'TEAM'
+  const useTeamDefault = !mode && !updateSlug && !search.visibility && !visibilityEdited && selectedNamespace?.type === 'TEAM'
   const resubmitVisibility = prefill.resubmitSkill && !visibilityEdited && !search.visibility
     ? updateTarget?.visibility
     : undefined
-  const effectiveVisibility = resubmitVisibility ?? (useTeamDefault ? 'NAMESPACE_ONLY' : visibility)
+  const activeVisibility = !visibilityEdited && mode && !search.visibility
+    ? updateTarget?.visibility ?? (updateSlug ? visibility : 'PUBLIC')
+    : visibility
+  const effectiveVisibility = resubmitVisibility ?? (useTeamDefault ? 'NAMESPACE_ONLY' : activeVisibility)
   const resubmitReady = !prefill.resubmitSkill || !!updateTarget
   const namespaceOnlyLabel = selectedNamespace?.type === 'GLOBAL'
     ? t('publish.visibilityOptions.loggedInUsersOnly')
@@ -523,6 +530,7 @@ function PublishForm({ search, draftKey }: { search: PublishSearch; draftKey: st
               {t('publish.form.details')}
             </h2>
             <div className="grid gap-4 sm:grid-cols-2">
+              {!singleSpace && (
               <div className="min-w-0 space-y-2">
                 <Label htmlFor="namespace">{t('publish.namespace')} <span className="text-destructive">*</span></Label>
                 {isLoadingNamespaces ? <div className="h-[var(--control-height)] animate-shimmer rounded-lg" /> : <Select
@@ -544,14 +552,16 @@ function PublishForm({ search, draftKey }: { search: PublishSearch; draftKey: st
                   </p>
                 )}
               </div>
+              )}
               <div className="min-w-0 space-y-2">
                 <Label htmlFor="visibility">{t('publish.visibility')} <span className="text-destructive">*</span></Label>
                 <Select value={effectiveVisibility} onValueChange={value => { setVisibility(value); setVisibilityEdited(true) }} disabled={ownerReadOnly || isBusy || avatarOnly}>
                   <SelectTrigger data-analytics-id="skill.publish.visibility.interact" id="visibility" aria-describedby="publish-visibility-help"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem data-analytics-id="skill.publish.visibility.public" value="PUBLIC">{t('publish.visibilityOptions.public')}</SelectItem>
-                    <SelectItem data-analytics-id="skill.publish.visibility.namespace" value="NAMESPACE_ONLY">{namespaceOnlyLabel}</SelectItem>
-                    <SelectItem data-analytics-id="skill.publish.visibility.private" value="PRIVATE">{t('publish.visibilityOptions.private')}</SelectItem>
+                    {(!mode || (!singleSpace && selectedNamespace?.type === 'TEAM') || effectiveVisibility === 'NAMESPACE_ONLY')
+                      && <SelectItem data-analytics-id="skill.publish.visibility.namespace" value="NAMESPACE_ONLY">{namespaceOnlyLabel}</SelectItem>}
+                    <SelectItem data-analytics-id="skill.publish.visibility.private" value="PRIVATE">{t(mode ? 'registry.private' : 'publish.visibilityOptions.private')}</SelectItem>
                   </SelectContent>
                 </Select>
                 <p id="publish-visibility-help" className="text-xs leading-5 text-muted-foreground">{namespaceSlug ? audience : null}</p>

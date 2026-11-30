@@ -600,12 +600,12 @@ const dashboardReviewProgressRoute = createRoute({
   path: 'dashboard/review-progress',
   beforeLoad: requireAuth,
   validateSearch: (search: Record<string, unknown>): {
-    status?: 'PENDING' | 'APPROVED' | 'REJECTED'
+    status?: 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED'
     type?: 'SKILL_VERSION' | 'SUITE_VERSION'
     q?: string
     page?: number
   } => ({
-    status: search.status === 'PENDING' || search.status === 'APPROVED' || search.status === 'REJECTED'
+    status: search.status === 'PENDING' || search.status === 'APPROVED' || search.status === 'REJECTED' || search.status === 'CANCELLED'
       ? search.status
       : undefined,
     type: search.type === 'SKILL_VERSION' || search.type === 'SUITE_VERSION'

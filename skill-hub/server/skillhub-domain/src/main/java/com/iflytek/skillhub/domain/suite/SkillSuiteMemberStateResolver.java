@@ -21,6 +21,9 @@ import java.util.stream.Collectors;
 @Service
 public class SkillSuiteMemberStateResolver {
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.iflytek.skillhub.domain.registry.RegistryModePolicy registryMode;
+
     private final SkillRepository skillRepository;
     private final SkillVersionRepository skillVersionRepository;
     private final NamespaceRepository namespaceRepository;
@@ -79,8 +82,9 @@ public class SkillSuiteMemberStateResolver {
         Map<Long, Namespace> namespaces = namespaceRepository.findByIdIn(namespaceIds).stream()
                 .collect(Collectors.toMap(Namespace::getId, Function.identity()));
 
+        boolean singleSpace = registryMode != null && registryMode.singleSpace();
         return members.stream()
-                .map(member -> resolveOne(member, versions, skills, namespaces, viewerAccess))
+                .map(member -> resolveOne(member, versions, skills, namespaces, viewerAccess, singleSpace))
                 .toList();
     }
 
@@ -89,7 +93,8 @@ public class SkillSuiteMemberStateResolver {
             Map<Long, SkillVersion> versions,
             Map<Long, Skill> skills,
             Map<Long, Namespace> namespaces,
-            Predicate<Skill> viewerAccess
+            Predicate<Skill> viewerAccess,
+            boolean singleSpace
     ) {
         SkillVersion version = versions.get(member.getSkillVersionId());
         if (version == null || !java.util.Objects.equals(version.getSkillId(), member.getSkillId())) {
@@ -100,7 +105,7 @@ public class SkillSuiteMemberStateResolver {
             return SkillSuiteMemberState.deleted(member.getSkillId(), member.getSkillVersionId());
         }
         Namespace namespace = namespaces.get(skill.getNamespaceId());
-        if (namespace == null) {
+        if (namespace == null || (singleSpace && namespace.getType() != com.iflytek.skillhub.domain.namespace.NamespaceType.GLOBAL)) {
             return SkillSuiteMemberState.deleted(member.getSkillId(), member.getSkillVersionId());
         }
         return new SkillSuiteMemberState(

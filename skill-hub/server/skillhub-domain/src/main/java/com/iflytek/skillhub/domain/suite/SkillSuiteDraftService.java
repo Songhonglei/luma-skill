@@ -27,6 +27,9 @@ public class SkillSuiteDraftService {
     private static final Pattern PORTABLE_VERSION_PATTERN =
             Pattern.compile("[A-Za-z0-9][A-Za-z0-9._+-]{0,63}");
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.iflytek.skillhub.domain.registry.RegistryModePolicy registryMode;
+
     private final SkillSuiteRepository suiteRepository;
     private final SkillSuiteVersionRepository versionRepository;
     private final SkillSuiteVersionMemberRepository memberRepository;
@@ -55,6 +58,7 @@ public class SkillSuiteDraftService {
             CreateSkillSuiteDraftCommand command,
             SkillSuiteActionContext context
     ) {
+        if (registryMode != null) { registryMode.forMutation(); }
         requireWritableNamespace(command.namespaceId());
         assertCanCreate(command.namespaceId(), context);
         SlugValidator.validate(command.slug());
@@ -101,6 +105,7 @@ public class SkillSuiteDraftService {
             CreateSkillSuiteDraftCommand command,
             SkillSuiteActionContext context
     ) {
+        if (registryMode != null) { registryMode.forMutation(); }
         SkillSuite suite = suiteRepository.findById(suiteId)
                 .orElseThrow(() -> new DomainNotFoundException("error.suite.notFound", suiteId));
         Namespace namespace = requireWritableNamespace(suite.getNamespaceId());
@@ -128,6 +133,7 @@ public class SkillSuiteDraftService {
             CreateSkillSuiteDraftCommand command,
             SkillSuiteActionContext context
     ) {
+        if (registryMode != null) { registryMode.forMutation(); }
         SkillSuite suite = suiteRepository.findById(suiteId)
                 .orElseThrow(() -> new DomainNotFoundException("error.suite.notFound", suiteId));
         requireWritableNamespace(suite.getNamespaceId());
@@ -170,6 +176,7 @@ public class SkillSuiteDraftService {
     private Namespace requireWritableNamespace(Long namespaceId) {
         Namespace namespace = namespaceRepository.findById(namespaceId)
                 .orElseThrow(() -> new DomainNotFoundException("namespace.not_found", namespaceId));
+        if (registryMode != null) { registryMode.requireDistribution(namespace.getType()); }
         if (namespace.getStatus() != NamespaceStatus.ACTIVE) {
             throw new DomainBadRequestException("error.suite.namespace.notWritable", namespace.getStatus());
         }
