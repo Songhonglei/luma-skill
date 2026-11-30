@@ -11,7 +11,8 @@ test('installation uses the real private installer and ships its evaluation asse
   assert.equal(blocks(prompt).length, 1)
   const commands = blocks(prompt)[0]
   execFileSync('bash', ['-n'], { input: commands })
-  assert.match(commands, /cd "\$LUMA_SOURCE_DIR\/lume-skill\/skill-eval"/)
+  assert.ok(commands.includes('git clone --depth 1 https://github.com/Songhonglei/luma-skill.git'))
+  assert.match(commands, /cd "\$LUMA_SOURCE_DIR\/luma-skill\/skill-eval"/)
   assert.match(commands, /python3 deploy\/install_worker.py --directory "\$LUMA_APP_DIR" --install-codex/)
   assert.match(commands, /start-worker" --help/)
   assert.match(prompt, new RegExp(versions.codex.replaceAll('.', '\\.')))

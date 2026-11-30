@@ -97,7 +97,7 @@ def create_app(root: Path | str | None = None) -> FastAPI:
         yield
 
     app = FastAPI(
-        title="Open Skill Manager", version=__version__, lifespan=lifespan, docs_url=None, redoc_url=None
+        title="Luma Skill Manage", version=__version__, lifespan=lifespan, docs_url=None, redoc_url=None
     )
     app.state.root = root
     attempts: dict[str, deque] = defaultdict(deque)

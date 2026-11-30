@@ -36,7 +36,7 @@
 
 ## 安装与登录
 
-源码 ZIP 解压后进入 lume-skill/skill-eval。需要运行中心时按 [README](../README.md) 启动 Compose；首次先确认目标端口和项目/卷归属，不覆盖已有部署。仅整理源码或检查文件不需要启动 Docker。
+源码 ZIP 解压后进入其中的 `skill-eval/`。需要运行中心时按 [README](../README.md) 启动 Compose；首次先确认目标端口和项目/卷归属，不覆盖已有部署。仅整理源码或检查文件不需要启动 Docker。
 
 Worker ZIP 先核对 SHA256，解压后按随包 [WORKER](WORKER.md) 安装到新应用目录。Python 3.11+；私有 Codex 安装需要 Node/npm。固定 skill-up 0.14.0 / Codex CLI 0.162.1。登录使用独立目录或专用卷，接入后选择 Worker 连接和模型，再显式执行连接检查；“有登录文件”不代表授权仍有效。
 

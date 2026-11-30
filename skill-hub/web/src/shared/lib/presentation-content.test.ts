@@ -51,7 +51,7 @@ describe('presentation allowlist and safe links', () => {
     expect(presentationLinkUrl(value, 'repository')).toBe('/skillhub/source')
     for (const unsafe of ['javascript:alert(1)', '//evil.test', '/\\evil.test', 'https://user:pass@host.test', 'https://team.test/\npath', 'data:text/html,test', '/../docs', '/%2e%2e/docs', '/%252e%252e/docs', '/a/../docs', '/%255c%255cevil.test']) {
       value.links.repository = unsafe
-      expect(presentationLinkUrl(value, 'repository')).toBe('https://github.com/Songhonglei/lume-skill')
+      expect(presentationLinkUrl(value, 'repository')).toBe('https://github.com/Songhonglei/luma-skill')
     }
     value.links.repository = 'https://team.example/source'
     expect(presentationLinkUrl(value, 'repository')).toBe('https://team.example/source')

@@ -1,6 +1,6 @@
 ## UGLIC 检查 — dev8 工作台同步 GitHub
 
-日期：2026-11-04。基线：lume-skill main 04957ff；范围为 skill-manage 页面、只读摘要、文档与专用 CI。保持蓝色主题、schema 4、审计规则和独立复审门禁。复核含本轮已完成的浏览器与安装包证据；托管 CI 按本次提交另外确认。
+日期：2026-11-04。基线：luma-skill main 04957ff；范围为 skill-manage 页面、只读摘要、文档与专用 CI。保持蓝色主题、schema 4、审计规则和独立复审门禁。复核含本轮已完成的浏览器与安装包证据；托管 CI 按本次提交另外确认。
 
 ### U — Usability & User Experience
 

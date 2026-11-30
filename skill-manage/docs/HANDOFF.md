@@ -1,4 +1,4 @@
-# Open Skill Manager 项目交接与复盘
+# Luma Skill Manage 项目交接与复盘
 
 ## 当前进展与阶段总结 · 2026-11-04
 
@@ -16,7 +16,7 @@ dev9 继续完成列表数量直开问题、概览快捷筛选、问题搜索/�
 
 2026-11-03 / dev7 的自动上传、缺项补填和统一应用弹窗继续保留，详见 [导入反馈与应用弹窗](IMPORT-UI.md)。浏览器自己的目录访问确认保持原生。
 
-此前代码基线 `db1f421` 已直接进入 `main`，PR #6 已合并；该提交的 [main CI](https://github.com/Songhonglei/lume-skill/actions/runs/40202445879) 四个环境均成功，见 [主干冻结回执](evidence/MAIN-CI-2026-10-25.json)。dev8 的 PR #11 与合并提交 `37cc002` 已分别通过四环境 CI；dev9 的 PR #13 与主干 `30dd1e5` 已分别通过四环境 CI；dev10 按本次最终提交独立确认。
+此前代码基线 `db1f421` 已直接进入 `main`，PR #6 已合并；该提交的 [main CI](https://github.com/Songhonglei/luma-skill/actions/runs/40202445879) 四个环境均成功，见 [主干冻结回执](evidence/MAIN-CI-2026-10-25.json)。dev8 的 PR #11 与合并提交 `37cc002` 已分别通过四环境 CI；dev9 的 PR #13 与主干 `30dd1e5` 已分别通过四环境 CI；dev10 按本次最终提交独立确认。
 
 | 工作项 | 当前状态 | 已交付与验证 |
 | --- | --- | --- |
@@ -60,7 +60,7 @@ dev9 继续完成列表数量直开问题、概览快捷筛选、问题搜索/�
 >
 > 快照日期：2026-10-24。运行版本 **0.3.1**，代码基线 **f130611**，SQLite schema **4**。本文件为发布基线之后的交接资料，不会重打或替换已经验收的 0.3.1 发行物。
 >
-> GitHub 同步：2026-10-25，仓库 [Songhonglei/lume-skill](https://github.com/Songhonglei/lume-skill)，项目目录 `skill-manage/`。下列短提交号属于迁入前本地开发历史，本仓库以一次源码快照迁入，不包含那些 Git 对象。
+> GitHub 同步：2026-10-25，仓库 [Songhonglei/luma-skill](https://github.com/Songhonglei/luma-skill)，项目目录 `skill-manage/`。下列短提交号属于迁入前本地开发历史，本仓库以一次源码快照迁入，不包含那些 Git 对象。
 >
 > 阅读顺序：先看第 1、8、9、12 节，再按工作项查架构、代码和证据。同机接手另读本机 `.local/HANDOFF-LOCAL.md`；该文件不进入 Git，不包含密码或密钥值。
 
@@ -73,7 +73,7 @@ dev9 继续完成列表数量直开问题、概览快捷筛选、问题搜索/�
 - dev8 本地 **182 项 Python 回归通过、1 项合集 CI 文件检查跳过**，另有 5 项 Node 测试通过。前版 179 项和 main 四矩阵回执属于历史基线，本轮托管检查按实际提交确认；0.3.1 的 Linux/macOS 原生/Compose、升级、重启和恢复证据继续单独保留。
 - 最后一个主链路故障已解决：完整模型请求曾超过 40 秒；0.3.1 执行调用等待 90 秒、worker 等待平台 100 秒。任务总时限、评分、必要证据和发布门禁没有放宽。
 - 原交接检查确认 **T01：被审目标文件的脱敏覆盖不足**。0.3.1 的短口令、无引号环境变量值可原样保留；2026-10-25 本地接续已新增检测与整包阻断，见 [新策略及边界](TARGET-PRIVACY.md)。它与“平台模型 Key 不发 worker、不入上下文”的既有保护是两项不同问题。
-- 干净源码及文档同步到 `Songhonglei/lume-skill` 的 `skill-manage/`；安装和开发命令先进入该子目录。专用 CI 已在 PR 和 main 验证，公开包或镜像尚未发布。
+- 干净源码及文档同步到 `Songhonglei/luma-skill` 的 `skill-manage/`；安装和开发命令先进入该子目录。专用 CI 已在 PR 和 main 验证，公开包或镜像尚未发布。
 - 原交接轮只核对项目、做小范围静态检查及合成脱敏复现，没有重跑收费模型验收，也没有修改运行代码。GitHub 迁入轮的复查另见 [同步审查](reviews/GITHUB-SYNC-UGLIC.md)；不将历史真实模型验收说成本轮新结果。
 
 ### 状态怎么理解
@@ -354,7 +354,7 @@ python3 tests/smoke_live.py --help
 ### 同机与异机
 
 - 同机 Agent 可以直接接手当前仓库；先读本机附录，确认演示实例和数据目录，避免误用默认目录。
-- 异机 Agent 克隆 `https://github.com/Songhonglei/lume-skill.git`，进入 `skill-manage/`。GitHub 包含代码、文档、测试与许可证；既有发行物及本机附录未上传，非敏感原始证据可另行整理。
+- 异机 Agent 克隆 `https://github.com/Songhonglei/luma-skill.git`，进入 `skill-manage/`。GitHub 包含代码、文档、测试与许可证；既有发行物及本机附录未上传，非敏感原始证据可另行整理。
 - 不默认拷贝 `.local/`：里面同时有证据、运行数据库、密码散列备份、管理员测试凭据、模型配置和机器令牌。
 - 本文与本机附录均不提供密码或 Key 值；已有本地安全配置在明确需要的验收中可继续使用，不要求用户把 Key 贴进聊天。
 
@@ -390,7 +390,7 @@ uv run skill-mng --data-dir /absolute/new-data start
 3. 未决证据保守处理。高分、零 ERR、模型一句“通过”都不能替代完整覆盖和范围门禁。
 4. 维护存储锁 → SQLite 写事务的既有顺序与短事务；模型调用放在事务外。机器代次/租约/撤销/取消必须在请求和提交时验证。
 5. Web 与 worker 同步升级协议；超时修改同时检查内外层，不能仅改探测值。
-6. 内置 Skill 修改/开源版本更新遵循用户已确认的 **glic-check UGLIC → skill-release-audit → 修复非误报并复核 → 对应 GitHub repo → main**。保留误报依据、MIT 和 UPSTREAM。当前目标为 `Songhonglei/lume-skill` 的 `skill-manage/`；不能误推内置 Skill 上游，也不将源码同步授权扩大到公共包/镜像发布。
+6. 内置 Skill 修改/开源版本更新遵循用户已确认的 **glic-check UGLIC → skill-release-audit → 修复非误报并复核 → 对应 GitHub repo → main**。保留误报依据、MIT 和 UPSTREAM。当前目标为 `Songhonglei/luma-skill` 的 `skill-manage/`；不能误推内置 Skill 上游，也不将源码同步授权扩大到公共包/镜像发布。
 7. 平台按变更影响做必要检查；通过后不反复重跑无新增信息的测试。只改交接文档无需重新消耗模型费用。
 8. 继续用户已明确的常规可逆授权，不重复询问；外部发布、消息发送、清数据或范围变化不能从交接待办中自行推断授权。
 
@@ -405,7 +405,7 @@ uv run skill-mng --data-dir /absolute/new-data start
 ### 可直接粘贴的接手提示
 
 ```text
-请接手 Songhonglei/lume-skill 仓库根目录的 skill-manage 项目；先进入 skill-manage/。
+请接手 Songhonglei/luma-skill 仓库根目录的 skill-manage 项目；先进入 skill-manage/。
 先阅读 docs/HANDOFF.md、README.md、docs/VALIDATION.md 和 docs/contracts/REGISTRY.md；
 若在原机器，另读 .local/HANDOFF-LOCAL.md，不输出其中指向的凭据内容。
 运行基线为 0.3.1 / f130611 / schema 4，P0–P6 已完成既定范围验收，80 项回归通过。

@@ -162,7 +162,7 @@ CLI 原生完整主链路不依赖 Docker，不强制打开 Web 才能完成初�
 
 ## 8. 仓库与实施顺序
 
-在 独立项目目录 open-skill-mng（后迁入 lume-skill/skill-manage） 建立全新本地仓库，按白名单提取通用实现，不复制旧 Git 历史、业务数据、截图、发布包、内部配置和评测历史源码。
+在 独立项目目录 open-skill-mng（后迁入 luma-skill/skill-manage） 建立全新本地仓库，按白名单提取通用实现，不复制旧 Git 历史、业务数据、截图、发布包、内部配置和评测历史源码。
 
 拟定目录：app/（Web/API/领域逻辑）、web/、worker/、skills/skill-deep-audit/、tests/、docs/、examples/、deploy/；data/ 为运行数据，不进入 Git。
 

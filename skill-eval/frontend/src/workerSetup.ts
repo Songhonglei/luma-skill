@@ -20,8 +20,8 @@ export function installationPrompt(versions: Settings['required_versions']) {
 
 \`\`\`bash
 LUMA_SOURCE_DIR="$(mktemp -d)"
-git clone --depth 1 https://github.com/Songhonglei/lume-skill.git "$LUMA_SOURCE_DIR/lume-skill"
-cd "$LUMA_SOURCE_DIR/lume-skill/skill-eval"
+git clone --depth 1 https://github.com/Songhonglei/luma-skill.git "$LUMA_SOURCE_DIR/luma-skill"
+cd "$LUMA_SOURCE_DIR/luma-skill/skill-eval"
 # 先核对 deploy/toolchain.json：Agent CLI ${versions.codex}，skill-up ${versions.skill_up}；不一致时停止。
 LUMA_APP_DIR="$HOME/.local/share/skill-eval/worker-$(date +%Y%m%d-%H%M%S)"
 python3 deploy/install_worker.py --directory "$LUMA_APP_DIR" --install-codex

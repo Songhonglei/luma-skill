@@ -28,7 +28,7 @@ test.describe('Landing access methods (Real API)', () => {
     await expect(page.getByText(/skillhub install @global\/weather/)).toBeVisible()
     await expect(page.getByRole('link', { name: 'CLI docs' })).toHaveAttribute(
       'href',
-      'https://github.com/Songhonglei/lume-skill/tree/main/skill-hub/cli',
+      'https://github.com/Songhonglei/luma-skill/tree/main/skill-hub/cli',
     )
   })
 

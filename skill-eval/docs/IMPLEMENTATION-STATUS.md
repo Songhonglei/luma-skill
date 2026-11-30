@@ -16,9 +16,9 @@
 
 | 事项 | 当前结论 |
 | --- | --- |
-| 10/31 功能整合基线 | main `b6061504be623648db5567db78de642e5a3b83af`；[PR #8](https://github.com/Songhonglei/lume-skill/pull/8) 已合并 |
+| 10/31 功能整合基线 | main `b6061504be623648db5567db78de642e5a3b83af`；[PR #8](https://github.com/Songhonglei/luma-skill/pull/8) 已合并 |
 | 10/31 功能提交 | `360d6fd`：生成案例明确性、审查提示与脱敏验证记录 |
-| 10/31 main CI | [41213636469](https://github.com/Songhonglei/lume-skill/actions/runs/41213636469)，completed / success；11/03 再次核对 |
+| 10/31 main CI | [41213636469](https://github.com/Songhonglei/luma-skill/actions/runs/41213636469)，completed / success；11/03 再次核对 |
 | 当前候选 | 源码检查点 21240ea；源码 ZIP、macOS/Linux Worker ZIP 及逐文件摘要已生成，未经正式发布 |
 | 最近本机自动检查 | 11/03：Python/PostgreSQL 57 项通过、0 跳过；前端 23 项通过；Ruff、TS/Vite、来源与候选内容核对、归档源码镜像构建通过；本轮 CI 以 PR 和 Git 历史为准 |
 | 固定工具 | skill-up 0.14.0 / Codex CLI 0.162.1，不升级或替换 |
@@ -40,7 +40,7 @@ CI 包含测试、构建、源码扫描、Worker 打包、无模型的 Compose �
 | 配套备份恢复 | PostgreSQL custom dump 与五个文件 root 恢复到新项目、空卷 | 10/25 七任务、报告、会话、Worker 身份和登录保持 |
 | 生成案例审查 | 明确 Skill 名称、实际输入、JSON 空字符串、完整断言；清单、正反例、判分源码入口 | 结构校验与人工质量审查分开，不增加强制勾选或自动修复 |
 | 候选与补验（11/03） | 当前源码/包/摘要、Mac 新包安装和单案例、附件脚本组合、受控登录失败与恢复、中心不可达和恢复 | 57/23 项检查；报告识别回归和真实重试通过；自然 OAuth 到期等仍保留边界 |
-| 源码整合 | 10/28 [PR #7](https://github.com/Songhonglei/lume-skill/pull/7)、10/31 [PR #8](https://github.com/Songhonglei/lume-skill/pull/8) 合 main | 两轮 main CI 均成功；固定第三方资产和工具版本不变 |
+| 源码整合 | 10/28 [PR #7](https://github.com/Songhonglei/luma-skill/pull/7)、10/31 [PR #8](https://github.com/Songhonglei/luma-skill/pull/8) 合 main | 两轮 main CI 均成功；固定第三方资产和工具版本不变 |
 
 ## 分阶段实测结果
 
