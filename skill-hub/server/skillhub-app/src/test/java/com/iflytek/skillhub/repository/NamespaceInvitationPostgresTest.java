@@ -13,6 +13,7 @@ import com.iflytek.skillhub.domain.namespace.NamespaceMemberService;
 import com.iflytek.skillhub.domain.namespace.NamespaceService;
 import com.iflytek.skillhub.domain.namespace.NamespaceMember;
 import com.iflytek.skillhub.domain.namespace.NamespaceRole;
+import com.iflytek.skillhub.domain.registry.RegistryModePolicy;
 import com.iflytek.skillhub.domain.shared.exception.DomainNotFoundException;
 import com.iflytek.skillhub.domain.shared.exception.DomainBadRequestException;
 import com.iflytek.skillhub.domain.review.PromotionRequestRepository;
@@ -56,7 +57,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @ActiveProfiles("test")
 @Testcontainers
-@Import({NamespaceInvitationService.class, NamespaceMemberService.class, NamespaceService.class,
+@Import({RegistryModePolicy.class, NamespaceInvitationService.class, NamespaceMemberService.class, NamespaceService.class,
         AccountMergeService.class,
         NamespaceAccessPolicy.class, NamespaceGovernanceService.class, AuditLogService.class,
         ReviewAutoPublicationHandoff.class, NamespaceInvitationPostgresTest.ClockConfig.class})

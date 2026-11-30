@@ -12,6 +12,7 @@ import com.iflytek.skillhub.domain.audit.AuditLogService;
 import com.iflytek.skillhub.domain.namespace.Namespace;
 import com.iflytek.skillhub.domain.namespace.NamespaceRepository;
 import com.iflytek.skillhub.domain.namespace.NamespaceRole;
+import com.iflytek.skillhub.domain.registry.RegistryModePolicy;
 import com.iflytek.skillhub.domain.review.ReviewPermissionChecker;
 import com.iflytek.skillhub.domain.review.ReviewTask;
 import com.iflytek.skillhub.domain.review.ReviewTaskRepository;
@@ -63,7 +64,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @ActiveProfiles("test")
 @Testcontainers
-@Import({SkillSuiteLifecycleService.class, ReviewPermissionChecker.class,
+@Import({RegistryModePolicy.class, SkillSuiteLifecycleService.class, ReviewPermissionChecker.class,
         AuditLogService.class, SkillSuiteHardDeleteIntegrationTest.ClockConfiguration.class})
 @TestPropertySource(properties = "skillhub.suite.review-writes-enabled=true")
 class SkillSuiteHardDeleteIntegrationTest {
