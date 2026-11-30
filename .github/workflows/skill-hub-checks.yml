@@ -83,9 +83,17 @@ jobs:
       LUMA_SKILL_HUB_SERVER_IMAGE: luma-pilot-server:${{ github.sha }}
       LUMA_SKILL_HUB_WEB_IMAGE: luma-pilot-web:${{ github.sha }}
       SKILLHUB_SERVICE_VERSION: ${{ github.sha }}
+      PILOT_BASELINE_SERVER_IMAGE: luma-pilot-server:pre-v127
+      PILOT_BASELINE_WEB_IMAGE: luma-pilot-web:pre-v127
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
+          persist-credentials: false
+      - name: Check out the V125 and V126 compatible application
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: b4cfd13abf3df0c3b1c7fa047ae180ab137406c1
+          path: pilot-baseline
           persist-credentials: false
       - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
         with:
@@ -102,7 +110,10 @@ jobs:
           python3 scripts/pilot-env.py "$RUNNER_TEMP/source.env"
           python3 scripts/pilot-env.py "$RUNNER_TEMP/restore.env" --port 38180
           python3 scripts/pilot-env.py "$RUNNER_TEMP/migration-fault.env" --port 38280
-          scripts/pilot-compose.sh luma-pilot-source "$RUNNER_TEMP/source.env" build server web
+          scripts/pilot-compose.sh luma-pilot-restore "$RUNNER_TEMP/restore.env" build server web
+          export LUMA_SKILL_HUB_SERVER_IMAGE="$PILOT_BASELINE_SERVER_IMAGE"
+          export LUMA_SKILL_HUB_WEB_IMAGE="$PILOT_BASELINE_WEB_IMAGE"
+          "$GITHUB_WORKSPACE/pilot-baseline/skill-hub/scripts/pilot-compose.sh" luma-pilot-source "$RUNNER_TEMP/source.env" build server web
           PILOT_FLYWAY_TARGET=125 scripts/pilot-compose.sh luma-pilot-source "$RUNNER_TEMP/source.env" up -d --no-build --wait --wait-timeout 150
       - name: Verify the publishing and review workflow
         env:
@@ -113,6 +124,8 @@ jobs:
           pnpm -C web exec playwright test -c playwright.pilot.config.ts --grep "publishes, scans|package validation and reviewer rejection"
       - name: Restore the database and packages in a separate installation
         run: |
+          export LUMA_SKILL_HUB_SERVER_IMAGE="$PILOT_BASELINE_SERVER_IMAGE"
+          export LUMA_SKILL_HUB_WEB_IMAGE="$PILOT_BASELINE_WEB_IMAGE"
           scripts/pilot-compose.sh luma-pilot-source "$RUNNER_TEMP/source.env" stop web server
           scripts/pilot-snapshot.sh backup luma-pilot-source "$RUNNER_TEMP/source.env" "$RUNNER_TEMP/snapshot"
           scripts/pilot-migration.sh luma-pilot-migration-fault "$RUNNER_TEMP/migration-fault.env" "$RUNNER_TEMP/snapshot"
@@ -127,15 +140,20 @@ jobs:
           export PLAYWRIGHT_PILOT_ENV_FILE="$RUNNER_TEMP/source.env"
           export PLAYWRIGHT_PILOT_INVENTORY="$RUNNER_TEMP/inventory.json"
           pnpm -C web exec playwright test -c playwright.pilot.config.ts --grep "reads back restored"
-          PILOT_FLYWAY_TARGET=126 scripts/pilot-compose.sh luma-pilot-restore "$RUNNER_TEMP/restore.env" up -d --no-build --wait --wait-timeout 150
+          LUMA_SKILL_HUB_SERVER_IMAGE="$PILOT_BASELINE_SERVER_IMAGE" \
+            LUMA_SKILL_HUB_WEB_IMAGE="$PILOT_BASELINE_WEB_IMAGE" \
+            PILOT_FLYWAY_TARGET=126 scripts/pilot-compose.sh luma-pilot-restore "$RUNNER_TEMP/restore.env" up -d --no-build --wait --wait-timeout 150
+          pnpm -C web exec playwright test -c playwright.pilot.config.ts --grep "reads back restored"
+          PILOT_FLYWAY_TARGET=127 scripts/pilot-compose.sh luma-pilot-restore "$RUNNER_TEMP/restore.env" up -d --no-build --wait --wait-timeout 150
           scripts/pilot-compose.sh luma-pilot-restore "$RUNNER_TEMP/restore.env" exec -T postgres sh -ec \
-            'test "$(psql -AtX -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT success FROM flyway_schema_history WHERE version = 126::text")" = t'
+            'test "$(psql -AtX -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT success FROM flyway_schema_history WHERE version = 127::text")" = t'
+          curl --fail --silent --show-error "$PLAYWRIGHT_BASE_URL/api/v1/registry-mode" | jq -e '.data | has("mode") and .mode == null and .revision == 0'
           pnpm -C web exec playwright test -c playwright.pilot.config.ts --grep "reads back restored"
       - name: Verify the scanner timeout and retry path
         env:
           PLAYWRIGHT_BASE_URL: http://127.0.0.1:38180
           PLAYWRIGHT_PILOT_TIMEOUT_PROJECT: luma-pilot-restore
-          PILOT_FLYWAY_TARGET: '126'
+          PILOT_FLYWAY_TARGET: '127'
           SKILLHUB_SECURITY_SCANNER_READ_TIMEOUT: '8000'
           SKILLHUB_SCAN_STREAM_RECLAIM_MIN_IDLE: PT12S
           PILOT_SCAN_UNAVAILABLE_AGE: PT1S

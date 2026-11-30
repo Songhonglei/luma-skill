@@ -205,6 +205,7 @@ public class RouteSecurityPolicyRegistry {
             ApiTokenPolicy.allow(HttpMethod.GET, "/api/v1/skills/**"),
             ApiTokenPolicy.allow(HttpMethod.GET, "/api/web/skills"),
             ApiTokenPolicy.allow(HttpMethod.GET, "/api/web/skills/**"),
+            ApiTokenPolicy.allow(HttpMethod.GET, "/api/v1/registry-mode"),
             ApiTokenPolicy.allow(HttpMethod.GET, "/api/v1/labels"),
             ApiTokenPolicy.allow(HttpMethod.GET, "/api/web/labels"),
             ApiTokenPolicy.allow(HttpMethod.PUT, "/api/v1/skills/*/star"),

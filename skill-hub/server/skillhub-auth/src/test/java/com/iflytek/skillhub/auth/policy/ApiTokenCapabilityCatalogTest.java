@@ -23,7 +23,10 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ApiTokenCapabilityCatalogTest {
-    private static final String FAVICON_ASSET = "GET /api/v1/site-presentation/assets/*/favicon";
+    private static final Set<String> PUBLIC_ADDITIONS = Set.of(
+            "GET /api/v1/site-presentation/assets/*/favicon",
+            "GET /api/v1/registry-mode"
+    );
 
     private final RouteSecurityPolicyRegistry registry = new RouteSecurityPolicyRegistry();
     private final ApiTokenScopeService scopes = new ApiTokenScopeService(new ObjectMapper(), registry);
@@ -51,10 +54,10 @@ class ApiTokenCapabilityCatalogTest {
             String key = RouteSecurityPolicyRegistry.routeKey(policy.method(), policy.pattern());
             assertTrue(seen.add(key), "Duplicate policy: " + key);
             Policy original = baseline.get(key);
-            if (FAVICON_ASSET.equals(key)) {
+            if (PUBLIC_ADDITIONS.contains(key)) {
                 assertNull(policy.requiredScope(), key);
                 assertEquals(RouteSecurityPolicyRegistry.AccessLevel.PERMIT_ALL,
-                        registry.accessLevel("GET", "/api/v1/site-presentation/assets/sample/favicon"));
+                        registry.accessLevel("GET", sample(policy.pattern())));
             } else if (original == null) {
                 assertTrue(additions.contains(key), "Unclassified new policy: " + key);
                 assertEquals("skill:read", policy.requiredScope(), key);
@@ -66,7 +69,7 @@ class ApiTokenCapabilityCatalogTest {
         }
         Set<String> expected = new HashSet<>(baseline.keySet());
         expected.addAll(additions);
-        expected.add(FAVICON_ASSET);
+        expected.addAll(PUBLIC_ADDITIONS);
         assertEquals(expected, seen, "No original route may disappear or unclassified route be added");
     }
 
@@ -89,7 +92,7 @@ class ApiTokenCapabilityCatalogTest {
         List<Policy> baseline = baseline();
         List<String> oldScopes = List.of("skill:read", "skill:publish", "skill:delete", "token:manage");
         Set<String> requests = new HashSet<>(additions());
-        requests.add(FAVICON_ASSET);
+        requests.addAll(PUBLIC_ADDITIONS);
         for (Policy policy : baseline) {
             for (String method : List.of("GET", "POST", "PUT", "DELETE", "PATCH")) {
                 requests.add(method + " " + sample(policy.path()));
@@ -109,7 +112,7 @@ class ApiTokenCapabilityCatalogTest {
                 String path = sample(parts[1]);
                 boolean before = oldAllowed(baseline, parts[0], path, stored);
                 boolean after = scopes.authorize(parts[0], path, stored).allowed();
-                if (matchesRequest(FAVICON_ASSET, parts[0], path)) {
+                if (PUBLIC_ADDITIONS.stream().anyMatch(key -> matchesRequest(key, parts[0], path))) {
                     assertTrue(after, request);
                 } else if (additions().stream().anyMatch(key -> matchesRequest(key, parts[0], path))) {
                     assertEquals(stored.contains("skill:read"), after, request + " " + stored);
