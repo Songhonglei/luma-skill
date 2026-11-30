@@ -1,0 +1,244 @@
+import { createHash } from 'node:crypto'
+import { execFileSync } from 'node:child_process'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { expect, test, type APIResponse, type Page } from '@playwright/test'
+import { setEnglishLocale } from './helpers/auth-fixtures'
+import { csrfHeaders } from './helpers/csrf'
+import { createFreshSession, loginWithCredentials, type TestCredentials } from './helpers/session'
+import { E2eTestDataBuilder, type SeededSkill } from './helpers/test-data-builder'
+
+type Envelope<T> = { code: number; data: T }
+
+async function data<T>(response: Pick<APIResponse, 'ok' | 'status' | 'json'>): Promise<T> {
+  expect(response.ok(), `HTTP ${response.status()}`).toBeTruthy()
+  const result = await response.json() as Envelope<T>
+  expect(result.code).toBe(0)
+  return result.data
+}
+
+function digest(payload: Buffer) {
+  return createHash('sha256').update(payload).digest('hex')
+}
+
+const fixtureEnv = process.env.PLAYWRIGHT_PILOT_ENV_FILE
+const inventoryPath = process.env.PLAYWRIGHT_PILOT_INVENTORY
+const restoreCheck = process.env.PLAYWRIGHT_PILOT_VERIFY_ONLY === '1'
+test.skip(!fixtureEnv || !process.env.PLAYWRIGHT_BASE_URL, 'Requires a dedicated pilot Compose project')
+
+function pilotAdmin() {
+  const env = readFileSync(fixtureEnv!, 'utf8')
+  const username = env.match(/^BOOTSTRAP_ADMIN_USERNAME=(.+)$/m)?.[1]
+  const password = env.match(/^BOOTSTRAP_ADMIN_PASSWORD=(.+)$/m)?.[1]
+  if (!username || !password) throw new Error('Missing pilot administrator configuration')
+  return { username, password }
+}
+
+async function openManagement(page: Page, coordinate: string) {
+  await page.goto(`/space/${coordinate}`)
+  await page.getByRole('button', { name: 'Manage skill', exact: true }).click()
+  return page.getByRole('dialog', { name: 'Manage skill', exact: true })
+}
+
+interface RecordedPilot {
+  coordinate: string
+  skillId: number
+  versions: Array<{ version: string; sha256: string; reviewId: number }>
+  revocationId: number
+  author: TestCredentials
+  outsider: TestCredentials
+}
+
+test('publishes, scans, approves, downloads and revokes global publication', async ({ browser, page }, testInfo) => {
+  test.skip(restoreCheck, 'Readback mode')
+  const adminContext = await browser.newContext()
+  const outsiderContext = await browser.newContext()
+  const admin = await adminContext.newPage()
+  const outsider = await outsiderContext.newPage()
+  const adminBuilder = new E2eTestDataBuilder(admin, testInfo)
+  const authorBuilder = new E2eTestDataBuilder(page, testInfo)
+
+  try {
+    await setEnglishLocale(page)
+    await loginWithCredentials(admin, pilotAdmin())
+    const authorCredentials = await createFreshSession(page, testInfo)
+    const outsiderCredentials = await createFreshSession(outsider, testInfo)
+    await adminBuilder.init()
+    const team = await adminBuilder.createNamespace('pilot-registry')
+    const author = await data<{ userId: string }>(await page.request.get('/api/v1/auth/me'))
+    await adminBuilder.addNamespaceMember(team.slug, author.userId, 'ADMIN')
+    const slug = team.slug
+    const coordinate = `${team.slug}/${slug}`
+    const records: RecordedPilot['versions'] = []
+    let skillId = 0
+
+    for (const version of ['1.0.0', '1.0.1']) {
+      const packagePath = authorBuilder.createSkillPackageFile({
+        name: slug,
+        version,
+        description: 'Review a fictional release checklist.',
+        readmeBody: `# Pilot checklist\n\nVersion ${version}\n`,
+      })
+      const search = new URLSearchParams({ namespace: team.slug, visibility: 'NAMESPACE_ONLY' })
+      if (version !== '1.0.0') search.set('updateSkill', slug)
+      await page.goto(`/dashboard/publish?${search}`)
+      await page.locator('input[type="file"][accept*=".zip"]').setInputFiles(packagePath)
+      await expect(page.locator('#skill-short-description')).toBeVisible()
+      await page.locator('#skill-short-description').fill('Review a fictional release checklist.')
+      await page.getByRole('button', { name: 'Submit', exact: true }).click()
+      const dialog = page.getByRole('dialog')
+      await expect(dialog).toContainText(`@${coordinate}@${version}`)
+      const responsePromise = page.waitForResponse(r => r.request().method() === 'POST' && r.url().endsWith('/publish'))
+      await dialog.getByRole('button', { name: 'Confirm', exact: true }).click()
+      const uploaded = await data<SeededSkill>(await responsePromise)
+      expect(uploaded.version).toBe(version)
+      skillId = uploaded.skillId
+
+      const reviewId = await adminBuilder.waitForPendingReview(team.slug, slug, version)
+      const task = await data<{ skillVersionId: number }>(await admin.request.get(`/api/web/reviews/${reviewId}`))
+      const download = `/api/v1/skills/${coordinate}/versions/${version}/download`
+      expect([400, 403, 404]).toContain((await page.request.get(download)).status())
+      expect([403, 404]).toContain((await outsider.request.post(`/api/web/reviews/${reviewId}/approve`, {
+        headers: await csrfHeaders(outsider),
+        data: {},
+      })).status())
+      await expect.poll(async () => {
+        const audits = await data<Array<{ verdict: string }>>(await admin.request.get(
+          `/api/v1/skills/${skillId}/versions/${task.skillVersionId}/security-audit`,
+        ))
+        return audits.some(audit => audit.verdict === 'SAFE')
+      }, { timeout: 90_000 }).toBe(true)
+      await adminBuilder.approveReview(reviewId)
+      await adminBuilder.waitForVersionStatus(team.slug, slug, version, 'PUBLISHED')
+      const downloaded = await page.request.get(download)
+      expect(downloaded.ok()).toBe(true)
+      const payload = await downloaded.body()
+      const downloadedPath = testInfo.outputPath(`skill-${version}.zip`)
+      mkdirSync(testInfo.outputDir, { recursive: true })
+      writeFileSync(downloadedPath, payload)
+      for (const file of ['README.md', 'SKILL.md']) {
+        expect(execFileSync('unzip', ['-p', downloadedPath, file])).toEqual(execFileSync('unzip', ['-p', packagePath, file]))
+      }
+      expect((await outsider.request.get(download)).status()).toBe(403)
+      records.push({ version, reviewId, sha256: digest(payload) })
+    }
+
+    const reviewTexts = Array.from({ length: 6 }, (_, index) => `Pilot review ${index + 1}`)
+    for (const reviewText of reviewTexts) {
+      const reviewerContext = await browser.newContext()
+      try {
+        const reviewer = await reviewerContext.newPage()
+        await createFreshSession(reviewer, testInfo)
+        const identity = await data<{ userId: string }>(await reviewer.request.get('/api/v1/auth/me'))
+        await adminBuilder.addNamespaceMember(team.slug, identity.userId, 'MEMBER')
+        await data(await reviewer.request.put(`/api/web/skills/${skillId}/reviews/me`, {
+          headers: await csrfHeaders(reviewer), data: { score: 5, reviewText },
+        }))
+      } finally {
+        await reviewerContext.close()
+      }
+    }
+    await page.goto(`/space/${coordinate}`)
+    const reviewRows = page.getByText(/^Pilot review [1-6]$/)
+    await expect(reviewRows).toHaveCount(5)
+    const more = page.getByRole('button', { name: 'View more', exact: true })
+    const expandedReviewRequest = page.waitForResponse(response => {
+      const url = new URL(response.url())
+      return url.pathname.endsWith(`/skills/${skillId}/reviews`) && Number(url.searchParams.get('size')) > 5
+    })
+    await more.click()
+    expect((await expandedReviewRequest).ok()).toBe(true)
+    await expect(reviewRows).toHaveCount(6)
+    await expect(more).toHaveCount(0)
+
+    let management = await openManagement(page, coordinate)
+    let toggle = management.getByRole('switch', { name: 'Promote to global', exact: true })
+    await expect(toggle).not.toBeChecked()
+    await toggle.click()
+    const promotionResponse = page.waitForResponse(r => r.request().method() === 'POST' && r.url().endsWith('/promotions'))
+    await page.getByRole('dialog', { name: 'Submit promotion request' }).getByRole('button', { name: 'Confirm', exact: true }).click()
+    const promotion = await data<{ id: number }>(await promotionResponse)
+    await expect(management.getByText('Enable pending review', { exact: true })).toBeVisible()
+    await expect(toggle).not.toBeChecked()
+    await data(await admin.request.post(`/api/web/promotions/${promotion.id}/approve`, {
+      headers: await csrfHeaders(admin), data: { comment: 'Approve isolated test fixture' },
+    }))
+
+    management = await openManagement(page, coordinate)
+    toggle = management.getByRole('switch', { name: 'Promote to global', exact: true })
+    await expect(toggle).toBeChecked()
+    await expect(management.locator('#global-promotion-status')).toContainText('v1.0.1')
+    await toggle.click()
+    const revokeDialog = page.getByRole('dialog', { name: 'Confirm global revocation' })
+    const revocationResponse = page.waitForResponse(r => r.request().method() === 'POST' && r.url().endsWith('/promotion-revocations'))
+    await revokeDialog.getByRole('button', { name: 'Confirm', exact: true }).click()
+    const revocation = await data<{ id: number }>(await revocationResponse)
+    await expect(management.getByText('Disable pending review', { exact: true })).toBeVisible()
+    await expect(toggle).toBeChecked()
+    await data(await admin.request.post(`/api/web/promotion-revocations/${revocation.id}/approve`, {
+      headers: await csrfHeaders(admin), data: { comment: 'Revoke only this disposable test fixture' },
+    }))
+    management = await openManagement(page, coordinate)
+    await expect(management.getByRole('switch', { name: 'Promote to global', exact: true })).not.toBeChecked()
+    await expect(management.getByText('Off', { exact: true })).toBeVisible()
+    expect([400, 404]).toContain((await page.request.get(`/api/web/skills/global/${slug}`)).status())
+    const retained = await page.request.get(`/api/v1/skills/${coordinate}/versions/1.0.0/download`)
+    expect(retained.ok()).toBe(true)
+    expect(digest(await retained.body())).toBe(records[0].sha256)
+
+    if (inventoryPath) {
+      const inventory: RecordedPilot = {
+        coordinate,
+        skillId,
+        versions: records,
+        revocationId: revocation.id,
+        author: authorCredentials,
+        outsider: outsiderCredentials,
+      }
+      writeFileSync(inventoryPath, JSON.stringify(inventory), { mode: 0o600, flag: 'wx' })
+    }
+  } finally {
+    await authorBuilder.cleanup()
+    // The isolated team and its versions are used by the restore readback.
+    await outsiderContext.close()
+    await adminContext.close()
+  }
+})
+
+test('reads back restored accounts, versions, reviews, downloads and access rules', async ({ browser, page }) => {
+  test.skip(!restoreCheck || !inventoryPath, 'Requires readback mode and a pilot inventory')
+  const inventory = JSON.parse(readFileSync(inventoryPath!, 'utf8')) as RecordedPilot
+  const adminContext = await browser.newContext()
+  const outsiderContext = await browser.newContext()
+  try {
+    const admin = await adminContext.newPage()
+    const outsider = await outsiderContext.newPage()
+    await loginWithCredentials(admin, pilotAdmin())
+    await loginWithCredentials(page, inventory.author)
+    await loginWithCredentials(outsider, inventory.outsider)
+
+    const builder = new E2eTestDataBuilder(page)
+    const [namespace, slug] = inventory.coordinate.split('/')
+    for (const version of inventory.versions) {
+      await builder.waitForVersionStatus(namespace, slug, version.version, 'PUBLISHED')
+      const download = `/api/v1/skills/${inventory.coordinate}/versions/${version.version}/download`
+      const payload = await page.request.get(download)
+      expect(payload.ok()).toBe(true)
+      expect(digest(await payload.body())).toBe(version.sha256)
+      expect((await outsider.request.get(download)).status()).toBe(403)
+
+      const reviewAudit = await data<{ total: number }>(await admin.request.get('/api/v1/admin/audit-logs', {
+        params: { action: 'REVIEW_APPROVE', resourceId: String(version.reviewId) },
+      }))
+      expect(reviewAudit.total).toBeGreaterThan(0)
+    }
+    const revocation = await data<{ status: string }>(await admin.request.get(
+      `/api/web/promotion-revocations/${inventory.revocationId}`,
+    ))
+    expect(revocation.status).toBe('APPROVED')
+    const reviews = await data<{ total: number }>(await page.request.get(`/api/web/skills/${inventory.skillId}/reviews`))
+    expect(reviews.total).toBe(6)
+  } finally {
+    await outsiderContext.close()
+    await adminContext.close()
+  }
+})

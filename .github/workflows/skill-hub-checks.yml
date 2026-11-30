@@ -74,3 +74,63 @@ jobs:
         with:
           persist-credentials: false
       - run: docker compose --env-file .env.release.example -f compose.release.yml -f compose.luma.yml config --quiet
+
+  pilot-e2e:
+    name: Skill Hub Pilot E2E
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      LUMA_SKILL_HUB_SERVER_IMAGE: luma-pilot-server:${{ github.sha }}
+      LUMA_SKILL_HUB_WEB_IMAGE: luma-pilot-web:${{ github.sha }}
+      SKILLHUB_SERVICE_VERSION: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+        with:
+          package_json_file: skill-hub/web/package.json
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version-file: skill-hub/.nvmrc
+          cache: pnpm
+          cache-dependency-path: skill-hub/web/pnpm-lock.yaml
+      - run: pnpm -C web install --frozen-lockfile
+      - run: pnpm -C web exec playwright install --with-deps chromium
+      - name: Build images and start a fresh installation
+        run: |
+          python3 scripts/pilot-env.py "$RUNNER_TEMP/source.env"
+          python3 scripts/pilot-env.py "$RUNNER_TEMP/restore.env" --port 38180
+          scripts/pilot-compose.sh luma-pilot-source "$RUNNER_TEMP/source.env" build server web
+          scripts/pilot-compose.sh luma-pilot-source "$RUNNER_TEMP/source.env" up -d --no-build --wait --wait-timeout 150
+      - name: Verify the publishing and review workflow
+        env:
+          PLAYWRIGHT_BASE_URL: http://127.0.0.1:38080
+        run: |
+          export PLAYWRIGHT_PILOT_ENV_FILE="$RUNNER_TEMP/source.env"
+          export PLAYWRIGHT_PILOT_INVENTORY="$RUNNER_TEMP/inventory.json"
+          pnpm -C web exec playwright test -c playwright.pilot.config.ts --grep "publishes, scans"
+      - name: Restore the database and packages in a separate installation
+        run: |
+          scripts/pilot-compose.sh luma-pilot-source "$RUNNER_TEMP/source.env" stop web server
+          scripts/pilot-snapshot.sh backup luma-pilot-source "$RUNNER_TEMP/source.env" "$RUNNER_TEMP/snapshot"
+          scripts/pilot-compose.sh luma-pilot-restore "$RUNNER_TEMP/restore.env" up -d --no-build --wait postgres
+          scripts/pilot-snapshot.sh restore luma-pilot-restore "$RUNNER_TEMP/restore.env" "$RUNNER_TEMP/snapshot"
+          scripts/pilot-compose.sh luma-pilot-restore "$RUNNER_TEMP/restore.env" up -d --no-build --wait --wait-timeout 150
+      - name: Read back restored data and access rules
+        env:
+          PLAYWRIGHT_BASE_URL: http://127.0.0.1:38180
+          PLAYWRIGHT_PILOT_VERIFY_ONLY: '1'
+        run: |
+          export PLAYWRIGHT_PILOT_ENV_FILE="$RUNNER_TEMP/source.env"
+          export PLAYWRIGHT_PILOT_INVENTORY="$RUNNER_TEMP/inventory.json"
+          pnpm -C web exec playwright test -c playwright.pilot.config.ts --grep "reads back restored"
+      - name: Remove fixture containers and volumes
+        if: always()
+        run: |
+          if [ -f "$RUNNER_TEMP/source.env" ]; then
+            scripts/pilot-compose.sh luma-pilot-source "$RUNNER_TEMP/source.env" down -v
+          fi
+          if [ -f "$RUNNER_TEMP/restore.env" ]; then
+            scripts/pilot-compose.sh luma-pilot-restore "$RUNNER_TEMP/restore.env" down -v
+          fi

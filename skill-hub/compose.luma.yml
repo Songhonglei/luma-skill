@@ -1,4 +1,6 @@
 services:
+  storage-permissions:
+    image: ${LUMA_SKILL_HUB_SERVER_IMAGE:-localhost/lumaskill-hub-server:v0.2.28}
   server:
     image: ${LUMA_SKILL_HUB_SERVER_IMAGE:-localhost/lumaskill-hub-server:v0.2.28}
     build:
