@@ -130,11 +130,16 @@ class SkillAvatarUploadPostgresTest {
                 new AvatarModerationProvider.Context("fixture-image", "test-v1", "fixture-policy-v1", null));
     }
 
-    @Test void sameSlugPrivateDraftOwnedByAnotherUserDoesNotHijackAvatarBindingOrRemoval() {
-        Long otherId = new TransactionTemplate(transactions).execute(ignored ->
-                skills.saveAndFlush(new Skill(namespaceId(), "skill", "stranger", SkillVisibility.PRIVATE)).getId());
+    @Test void legacySameSlugPrivateDraftDoesNotHijackAnExistingSkillsAvatar() {
         String id = upload();
         var mine = publish("1.0.0", SkillPublishAppService.AvatarAction.REPLACE, id, "skill");
+        Long otherId = new TransactionTemplate(transactions).execute(ignored -> {
+            // Recreate a duplicate that could already exist before V130.
+            jdbc.execute("ALTER TABLE skill DISABLE TRIGGER require_unique_skill_coordinate");
+            Long legacyId = skills.saveAndFlush(new Skill(namespaceId(), "skill", "stranger", SkillVisibility.PRIVATE)).getId();
+            jdbc.execute("ALTER TABLE skill ENABLE TRIGGER require_unique_skill_coordinate");
+            return legacyId;
+        });
         Long myCandidate = uploadRows.findById(id).orElseThrow().getCandidateId();
         assertThat(candidates.findById(myCandidate).orElseThrow().getSkillId()).isEqualTo(mine.skillId());
         assertThat(avatars.ownerStatus(namespace, "skill", "owner").candidateId()).isEqualTo(myCandidate);
@@ -150,7 +155,11 @@ class SkillAvatarUploadPostgresTest {
         when(queries.getSkillDetail(eq(namespace), eq("skill"), eq("owner"), any())).thenReturn(detail);
         when(visibility.canAccess(any(Skill.class), eq("owner"), any(), any())).thenReturn(true);
         assertThat(avatars.readActive(namespace, "skill", "owner", java.util.Map.of(), Set.of())).isNotNull();
-        publish("1.0.1", SkillPublishAppService.AvatarAction.REMOVE, null, "skill");
+        assertThatThrownBy(() -> publish("1.0.1", SkillPublishAppService.AvatarAction.REMOVE, null, "skill"))
+                .isInstanceOf(DomainBadRequestException.class)
+                .hasMessage("error.skill.publish.nameConflict.private");
+        avatars.remove(namespace, "skill", "owner", false, null, java.util.Map.of(), Set.of(), context);
+        assertThat(read(mine.skillId()).getActiveAvatarId()).isNull();
         assertThat(read(mine.skillId()).getPendingAvatarId()).isNull();
         assertThat(read(otherId).getPendingAvatarId()).isNull();
         assertThat(read(otherId).getVisibility()).isEqualTo(SkillVisibility.PRIVATE);

@@ -119,7 +119,11 @@ public class SkillDeleteAppService {
                                              PlatformPrincipal principal) {
         if (enforcePortalOwnership) {
             if (entityManager != null) {
-                entityManager.refresh(skill, jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
+                if (entityManager.createNativeQuery("SELECT id FROM skill WHERE id = :id FOR UPDATE")
+                        .setParameter("id", skill.getId()).getResultList().isEmpty()) {
+                    throw new DomainNotFoundException("error.skill.notFound", skill.getId());
+                }
+                entityManager.refresh(skill);
             }
             if (!canDeleteFromPortal(skill, principal)) {
                 throw new DomainForbiddenException("error.forbidden");
