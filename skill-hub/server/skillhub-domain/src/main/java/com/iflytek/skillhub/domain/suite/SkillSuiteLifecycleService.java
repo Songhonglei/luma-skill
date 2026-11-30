@@ -102,7 +102,7 @@ public class SkillSuiteLifecycleService {
                 versionId, suiteId, loaded.suite().getNamespaceId(),
                 loaded.version().getVersion(), context.actorUserId());
         task.captureRegistryMode(mode);
-        reviewTaskRepository.save(task);
+        task = reviewTaskRepository.save(task);
         audit(context, "SUBMIT_SKILL_SUITE_REVIEW", "SKILL_SUITE_VERSION", versionId, null);
         if (mode == com.iflytek.skillhub.domain.registry.RegistryMode.AGILE) {
             completeTask(task, ReviewTaskStatus.APPROVED, null, null);
