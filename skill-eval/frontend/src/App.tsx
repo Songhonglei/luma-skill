@@ -41,7 +41,7 @@ function Login({ setup, remote, onSuccess, notify }: { setup?: boolean; remote?:
 }
 
 function Brand() {
-  return <span className="brand-lockup"><img className="brand-mark" src="/brand/lumaskill-mark.svg" width="36" height="36" alt="" /><strong>Luma<span>Skill</span></strong></span>
+  return <span className="brand-lockup"><img className="brand-mark" src="/brand/lumaskill-mark.svg" width="36" height="36" alt="" /><strong><span>Luma</span>{' '}<span>Skill</span></strong></span>
 }
 
 export default function App() {
