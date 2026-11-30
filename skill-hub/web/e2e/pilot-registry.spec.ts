@@ -329,7 +329,7 @@ test('recovers from a scanner timeout on the same submitted version', async ({ b
   test.skip(!project || !composeEnv, 'Requires the dedicated scanner timeout rehearsal')
   const compose = (...args: string[]) => execFileSync(
     fileURLToPath(new URL('../../scripts/pilot-compose.sh', import.meta.url)),
-    [project!, composeEnv!, ...args, 'skill-scanner'], { stdio: 'pipe', timeout: 40_000 },
+    [project!, composeEnv!, ...args], { stdio: 'pipe', timeout: 15_000 },
   )
   const adminContext = await browser.newContext()
   const admin = await adminContext.newPage()
@@ -350,7 +350,7 @@ test('recovers from a scanner timeout on the same submitted version', async ({ b
     await page.locator('input[type="file"][accept*=".zip"]').setInputFiles(packagePath)
     await page.locator('#skill-short-description').fill('Verify a fictional checklist before publication.')
 
-    compose('pause')
+    compose('pause', 'skill-scanner')
     paused = true
     const submission = await submitPilotPackage(page)
     const failedId = await authorBuilder.waitForVersionStatus(team.slug, team.slug, '1.0.0', 'SCAN_FAILED')
@@ -361,9 +361,16 @@ test('recovers from a scanner timeout on the same submitted version', async ({ b
     await expect(reason).toBeVisible()
     await page.keyboard.press('Escape')
 
-    compose('unpause')
+    compose('unpause', 'skill-scanner')
     paused = false
-    compose('up', '-d', '--no-build', '--wait', '--wait-timeout', '30')
+    await expect.poll(() => {
+      try {
+        compose('exec', '-T', 'server', 'curl', '-fsS', '--max-time', '2', 'http://skill-scanner:8000/health')
+        return true
+      } catch {
+        return false
+      }
+    }, { message: 'The server can reach the scanner after it resumes', timeout: 30_000 }).toBe(true)
     const management = await openManagement(page, `${team.slug}/${team.slug}`)
     const retry = page.waitForResponse(response => response.request().method() === 'POST'
       && response.url().includes(`/skills/${submission.skillId}/versions/${failedId}/security-audit/retry`))
@@ -373,7 +380,7 @@ test('recovers from a scanner timeout on the same submitted version', async ({ b
     await adminBuilder.approveReview(reviewId)
     expect(await authorBuilder.waitForVersionStatus(team.slug, team.slug, '1.0.0', 'PUBLISHED')).toBe(failedId)
   } finally {
-    if (paused) compose('unpause')
+    if (paused) compose('unpause', 'skill-scanner')
     await authorBuilder.cleanup()
     await adminContext.close()
   }
