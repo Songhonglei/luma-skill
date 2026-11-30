@@ -1,6 +1,6 @@
 # LumaSkill 标识
 
-设计语义：Luma 取作光与明亮，Skill 代表可连接、可成长的技能。统一对外品牌写法为 **LumaSkill**；GitHub 仓库 slug 保留 `lume-skill`。
+设计语义：Luma 取作光与明亮，Skill 代表可连接、可成长的技能。统一对外品牌写法为 **LumaSkill**；子项目名称统一以 **Luma** 开头。GitHub 仓库为 [Songhonglei/luma-skill](https://github.com/Songhonglei/luma-skill)。
 
 ## 光棱 L
 

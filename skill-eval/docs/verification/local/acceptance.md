@@ -1,6 +1,6 @@
 # 验收矩阵
 
-更新日期：2026-11-03（Asia/Shanghai）。最新功能基线 main `b606150`（PR #8），[CI 41213636469](https://github.com/Songhonglei/lume-skill/actions/runs/41213636469) 成功；本次仅核对状态与文档，不启动本地 Docker 或重跑模型。阶段总结和后续计划见[实现进度](../../IMPLEMENTATION-STATUS.md)。
+更新日期：2026-11-03（Asia/Shanghai）。最新功能基线 main `b606150`（PR #8），[CI 41213636469](https://github.com/Songhonglei/luma-skill/actions/runs/41213636469) 成功；本次仅核对状态与文档，不启动本地 Docker 或重跑模型。阶段总结和后续计划见[实现进度](../../IMPLEMENTATION-STATUS.md)。
 
 [编辑器实测](continuation-2026-10-25.md)、[Docker 安装/沙箱](docker-worker-2026-10-25.md)、[Pro Docker 模型/恢复](pro-docker-e2e-2026-10-25.md) 分别证明对应子范围。原生 ARM64 Docker 的模型链路已补齐；原生成案例 2/3 的复跑保留，明确输入后新版本两次 3/3。
 

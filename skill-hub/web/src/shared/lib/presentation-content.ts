@@ -153,15 +153,15 @@ export const PRESENTATION_ITEMS = {
   ]
 } as const
 export const PRESENTATION_LINKS = {
-  "repository": "https://github.com/Songhonglei/lume-skill",
-  "documentation": "https://github.com/Songhonglei/lume-skill/blob/main/skill-hub/README.md",
-  "cliDocumentation": "https://github.com/Songhonglei/lume-skill/tree/main/skill-hub/cli",
-  "cliPackage": "https://github.com/Songhonglei/lume-skill/blob/main/skill-hub/README.md#cli",
-  "license": "https://github.com/Songhonglei/lume-skill/blob/main/skill-hub/LICENSE",
-  "contributing": "https://github.com/Songhonglei/lume-skill/blob/main/skill-hub/CONTRIBUTING.md",
-  "changelog": "https://github.com/Songhonglei/lume-skill/releases",
-  "codeOfConduct": "https://github.com/Songhonglei/lume-skill/blob/main/skill-hub/CODE_OF_CONDUCT.md",
-  "community": "https://github.com/Songhonglei/lume-skill/discussions"
+  "repository": "https://github.com/Songhonglei/luma-skill",
+  "documentation": "https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/README.md",
+  "cliDocumentation": "https://github.com/Songhonglei/luma-skill/tree/main/skill-hub/cli",
+  "cliPackage": "https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/README.md#cli",
+  "license": "https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/LICENSE",
+  "contributing": "https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/CONTRIBUTING.md",
+  "changelog": "https://github.com/Songhonglei/luma-skill/releases",
+  "codeOfConduct": "https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/CODE_OF_CONDUCT.md",
+  "community": "https://github.com/Songhonglei/luma-skill/issues"
 } as const
 export type PresentationLink = keyof typeof PRESENTATION_LINKS
 

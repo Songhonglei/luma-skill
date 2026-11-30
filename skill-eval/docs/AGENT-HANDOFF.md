@@ -1,4 +1,4 @@
-# LumaSkill · Skill Eval 完整交接
+# Luma Skill Eval 完整交接
 
 **最新交互设计**：评测集管理已改为可搜索目录、独立案例详情与版本记录；目录每列只显示一个值，说明与属性转入详情。此布局替代此前顶部选择器方案，见[本轮设计与验收](verification/local/set-directory-2026-11-04.md)。历史收据仍按原检查点理解，原候选包不包含本次增量。
 
@@ -10,16 +10,16 @@
 
 ## 1. 接手先看这里
 
-一期主链路、重点浏览器边界和生成案例审查提示均已完成。当前候选资料与限定补验已齐，进入发布范围审阅阶段，不重做一期方案。权威仓库为 [Songhonglei/lume-skill](https://github.com/Songhonglei/lume-skill)，应用在 `skill-eval/`，不是旧 `projects/skill-eval/`。
+一期主链路、重点浏览器边界和生成案例审查提示均已完成。当前候选资料与限定补验已齐，进入发布范围审阅阶段，不重做一期方案。权威仓库为 [Songhonglei/luma-skill](https://github.com/Songhonglei/luma-skill)，应用在 `skill-eval/`，不是旧 `projects/skill-eval/`。
 
 | 事项 | 当前结论 |
 | --- | --- |
 | 10/31 功能提交 | `360d6fd`：生成案例明确性、非阻塞审查清单与完整判分源码入口 |
-| 10/31 功能 main 基线 | `b6061504be623648db5567db78de642e5a3b83af`；[PR #8](https://github.com/Songhonglei/lume-skill/pull/8) 已合并 |
-| 10/31 main CI | [41213636469](https://github.com/Songhonglei/lume-skill/actions/runs/41213636469)，completed / success；11/03 再次核对 |
+| 10/31 功能 main 基线 | `b6061504be623648db5567db78de642e5a3b83af`；[PR #8](https://github.com/Songhonglei/luma-skill/pull/8) 已合并 |
+| 10/31 main CI | [41213636469](https://github.com/Songhonglei/luma-skill/actions/runs/41213636469)，completed / success；11/03 再次核对 |
 | 当前候选源码 | 21240ea3632fdddafb3f579b5527eb4444be3915；源码和两平台 ZIP 摘要已绑定；Mac 当前 ZIP 新安装及原生单案例 1/1，Linux 仅静态核对 |
 | 最近自动检查 | 11/03 本机 Python/PG 57 项、前端 23 项通过；Ruff、TS/Vite、归档构建镜像与内容核对通过；本轮 CI 以 PR/Git 历史为准 |
-| 浏览器补强 | 10/28 [PR #7](https://github.com/Songhonglei/lume-skill/pull/7) 合 main `506a16e`；[CI 40719380041](https://github.com/Songhonglei/lume-skill/actions/runs/40719380041) 成功；旧快照、复用、附件及会话/离线恢复有证据 |
+| 浏览器补强 | 10/28 [PR #7](https://github.com/Songhonglei/luma-skill/pull/7) 合 main `506a16e`；[CI 40719380041](https://github.com/Songhonglei/luma-skill/actions/runs/40719380041) 成功；旧快照、复用、附件及会话/离线恢复有证据 |
 | 案例质量实测 | 10/31 初次正常集 2/3 保留；错误 Skill 在同一三案例版本 0/3；最终生成两案例原样保存后 2/2。不能宣称任意生成都明确 |
 | ARM64 Docker 基线 | 10/25 三类裁判 3/3、生成/维护/启用复用、七任务配套恢复；与 10/28、10/31 收据分别理解 |
 | 当前运行状态 | 本轮仅临时启动隔离项目，原实例保持停止；验证结束后容器停止、Docker Desktop 再次关闭，按需联调，不后台常驻 |
@@ -33,7 +33,7 @@
 
 接手入口：[案例审查指南](CASE-REVIEW.md)、[10/31 案例明确性验证](verification/local/case-review-2026-10-31.md)、[10/28 浏览器与运行快照](verification/local/browser-boundaries-2026-10-28.md)、[10/25 Pro 模型与恢复](verification/local/pro-docker-e2e-2026-10-25.md)、[验收矩阵](verification/local/acceptance.md)。结构校验与人工审查分开，不引入自动质量通过标记，不删减断言换通过，不改写失败报告。
 
-10/25 功能提交 `78e4527`、整合 `bca9c23` 和 [CI 40203314300](https://github.com/Songhonglei/lume-skill/actions/runs/40203314300) 是历史基线，保留[整合收据](verification/local/main-integration-2026-10-25.md)；旧开发仓库 6e704179、abeebd655 等提交不保证能在当前合集检出。Harness 历史失败另见[网关记录](verification/local/harness-gateway-2026-10-25.md)，不再作为当前 Pro 路径的阻断。历史 PR、CI 和设计稿不得覆盖当前源码事实。
+10/25 功能提交 `78e4527`、整合 `bca9c23` 和 [CI 40203314300](https://github.com/Songhonglei/luma-skill/actions/runs/40203314300) 是历史基线，保留[整合收据](verification/local/main-integration-2026-10-25.md)；旧开发仓库 6e704179、abeebd655 等提交不保证能在当前合集检出。Harness 历史失败另见[网关记录](verification/local/harness-gateway-2026-10-25.md)，不再作为当前 Pro 路径的阻断。历史 PR、CI 和设计稿不得覆盖当前源码事实。
 
 ## 2. 用户要解决的问题与已冻结边界
 
@@ -117,7 +117,7 @@ PASS 仅针对收据记录的环境、代码或安装包；本次状态整理没
 
 | 验证项 | 当前结论 | 证据与限制 |
 | --- | --- | --- |
-| main 自动检查 | PASS | 最近本机 57 项 Python/PG、23 项前端；[CI 41213636469](https://github.com/Songhonglei/lume-skill/actions/runs/41213636469) 含测试、构建、扫描、打包和无模型引导/重启 |
+| main 自动检查 | PASS | 最近本机 57 项 Python/PG、23 项前端；[CI 41213636469](https://github.com/Songhonglei/luma-skill/actions/runs/41213636469) 含测试、构建、扫描、打包和无模型引导/重启 |
 | x86_64 CI 容器 | PASS（无模型） | Docker 构建、空卷引导、内置 Worker、重新创建后会话与身份保持；不能代替原生 x86_64 模型验收 |
 | 编辑器新增边界 | PASS（已列场景） | [continuation](verification/local/continuation-2026-10-25.md)：异常 YAML、BOM/二进制、替换取消/确认、慢保存和旧快照、启用只读 |
 | ARM64 Docker 安全 | PASS | [docker-worker](verification/local/docker-worker-2026-10-25.md)：有限 seccomp、UID 10001、cap-drop ALL、沙箱正反检查；无 host HOME/socket |
@@ -183,8 +183,8 @@ Mac 已真实评测旧 ZIP: 4f77ebd7b6cc8266a0baac90963d10ba62dea94044e646b73994
 前提：Git、Docker Engine + Compose v2（Linux）或 Docker Desktop（Mac），能访问镜像、PyPI、npm、GitHub；真实模型另需该电脑可用的 Codex 登录。先确认本机 8765 没被占用、没有要保留的同名 Compose 项目。
 
 ```bash
-git clone https://github.com/Songhonglei/lume-skill.git
-cd lume-skill/skill-eval
+git clone https://github.com/Songhonglei/luma-skill.git
+cd luma-skill/skill-eval
 git rev-parse --show-toplevel
 git rev-parse HEAD
 docker version
@@ -276,7 +276,7 @@ Compose 服务为 init、db、api、worker，以及仅显式启用的 maintenanc
 
 ## 8. 品牌资产交接
 
-产品展示名 **LumaSkill**，仓库 slug **lume-skill**，技术包名 `open-skill-eval`、OSE_ 配置前缀保持既有兼容，不批量改名。
+产品展示名 **LumaSkill**，仓库 slug **luma-skill**，技术包名 `open-skill-eval`、OSE_ 配置前缀保持既有兼容，不批量改名。
 
 “光棱 L”代表光与能力模块：折叠蓝色 L、白色光路、独立菱形模块。主色 `#1754D8`，亮蓝 `#298AFF`，冰蓝 `#D9F1FF`，白色。原参考站只提供视觉方向，未复制参考站素材到仓库。
 
@@ -347,7 +347,7 @@ Docker Hub 网络问题曾使用同版本官方 ECR 镜像本地标记、Podman 
 ## 12. 可直接交给下一位 Agent 的指令
 
 ```text
-请接手 Songhonglei/lume-skill 的 skill-eval 项目。先读 docs/AGENT-HANDOFF.md、docs/IMPLEMENTATION-STATUS.md、README.md、docs/OPERATIONS.md 和 docs/verification/local/acceptance.md，再检查当前 main。
+请接手 Songhonglei/luma-skill 的 skill-eval 项目。先读 docs/AGENT-HANDOFF.md、docs/IMPLEMENTATION-STATUS.md、README.md、docs/OPERATIONS.md 和 docs/verification/local/acceptance.md，再检查当前 main。
 
 一期四页、中心与独立 Worker 已实现。固定 skill-up 0.14.0/Codex 0.162.1；10/31 功能 main b606150 的 CI 41213636469 通过；当前候选源码检查点 21240ea，本轮 PR/CI 以 Git 历史为准。Docker Desktop 原生 ARM64 的 Pro 独立登录、三类裁判、生成维护启用复用和配套恢复有真实证据。不要重做方案或把历史失败抹掉。
 

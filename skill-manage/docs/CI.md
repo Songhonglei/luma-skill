@@ -2,11 +2,11 @@
 
 `.github/workflows/skill-manage-checks.yml` 只响应本项目或自身工作流变化，覆盖 main push、PR 和手动触发。独立于 Skill Eval 的 CI；只有 `contents: read`，不使用模型密钥，不部署、不发包、不推镜像。GitHub Actions 固定到已核对的 commit SHA；uv 固定 0.12.3。
 
-矩阵为 Ubuntu 24.04 的 Python 3.11/3.12/3.13，以及 macOS 14 的 Python 3.12，均已有实际成功回执。T03 的真实跨机器 HTTPS 和部署组合仍单独验收。
+当前矩阵为 Ubuntu 24.04 的 Python 3.11/3.12/3.13，以及 macOS 15 ARM64 的 Python 3.12。下方历史回执记录的是运行当时的矩阵。T03 的真实跨机器 HTTPS 和部署组合仍单独验收。
 
-2026-10-25 已在 [PR #6](https://github.com/Songhonglei/lume-skill/pull/6) 实际运行：`1a9afef` 的 T02/T04 首轮和 `11e7ca1` 的 T05 轮四个环境均成功。冻结记录见 [首轮](evidence/T02-T04-CI-2026-10-25.json)、[T05 轮](evidence/T05-CI-2026-10-25.json)。T05 轮 Linux 3.11 日志确认 179 项测试、50 个应用文件和 126 个源文件分发对应；每个环境也完成静态 14 例及独立 wheel 烟测。
+2026-10-25 已在 [PR #6](https://github.com/Songhonglei/luma-skill/pull/6) 实际运行：`1a9afef` 的 T02/T04 首轮和 `11e7ca1` 的 T05 轮四个环境均成功。冻结记录见 [首轮](evidence/T02-T04-CI-2026-10-25.json)、[T05 轮](evidence/T05-CI-2026-10-25.json)。T05 轮 Linux 3.11 日志确认 179 项测试、50 个应用文件和 126 个源文件分发对应；每个环境也完成静态 14 例及独立 wheel 烟测。
 
-`db1f421` 已进入 main，PR #6 已合并；[main push 运行](https://github.com/Songhonglei/lume-skill/actions/runs/40202445879) 的四个环境全部通过，包含完整检查链路，详见 [主干回执](evidence/MAIN-CI-2026-10-25.json)。它与 PR 验证分开记录，不将先前 PR 的成功冒充 main 运行。
+`db1f421` 已进入 main，PR #6 已合并；[main push 运行](https://github.com/Songhonglei/luma-skill/actions/runs/40202445879) 的四个环境全部通过，包含完整检查链路，详见 [主干回执](evidence/MAIN-CI-2026-10-25.json)。它与 PR 验证分开记录，不将先前 PR 的成功冒充 main 运行。
 
 ## 每次检查
 

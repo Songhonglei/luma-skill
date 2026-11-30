@@ -16,13 +16,13 @@ Skill 列表直接展示审计、报告/进展、详情和下载；任务列表�
 
 按「最急、最少、最像」重新设计 Skill、任务、问题、版本与设置结果列表，一列一个字段，解释与建议进入现有详情；操作列保留主要下一步。12 项 Node 测试、JS 语法、Ruff 和差异检查通过；隔离浏览器覆盖 1440/1024/390px、长字段、原入口、只读用户，以及真实等待配置任务的未生成结论展示。没有调用外部模型。设计、逐项证据和验收限制见 [UI-REDESIGN.md](UI-REDESIGN.md)。
 
-此前 dev9 的 [PR #13](https://github.com/Songhonglei/lume-skill/pull/13) 和 [main CI](https://github.com/Songhonglei/lume-skill/actions/runs/41791097040) 四环境全部通过，保留为历史证据；dev10 的托管结果按本次提交独立确认。
+此前 dev9 的 [PR #13](https://github.com/Songhonglei/luma-skill/pull/13) 和 [main CI](https://github.com/Songhonglei/luma-skill/actions/runs/41791097040) 四环境全部通过，保留为历史证据；dev10 的托管结果按本次提交独立确认。
 
 ## 2026-11-04 / 0.3.2.dev9 / 工作台交互补齐
 
 补齐列表问题直开、快捷质量过滤、问题搜索/25 项分页/本页选择、抽屉连续查看、文件查找与复制回退、加载重试、连接恢复和会话清理。8 项 Node 测试、全部 JS 语法及 Ruff/差异检查通过；隔离浏览器使用 31 个真实静态问题验证，不调用外部模型。逐项验收与限制见 [UI-FOLLOWUP.md](UI-FOLLOWUP.md)。
 
-dev8 的 [PR #11](https://github.com/Songhonglei/lume-skill/pull/11) 和 [main 37cc002 的 CI](https://github.com/Songhonglei/lume-skill/actions/runs/41784548791) 已分别完成四环境检查；这些结果保留为 dev8 历史证据。dev9 的托管结果按本次提交单独读取。
+dev8 的 [PR #11](https://github.com/Songhonglei/luma-skill/pull/11) 和 [main 37cc002 的 CI](https://github.com/Songhonglei/luma-skill/actions/runs/41784548791) 已分别完成四环境检查；这些结果保留为 dev8 历史证据。dev9 的托管结果按本次提交单独读取。
 
 ## 2026-11-04 / 0.3.2.dev8 / 工作台页面与交互
 
@@ -40,7 +40,7 @@ dev8 的 [PR #11](https://github.com/Songhonglei/lume-skill/pull/11) 和 [main 3
 
 ## 2026-10-25 / main 阶段确认
 
-代码基线 `db1f421` 已直接进入 main，PR #6 已合并。[main CI](https://github.com/Songhonglei/lume-skill/actions/runs/40202445879) 的 Ubuntu Python 3.11/3.12/3.13、macOS Python 3.12 四个环境均成功，见 [主干回执](evidence/MAIN-CI-2026-10-25.json)。当前版本仍为 0.3.2.dev6，179 项代码测试；本次只更新进展、总结与计划，未改动运行代码或消耗模型额度。阶段状态与后续验收标准集中于 [交接首页](HANDOFF.md)。
+代码基线 `db1f421` 已直接进入 main，PR #6 已合并。[main CI](https://github.com/Songhonglei/luma-skill/actions/runs/40202445879) 的 Ubuntu Python 3.11/3.12/3.13、macOS Python 3.12 四个环境均成功，见 [主干回执](evidence/MAIN-CI-2026-10-25.json)。当前版本仍为 0.3.2.dev6，179 项代码测试；本次只更新进展、总结与计划，未改动运行代码或消耗模型额度。阶段状态与后续验收标准集中于 [交接首页](HANDOFF.md)。
 
 ## 2026-10-25 / 0.3.2.dev6 / 四项复核与 T05
 
@@ -84,7 +84,7 @@ PR #6 的 T02/T04 轮与 T05 轮均已实际完成四个 GitHub runner 环境，
 
 # 0.3.1 / P1–P6 历史验收记录
 
-日期：2026-10-24。P0–P6 首期范围完成。macOS 26.5.1 / arm64 / Python 3.12.12；Linux arm64 / Podman 6.0.2 / Compose 5.3.1。验收当时只有本地仓库、wheel/源码包与镜像。2026-10-25 干净源码与文档同步至 `Songhonglei/lume-skill/skill-manage`；包和镜像未公开发布，本文件的真实模型与平台证据仍属于原验收轮。
+日期：2026-10-24。P0–P6 首期范围完成。macOS 26.5.1 / arm64 / Python 3.12.12；Linux arm64 / Podman 6.0.2 / Compose 5.3.1。验收当时只有本地仓库、wheel/源码包与镜像。2026-10-25 干净源码与文档同步至 `Songhonglei/luma-skill/skill-manage`；包和镜像未公开发布，本文件的真实模型与平台证据仍属于原验收轮。
 
 ## 本轮结果
 

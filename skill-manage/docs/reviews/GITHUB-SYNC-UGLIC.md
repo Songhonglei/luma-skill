@@ -1,6 +1,6 @@
 ## UGLIC 检查 — GitHub skill-manage 迁入
 
-日期：2026-10-25。目标：`Songhonglei/lume-skill` 根目录 `skill-manage/`。
+日期：2026-10-25。目标：`Songhonglei/luma-skill` 根目录 `skill-manage/`。
 范围：本地 `10df1ca` 的 83 个受版本管理文件、公开文档修订和合集首页入口；运行代码仍为 `f130611` / 0.3.1 / schema 4。只迁入源码快照，不导入原 Git 历史。依据 glic-check 1.7.0 的 U/G/L/I/C 表执行迁入差异审查；内置 Skill 与 P4 已审版本逐字节一致，重新运行 GitHub 目标发布审计。
 
 ### U — Usability & User Experience

@@ -1,4 +1,4 @@
-# Open Skill Manager
+# Luma Skill Manage
 
 自托管 Skill 工作台。当前开发版本 **0.3.2.dev13**，历史验收基线 **0.3.1**：注册与不可变版本、独立 worker、真实模型审计、授权修复、独立复审、新版本登记与任务中心。Python 3.11+，SQLite + 本地文件，无内部平台依赖。
 
@@ -13,8 +13,8 @@
 ## 获取源码
 
 ```bash
-git clone https://github.com/Songhonglei/lume-skill.git
-cd lume-skill/skill-manage
+git clone https://github.com/Songhonglei/luma-skill.git
+cd luma-skill/skill-manage
 ```
 
 后续安装、开发与 Compose 命令均在 `skill-manage/` 内执行。本项目独立使用 MIT 许可证，见 [LICENSE](LICENSE)。公共包源与镜像尚未发布。
