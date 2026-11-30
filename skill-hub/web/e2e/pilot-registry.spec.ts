@@ -331,6 +331,8 @@ test('recovers from a scanner timeout on the same submitted version', async ({ b
     fileURLToPath(new URL('../../scripts/pilot-compose.sh', import.meta.url)),
     [project!, composeEnv!, ...args], { stdio: 'pipe', timeout: 15_000 },
   )
+  const signalScanner = (signal: 'STOP' | 'CONT') =>
+    compose('kill', '-s', signal, 'skill-scanner')
   const adminContext = await browser.newContext()
   const admin = await adminContext.newPage()
   const adminBuilder = new E2eTestDataBuilder(admin, testInfo)
@@ -350,7 +352,7 @@ test('recovers from a scanner timeout on the same submitted version', async ({ b
     await page.locator('input[type="file"][accept*=".zip"]').setInputFiles(packagePath)
     await page.locator('#skill-short-description').fill('Verify a fictional checklist before publication.')
 
-    compose('pause', 'skill-scanner')
+    signalScanner('STOP')
     paused = true
     const submission = await submitPilotPackage(page)
     const failedId = await authorBuilder.waitForVersionStatus(team.slug, team.slug, '1.0.0', 'SCAN_FAILED')
@@ -361,7 +363,7 @@ test('recovers from a scanner timeout on the same submitted version', async ({ b
     await expect(reason).toBeVisible()
     await page.keyboard.press('Escape')
 
-    compose('unpause', 'skill-scanner')
+    signalScanner('CONT')
     paused = false
     await expect.poll(() => {
       try {
@@ -380,7 +382,7 @@ test('recovers from a scanner timeout on the same submitted version', async ({ b
     await adminBuilder.approveReview(reviewId)
     expect(await authorBuilder.waitForVersionStatus(team.slug, team.slug, '1.0.0', 'PUBLISHED')).toBe(failedId)
   } finally {
-    if (paused) compose('unpause', 'skill-scanner')
+    if (paused) signalScanner('CONT')
     await authorBuilder.cleanup()
     await adminContext.close()
   }
