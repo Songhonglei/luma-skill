@@ -11,6 +11,7 @@ import com.iflytek.skillhub.domain.namespace.Namespace;
 import com.iflytek.skillhub.domain.namespace.NamespaceType;
 import com.iflytek.skillhub.domain.review.PromotionRequest;
 import com.iflytek.skillhub.domain.review.ReviewTaskStatus;
+import com.iflytek.skillhub.domain.registry.RegistryModePolicy;
 import com.iflytek.skillhub.domain.skill.Skill;
 import com.iflytek.skillhub.domain.skill.SkillVersion;
 import com.iflytek.skillhub.domain.skill.SkillVersionStatus;
@@ -84,6 +85,10 @@ class PromotionApprovalFlowIntegrationTest {
 
     @Autowired
     private PromotionRequestJpaRepository promotionRequestRepository;
+
+    // PostgreSQL row locking is covered by the migrated pilot flow.
+    @MockBean
+    private RegistryModePolicy registryModePolicy;
 
     @MockBean
     private DeviceAuthService deviceAuthService;

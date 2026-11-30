@@ -15,6 +15,9 @@ spring:
     database-platform: org.hibernate.dialect.H2Dialect
   flyway:
     enabled: false
+    locations:
+      - classpath:db/migration
+      - classpath:db/test-callbacks
   data:
     redis:
       host: localhost
