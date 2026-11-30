@@ -25,8 +25,11 @@ export function taskView(task: TaskDetail, attemptId: string) {
   const selected = task.attempts.find(item => item.id === attemptId)
   const current = !selected || selected.id === task.current_attempt_id
   const attempt = selected || task.attempts.find(item => item.id === task.current_attempt_id)
-  const state = current ? task.state : attempt?.state || task.state
   const summary = attempt?.summary || (current ? task.summary : undefined)
+  // COMPLETED means the receipt arrived; its recorded execution outcome can
+  // still be FAILED. Never infer execution success from the quality verdict.
+  const state = current ? task.state : attempt?.state === 'COMPLETED'
+    ? summary?.execution_state || attempt.state : attempt?.state || task.state
   return { attempt, current, state, summary, artifacts: task.artifacts.filter(item => item.attempt_id === attempt?.id) }
 }
 export function missingResult(state: string) {

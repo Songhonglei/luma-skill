@@ -1,5 +1,5 @@
 export type Page = 'skills' | 'sets' | 'tasks' | 'settings'
-export type Selection = { skillId?: string; versionId?: string; setId?: string; setVersionId?: string; setsView?: 'history'; taskId?: string; action?: 'import' }
+export type Selection = { skillId?: string; versionId?: string; setId?: string; setVersionId?: string; setsView?: 'history'; setFilter?: 'pending' | 'drafts' | 'active'; taskId?: string; action?: 'import' }
 export type EditorFile = { encoding: 'utf-8' | 'base64'; content: string; mode: number }
 export type EditorView = { selected: string; mode: 'form' | 'source'; sourceFile: string; scrollY: number; anchorTop?: number }
 export type Files = Record<string, EditorFile>
@@ -18,7 +18,7 @@ export type Probe = { id: string; model: string; model_id?: string; connection_f
 export type Worker = { id: string; name: string; online: boolean; revoked: boolean; builtin: boolean; last_seen: string; capabilities: { codex_version: string; skill_up_version: string; login_configured: boolean; connection_fingerprint: string; connection_label: string; platform: string; diagnostic: string }; probe_request?: Probe; probe_result?: Probe }
 export type Assertion = { text: string; passed: boolean; skipped?: boolean; evidence?: string }
 export type CaseResult = { case_id: string; verdict: string; reason: string; raw: { title?: string; duration_ms?: number; response?: string; grading?: { assertion_results?: Assertion[] } } }
-export type TaskSummary = { verdict?: string; expected?: number; passed?: number; failed?: number; cases?: CaseResult[]; exit_code?: number; actual_model?: string; observed_configuration?: { version?: string }; actual_count?: number; target_count?: number; draft_id?: string; set_id?: string; reason?: string; count_notice?: string; usage?: Record<string, number | null> }
+export type TaskSummary = { execution_state?: string; verdict?: string; expected?: number; passed?: number; failed?: number; cases?: CaseResult[]; exit_code?: number; actual_model?: string; observed_configuration?: { version?: string }; actual_count?: number; target_count?: number; draft_id?: string; set_id?: string; reason?: string; count_notice?: string; usage?: Record<string, number | null> }
 export type Task = { id: string; kind: 'evaluate' | 'generate'; state: string; verdict?: string; waiting_reason?: string; input: { skill_id: string; skill_version_id: string; skill_name: string; skill_revision: number; set_id?: string; set_revision?: number; set_version_id?: string; set_name?: string; count?: number; source_skill_version_id?: string; cases?: CaseInfo[]; model: Model }; summary?: TaskSummary; created_at: string; finished_at?: string; current_attempt_id?: string }
 export type Attempt = { id: string; number: number; worker_name: string; state: string; created_at: string; finished_at?: string; summary?: TaskSummary }
 export type Artifact = { id: string; attempt_id: string; kind: string; html_available?: boolean; created_at: string }

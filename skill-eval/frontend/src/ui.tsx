@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
-import type { ButtonHTMLAttributes, ReactNode } from 'react'
+import type { ButtonHTMLAttributes, ReactNode, RefObject } from 'react'
 import { api, message } from './api'
 import type { ConfirmOptions, Validation } from './types'
 import { statusOf } from './presentation'
@@ -72,20 +72,31 @@ export function Badge({ value, children, context }: { value?: string; children?:
   return <span className={`badge ${status.tone}`}>{children || status.label}</span>
 }
 
+export function TableScroll({ label, children, compact = false, tall = false }: {
+  label: string; children: ReactNode; compact?: boolean; tall?: boolean
+}) {
+  return <div className={`table-scroll${compact ? ' compact-table-scroll' : ''}${tall ? ' tall-table-scroll' : ''}`} role="region" aria-label={label} tabIndex={0}>
+    {children}
+  </div>
+}
+
+export function useFieldError(error: string, target: RefObject<HTMLElement | null>) {
+  const id = useId()
+  useEffect(() => { if (error) target.current?.focus() }, [error, target])
+  return { id, props: { 'aria-invalid': error ? true : undefined, 'aria-describedby': error ? id : undefined } }
+}
+
 export function Dialog({ title, children, onClose, wide = false, drawer }: { title: string; children: ReactNode; onClose: () => void; wide?: boolean; drawer?: 'regular' | 'large' }) {
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
   useLayoutEffect(() => {
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null
     const element = ref.current
-    const overflow = document.body.style.overflow
-    if (drawer) document.body.style.overflow = 'hidden'
     element?.showModal()
     const focusTarget = element?.querySelector<HTMLElement>('[data-initial-focus]') || element?.querySelector<HTMLElement>('.close')
     focusTarget?.focus()
     return () => {
       element?.close()
-      if (drawer) document.body.style.overflow = overflow
       if (previous?.isConnected) previous.focus({ preventScroll: true })
       else document.querySelector<HTMLElement>('main')?.focus({ preventScroll: true })
     }
