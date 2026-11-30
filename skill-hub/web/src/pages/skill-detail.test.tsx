@@ -439,11 +439,42 @@ describe('SkillDetailPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'skillDetail.management' }))
 
     expect(usePromotionSourceStateMock).toHaveBeenCalledWith(1, true)
-    expect(screen.getByText('skillDetail.promotionGlobalCurrent')).toBeTruthy()
+    expect(screen.getByText('skillDetail.globalEnabled')).toBeTruthy()
+    expect(screen.getByRole('switch', { name: 'skillDetail.promoteToGlobal', checked: true })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'skillDetail.submitGlobalUpdate' }))
     const dialog = screen.getByRole('dialog', { name: 'skillDetail.globalUpdateConfirmTitle' })
     fireEvent.click(within(dialog).getByRole('button', { name: 'dialog.confirm' }))
     await waitFor(() => expect(submitPromotionMock).toHaveBeenCalledWith({ sourceSkillId: 1, sourceVersionId: 10 }))
+  })
+
+  it('shows pending approval without switching on before global publication', async () => {
+    routeParams.namespace = 'team-ai'
+    useSkillDetailMock.mockReturnValue({
+      data: createSkill({ namespace: 'team-ai', canSubmitPromotion: true }),
+      isLoading: false,
+      error: null,
+    })
+    usePromotionSourceStateMock.mockReturnValue({
+      data: { requestKind: 'INITIAL', targetSkillId: null, targetCurrentVersion: null, pendingPromotionId: null },
+    })
+    submitPromotionMock.mockResolvedValue(undefined)
+
+    const view = render(<SkillDetailPage />)
+    fireEvent.click(screen.getByRole('button', { name: 'skillDetail.management' }))
+    const toggle = screen.getByRole<HTMLButtonElement>('switch', { name: 'skillDetail.promoteToGlobal', checked: false })
+    fireEvent.click(toggle)
+    const dialog = screen.getByRole('dialog', { name: 'skillDetail.promotionConfirmTitle' })
+    expect(submitPromotionMock).not.toHaveBeenCalled()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'dialog.confirm' }))
+    await waitFor(() => expect(submitPromotionMock).toHaveBeenCalledWith({ sourceSkillId: 1, sourceVersionId: 10 }))
+
+    usePromotionSourceStateMock.mockReturnValue({
+      data: { requestKind: 'PENDING', targetSkillId: null, targetCurrentVersion: null, pendingPromotionId: 7 },
+    })
+    view.rerender(<SkillDetailPage />)
+    expect(screen.getByText('skillDetail.globalEnableInReview')).toBeTruthy()
+    expect(toggle.getAttribute('aria-checked')).toBe('false')
+    expect(toggle.disabled).toBe(true)
   })
 
   it('shows a pending request without another submission action', () => {
@@ -463,7 +494,7 @@ describe('SkillDetailPage', () => {
     render(<SkillDetailPage />)
     fireEvent.click(screen.getByRole('button', { name: 'skillDetail.management' }))
 
-    expect(screen.getByText('skillDetail.promotionPending')).toBeTruthy()
+    expect(screen.getByText('skillDetail.globalUpdateInReview')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'skillDetail.submitGlobalUpdate' })).toBeNull()
   })
 
@@ -485,7 +516,7 @@ describe('SkillDetailPage', () => {
     render(<SkillDetailPage />)
     fireEvent.click(screen.getByRole('button', { name: 'skillDetail.management' }))
 
-    fireEvent.click(screen.getByRole('button', { name: 'skillDetail.requestRevocation' }))
+    fireEvent.click(screen.getByRole('switch', { name: 'skillDetail.promoteToGlobal', checked: true }))
     const dialog = screen.getByRole('dialog', { name: 'skillDetail.revocationConfirmTitle' })
     fireEvent.change(within(dialog).getByRole('textbox', { name: 'skillDetail.revocationReasonLabel' }), { target: { value: 'No longer safe' } })
     fireEvent.click(within(dialog).getByRole('button', { name: 'dialog.confirm' }))
@@ -514,8 +545,8 @@ describe('SkillDetailPage', () => {
     render(<SkillDetailPage />)
     fireEvent.click(screen.getByRole('button', { name: 'skillDetail.management' }))
 
-    expect(screen.getByText('skillDetail.revocationPending')).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'skillDetail.requestRevocation' })).toBeNull()
+    expect(screen.getByText('skillDetail.globalRevocationInReview')).toBeTruthy()
+    expect((screen.getByRole('switch', { name: 'skillDetail.promoteToGlobal', checked: true }) as HTMLButtonElement).disabled).toBe(true)
     expect((screen.getByRole('button', { name: 'skillDetail.submitGlobalUpdate' }) as HTMLButtonElement).disabled).toBe(true)
   })
 
@@ -537,7 +568,7 @@ describe('SkillDetailPage', () => {
     render(<SkillDetailPage />)
     fireEvent.click(screen.getByRole('button', { name: 'skillDetail.management' }))
 
-    expect(screen.getByRole('button', { name: 'skillDetail.requestRevocation' })).toBeTruthy()
+    expect((screen.getByRole('switch', { name: 'skillDetail.promoteToGlobal', checked: true }) as HTMLButtonElement).disabled).toBe(false)
     expect(screen.queryByRole('button', { name: 'skillDetail.submitGlobalUpdate' })).toBeNull()
   })
 
