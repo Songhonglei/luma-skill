@@ -182,3 +182,11 @@ keep searching all sources. Favorites retain their existing accessible collectio
 selection does not filter them. Automatic homepage popular/latest lists request platform skills,
 while explicitly curated recommendations are unchanged. The GitHub catalog keeps its existing
 namespace scope and explicitly requests GitHub content.
+
+### Space names in market search
+
+Unscoped market searches also match the current display name or exact identifier of a
+space the caller belongs to. A leading `@` is optional for display-name matching. Current
+skill visibility, status, source and label filters apply before both counting and pagination.
+Anonymous users and nonmembers can still search public skills by skill content. An existing
+explicit namespace filter keeps keyword matching scoped to skill content.

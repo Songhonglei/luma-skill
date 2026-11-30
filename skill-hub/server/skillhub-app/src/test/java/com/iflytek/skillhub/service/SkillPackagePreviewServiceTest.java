@@ -32,8 +32,9 @@ class SkillPackagePreviewServiceTest {
 
     @Test
     void missingSkillMdCannotBePreviewed() {
-        assertThatThrownBy(() -> service.preview(List.of()))
-                .isInstanceOf(DomainBadRequestException.class);
+        assertThatThrownBy(() -> service.preview(List.of(new PackageEntry("README.md", new byte[0], 0, "text/markdown"))))
+                .isInstanceOfSatisfying(DomainBadRequestException.class,
+                        error -> assertThat(error.messageCode()).isEqualTo("error.skill.publish.skillMd.notFound"));
     }
 
     @Test

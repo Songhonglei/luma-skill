@@ -39,6 +39,16 @@ describe('parseNamespaceSearchInput', () => {
     })
   })
 
+  it('resolves a member space by its display name while keeping a known slug with keywords', () => {
+    const spaces = [
+      { slug: 'team-ai', displayName: '本地 Skill 验收' },
+      { slug: 'pilot', displayName: 'Pilot Review Team' },
+    ]
+    expect(parseNamespaceSearchInput('@本地 Skill 验收', spaces)).toEqual({ namespace: 'team-ai', query: '' })
+    expect(parseNamespaceSearchInput('@Pilot Review Team', spaces)).toEqual({ namespace: 'pilot', query: '' })
+    expect(parseNamespaceSearchInput('@TEAM-AI writer', spaces)).toEqual({ namespace: 'team-ai', query: 'writer' })
+  })
+
   it('leaves ordinary search text unchanged', () => {
     expect(parseNamespaceSearchInput('meeting assistant')).toEqual({
       namespace: '',

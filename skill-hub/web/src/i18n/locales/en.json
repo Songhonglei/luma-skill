@@ -475,6 +475,7 @@
     "loadingMore": "Updating search results..."
   },
   "searchBar": {
+    "spaces": "Spaces you can access",
     "placeholder": "Search skills...",
     "button": "Search",
     "clear": "Clear search"
@@ -1914,9 +1915,12 @@
     "notFound": "Skill not found",
     "notFoundDesc": "This skill may have been deleted or never existed",
     "loginRequired": "Login Required",
-    "loginRequiredDesc": "This skill is private. Please login to view details.",
+    "loginRequiredDesc": "Sign in to view this skill.",
+    "loginToContinue": "Sign in to continue",
     "accessDenied": "Access Denied",
-    "accessDeniedDesc": "You don't have permission to view this skill",
+    "accessDeniedDesc": "To request access, send this link to the space admin or the person who shared it.",
+    "copyAccessLink": "Copy skill link",
+    "loadFailed": "Could not load the skill",
     "tabReadme": "README",
     "tabOverview": "Overview",
     "versionLoadError": "Could not load this version. Please retry.",
@@ -2889,6 +2893,7 @@
     "examplesNone": "No task examples provided. Publishing and use remain available.",
     "examplesInvalid": "Examples format not recognized. The file is kept as an ordinary file and publishing remains available.",
     "packagePreviewFailed": "Unable to read the package. Check SKILL.md and select the package again, or retry.",
+    "packageMissingSkillMd": "SKILL.md is missing from the ZIP root. Add it and select the package again.",
     "title": "Publish Skill",
     "subtitle": "Upload skill package to {{siteName}}",
     "reviewNotice": {
@@ -3062,6 +3067,7 @@
       },
       "previousPublished": "The published version remains visible under its existing permissions.",
       "viewVersion": "View this version",
+      "myRequests": "View My Requests",
       "mySkills": "My skills",
       "replacePackage": "Replace package",
       "checkMySkills": "Check My skills",

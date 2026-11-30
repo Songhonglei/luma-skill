@@ -71,6 +71,7 @@ vi.mock('react-i18next', async () => {
 })
 
 vi.mock('@tanstack/react-query', () => ({
+  useQueries: () => [],
   useQuery: () => ({ data: null, isLoading: false, error: null }),
   useMutation: () => ({ mutate: vi.fn(), isPending: false }),
   useQueryClient: () => ({ invalidateQueries: vi.fn() }),
@@ -340,6 +341,38 @@ describe('SkillDetailPage', () => {
     useSkillFilesMock.mockReturnValue({ data: [] })
     useSkillReadmeMock.mockReturnValue({ data: '# Demo', error: null })
     useSkillFileMock.mockReturnValue({ data: null, isLoading: false, error: null })
+  })
+
+  it('uses the HTTP status for login recovery and returns to the requested detail URL', () => {
+    authState = { user: null, hasRole: hasRoleMock }
+    useSkillDetailMock.mockReturnValue({ error: Object.assign(new ApiError('没有权限', 403), { status: 403 }) })
+    render(<SkillDetailPage />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'skillDetail.loginToContinue' }))
+    expect(navigateMock).toHaveBeenCalledWith({
+      to: '/login',
+      search: { returnTo: '/space/global/demo-skill' },
+    })
+  })
+
+  it('shows an access recovery action without rendering skill content for a signed-in visitor', () => {
+    useSkillDetailMock.mockReturnValue({ error: Object.assign(new ApiError('没有权限', 403), { status: 403 }) })
+    render(<SkillDetailPage />)
+    expect(screen.getByText('skillDetail.accessDeniedDesc')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'skillDetail.copyAccessLink' })).toBeTruthy()
+    expect(screen.queryByRole('tab', { name: 'skillDetail.tabFiles' })).toBeNull()
+  })
+
+  it('exposes comparison to readers when two published versions are visible', () => {
+    useSkillDetailMock.mockReturnValue({ data: createSkill({ canManageLifecycle: false }) })
+    useSkillVersionsMock.mockReturnValue({ data: [
+      { version: '1.0.0', status: 'PUBLISHED', downloadAvailable: true },
+      { version: '0.9.0', status: 'PUBLISHED', downloadAvailable: true },
+    ] })
+    render(<SkillDetailPage />)
+    fireEvent.click(screen.getByRole('tab', { name: 'skillDetail.tabVersions' }))
+
+    expect(screen.getByRole('button', { name: 'skillDetail.compareVersions' })).toBeTruthy()
   })
 
   it('marks rendered content only after loading/error/missing guards, without treating rerenders as visits', () => {

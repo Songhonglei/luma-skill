@@ -7,6 +7,7 @@ import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@/shared/ui/dialog'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
+import type { NamespaceSearchOption } from '@/shared/lib/search-query'
 import { getPortalContainer } from '@/shared/lib/portal-container'
 import { cn } from '@/shared/lib/utils'
 import { SearchBar } from './search-bar'
@@ -26,6 +27,7 @@ interface MarketSearchControlsProps {
   onNamespaceClear: () => void
   resultCount: number
   isUpdating: boolean
+  spaces?: NamespaceSearchOption[]
 }
 
 export function MarketSearchControls(props: MarketSearchControlsProps) {
@@ -87,7 +89,7 @@ export function MarketSearchControls(props: MarketSearchControlsProps) {
     <div className="space-y-4 sm:space-y-6">
       <section aria-label={t('search.market.filters')} className="rounded-lg border border-border bg-card p-4 sm:p-6">
         <SearchBar variant="market" analyticsId="search.query.submit" value={props.query} onChange={props.onQueryChange} onSearch={props.onSearch}
-          placeholder={t('search.market.placeholder')} isSearching={props.isUpdating} />
+          placeholder={t('search.market.placeholder')} isSearching={props.isUpdating} spaces={props.spaces} />
 
         <div className="mt-3.5 flex flex-col gap-3 border-t border-border pt-2.5 sm:flex-row sm:items-center sm:gap-5">
           <div className="relative flex min-h-7 items-center justify-between sm:min-h-0">

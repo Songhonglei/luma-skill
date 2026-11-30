@@ -10,7 +10,7 @@ vi.mock('react-i18next', async (importOriginal) => ({ ...await importOriginal<ty
 afterEach(cleanup)
 const result: PublishResult = { skillId: 12, namespace: 'private-team', slug: 'fixture', version: '1.0.0', status: 'SCANNING', fileCount: 2, totalSize: 100 }
 function setup(state: PublishSubmissionState) {
-  const callbacks = { onReturnToForm: vi.fn(), onReplacePackage: vi.fn(), onViewMySkills: vi.fn(), onViewVersion: vi.fn() }
+  const callbacks = { onReturnToForm: vi.fn(), onReplacePackage: vi.fn(), onViewMySkills: vi.fn(), onViewVersion: vi.fn(), onViewMyRequests: vi.fn() }
   const view = render(<PublishResultPanel state={state} {...callbacks} />)
   return { ...callbacks, ...view }
 }
@@ -38,6 +38,13 @@ describe('one submission result at a time', () => {
     expect(screen.queryByText('publish.result.previousPublished') !== null).toBe(status !== 'PUBLISHED')
     fireEvent.click(screen.getByRole('button', { name: 'publish.result.viewVersion' }))
     expect(test.onViewVersion).toHaveBeenCalledWith(receipt)
+    const track = screen.queryByRole('button', { name: 'publish.result.myRequests' })
+    if (status === 'SCANNING' || status === 'PENDING_REVIEW') {
+      fireEvent.click(track!)
+      expect(test.onViewMyRequests).toHaveBeenCalledWith(receipt)
+    } else {
+      expect(track).toBeNull()
+    }
     expect(test.onReturnToForm).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: 'publish.result.mySkills' }))
     expect(test.onViewMySkills).toHaveBeenCalledOnce()
