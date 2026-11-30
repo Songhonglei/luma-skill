@@ -67,5 +67,6 @@ pnpm build
 ```
 
 - [改版方案、验证计划与功能清单](docs/luma-enterprise-plan.md)
+- [本机试点交付与验收](docs/luma-pilot-delivery.md)
 - [上游部署说明](docs/09-deployment.md)
 - [上游源码与许可](UPSTREAM.md)

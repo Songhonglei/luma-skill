@@ -1,0 +1,5 @@
+services:
+  server:
+    environment:
+      # A single isolated browser run registers eight test accounts through one proxy.
+      SPRING_APPLICATION_JSON: '{"skillhub":{"ratelimit":{"categories":{"auth-register":{"anonymous":20}}}}}'
