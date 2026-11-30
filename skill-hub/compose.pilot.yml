@@ -1,5 +1,8 @@
 services:
   server:
     environment:
+      SPRING_FLYWAY_TARGET: ${PILOT_FLYWAY_TARGET:-latest}
+      JAVA_TOOL_OPTIONS: ${PILOT_JAVA_TOOL_OPTIONS:-}
+      SKILLHUB_SECURITY_STREAM_MAX_UNAVAILABLE_AGE: ${PILOT_SCAN_UNAVAILABLE_AGE:-PT1H}
       # A single isolated browser run registers eight test accounts through one proxy.
       SPRING_APPLICATION_JSON: '{"skillhub":{"ratelimit":{"categories":{"auth-register":{"anonymous":20}}}}}'

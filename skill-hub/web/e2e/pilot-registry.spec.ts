@@ -2,6 +2,8 @@ import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { expect, test, type APIResponse, type Page } from '@playwright/test'
+import { unzipSync, zipSync, strFromU8, strToU8 } from 'fflate'
+import { fileURLToPath } from 'node:url'
 import { setEnglishLocale } from './helpers/auth-fixtures'
 import { csrfHeaders } from './helpers/csrf'
 import { createFreshSession, loginWithCredentials, type TestCredentials } from './helpers/session'
@@ -239,6 +241,140 @@ test('reads back restored accounts, versions, reviews, downloads and access rule
     expect(reviews.total).toBe(6)
   } finally {
     await outsiderContext.close()
+    await adminContext.close()
+  }
+})
+
+async function submitPilotPackage(page: Page) {
+  await page.getByRole('button', { name: 'Submit', exact: true }).click()
+  const response = page.waitForResponse(r => r.request().method() === 'POST' && r.url().endsWith('/publish'))
+  await page.getByRole('dialog').getByRole('button', { name: 'Confirm', exact: true }).click()
+  return data<SeededSkill>(await response)
+}
+
+test('recovers from package validation and reviewer rejection', async ({ browser, page }, testInfo) => {
+  test.skip(restoreCheck, 'Readback mode')
+  const adminContext = await browser.newContext()
+  const admin = await adminContext.newPage()
+  const adminBuilder = new E2eTestDataBuilder(admin, testInfo)
+  const authorBuilder = new E2eTestDataBuilder(page, testInfo)
+  const title = 'Team checklist review'
+  const summary = 'Review fixture checklists before assigning tasks.'
+  const rejection = 'Add an example of the checklist output before resubmitting.'
+
+  try {
+    await setEnglishLocale(page)
+    await loginWithCredentials(admin, pilotAdmin())
+    await createFreshSession(page, testInfo)
+    const team = await adminBuilder.createNamespace('pilot-rejection')
+    const author = await data<{ userId: string }>(await page.request.get('/api/v1/auth/me'))
+    await adminBuilder.addNamespaceMember(team.slug, author.userId, 'ADMIN')
+    const packagePath = authorBuilder.createSkillPackageFile({ name: team.slug, version: '1.0.0' })
+    const revisedPackage = authorBuilder.createSkillPackageFile({
+      name: team.slug, version: '1.0.0', readmeBody: '# Example output\n\n- [x] Checklist reviewed.\n',
+    })
+    const query = new URLSearchParams({ namespace: team.slug, visibility: 'NAMESPACE_ONLY' })
+    await page.goto(`/dashboard/publish?${query}`)
+    const input = page.locator('input[type="file"][accept*=".zip"]')
+    const shortDescription = page.locator('#skill-short-description')
+    const displayName = page.locator('#skill-display-name')
+    await input.setInputFiles(packagePath)
+    await shortDescription.fill(summary)
+    await displayName.fill(title)
+    const rejectedPreview = page.waitForResponse(r => r.request().method() === 'POST' && r.url().endsWith('/package-preview'))
+    await input.setInputFiles({
+      name: 'missing-skill.zip', mimeType: 'application/zip',
+      buffer: Buffer.from(zipSync({ 'README.md': strToU8('# Missing instructions') })),
+    })
+    expect((await rejectedPreview).status()).toBe(400)
+    await expect(page.getByRole('alert').filter({ hasText: 'Missing required file: SKILL.md at root' })).toBeVisible()
+    await input.setInputFiles(packagePath)
+    await expect(shortDescription).toHaveValue(summary)
+    await expect(displayName).toHaveValue(title)
+    const submission = await submitPilotPackage(page)
+    const firstReview = await adminBuilder.waitForPendingReview(team.slug, team.slug, '1.0.0')
+    await data(await admin.request.post(`/api/web/reviews/${firstReview}/reject`, {
+      headers: await csrfHeaders(admin), data: { comment: rejection },
+    }))
+    await authorBuilder.waitForVersionStatus(team.slug, team.slug, '1.0.0', 'REJECTED')
+
+    await page.goto('/dashboard/review-progress')
+    const application = page.getByRole('article').filter({ hasText: `@${team.slug}/${team.slug}` })
+    await expect(application).toContainText(rejection)
+    await application.getByRole('link', { name: 'Edit and resubmit' }).click()
+    await expect(shortDescription).toHaveValue(summary)
+    await expect(displayName).toHaveValue(title)
+    await input.setInputFiles(revisedPackage)
+    await expect(shortDescription).toHaveValue(summary)
+    const corrected = await submitPilotPackage(page)
+    expect(corrected.skillId).toBe(submission.skillId)
+    expect(corrected.version).toBe('1.0.0')
+    const review = await adminBuilder.waitForPendingReview(team.slug, team.slug, '1.0.0')
+    await adminBuilder.approveReview(review)
+    await authorBuilder.waitForVersionStatus(team.slug, team.slug, '1.0.0', 'PUBLISHED')
+    const skill = await data<{ visibility: string }>(await page.request.get(`/api/web/skills/${team.slug}/${team.slug}`))
+    expect(skill.visibility).toBe('NAMESPACE_ONLY')
+    const download = await page.request.get(`/api/v1/skills/${team.slug}/${team.slug}/versions/1.0.0/download`)
+    expect(download.ok()).toBe(true)
+    expect(strFromU8(unzipSync(await download.body())['README.md'])).toContain('Checklist reviewed.')
+  } finally {
+    await authorBuilder.cleanup()
+    await adminContext.close()
+  }
+})
+
+test('recovers from a scanner timeout on the same submitted version', async ({ browser, page }, testInfo) => {
+  const project = process.env.PLAYWRIGHT_PILOT_TIMEOUT_PROJECT
+  const composeEnv = process.env.PLAYWRIGHT_PILOT_COMPOSE_ENV_FILE
+  test.skip(!project || !composeEnv, 'Requires the dedicated scanner timeout rehearsal')
+  const compose = (...args: string[]) => execFileSync(
+    fileURLToPath(new URL('../../scripts/pilot-compose.sh', import.meta.url)),
+    [project!, composeEnv!, ...args, 'skill-scanner'], { stdio: 'pipe', timeout: 40_000 },
+  )
+  const adminContext = await browser.newContext()
+  const admin = await adminContext.newPage()
+  const adminBuilder = new E2eTestDataBuilder(admin, testInfo)
+  const authorBuilder = new E2eTestDataBuilder(page, testInfo)
+  let paused = false
+
+  try {
+    await setEnglishLocale(page)
+    await loginWithCredentials(admin, pilotAdmin())
+    await createFreshSession(page, testInfo)
+    const team = await adminBuilder.createNamespace('pilot-scan-timeout')
+    const author = await data<{ userId: string }>(await page.request.get('/api/v1/auth/me'))
+    await adminBuilder.addNamespaceMember(team.slug, author.userId, 'ADMIN')
+    const packagePath = authorBuilder.createSkillPackageFile({ name: team.slug, version: '1.0.0' })
+    const query = new URLSearchParams({ namespace: team.slug, visibility: 'NAMESPACE_ONLY' })
+    await page.goto(`/dashboard/publish?${query}`)
+    await page.locator('input[type="file"][accept*=".zip"]').setInputFiles(packagePath)
+    await page.locator('#skill-short-description').fill('Verify a fictional checklist before publication.')
+
+    compose('pause')
+    paused = true
+    const submission = await submitPilotPackage(page)
+    const failedId = await authorBuilder.waitForVersionStatus(team.slug, team.slug, '1.0.0', 'SCAN_FAILED')
+    await page.goto(`/space/${team.slug}/${team.slug}`)
+    await page.getByRole('button', { name: 'More', exact: true }).click()
+    await page.getByRole('menuitem', { name: 'Security', exact: true }).click()
+    const reason = page.getByRole('dialog').getByText(/Security scanner did not recover before the configured timeout/)
+    await expect(reason).toBeVisible()
+    await page.keyboard.press('Escape')
+
+    compose('unpause')
+    paused = false
+    compose('up', '-d', '--no-build', '--wait', '--wait-timeout', '30')
+    const management = await openManagement(page, `${team.slug}/${team.slug}`)
+    const retry = page.waitForResponse(response => response.request().method() === 'POST'
+      && response.url().includes(`/skills/${submission.skillId}/versions/${failedId}/security-audit/retry`))
+    await management.getByRole('button', { name: 'Retry scan', exact: true }).click()
+    await data(await retry)
+    const reviewId = await adminBuilder.waitForPendingReview(team.slug, team.slug, '1.0.0')
+    await adminBuilder.approveReview(reviewId)
+    expect(await authorBuilder.waitForVersionStatus(team.slug, team.slug, '1.0.0', 'PUBLISHED')).toBe(failedId)
+  } finally {
+    if (paused) compose('unpause')
+    await authorBuilder.cleanup()
     await adminContext.close()
   }
 })

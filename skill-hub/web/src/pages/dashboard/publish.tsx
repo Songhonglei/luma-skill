@@ -112,7 +112,7 @@ function PublishForm({ search, draftKey }: { search: PublishSearch; draftKey: st
 
   const { data: namespaces, isLoading: isLoadingNamespaces } = useMyNamespaces()
   const publishMutation = usePublishSkill()
-  const { data: updateTarget } = useSkillDetail(namespaceSlug, updateSlug ?? '', resourceReady && !!namespaceSlug && !!updateSlug)
+  const { data: updateTarget, isError: updateTargetFailed, refetch: retryUpdateTarget } = useSkillDetail(namespaceSlug, updateSlug ?? '', resourceReady && !!namespaceSlug && !!updateSlug)
   const ownerReadOnly = updateTarget?.ownerReadOnly === true
   useEffect(() => { if (ownerReadOnly) { setEditorOpen(false); setConfirmOpen(false); setWarningDialogOpen(false); setRestoreField(null); setViewOverview(false) } }, [ownerReadOnly])
   const packagePreview = useQuery({
@@ -140,21 +140,25 @@ function PublishForm({ search, draftKey }: { search: PublishSearch; draftKey: st
   const previewShortDescription = resourceReady ? (shortSource === 'custom' ? shortDescription : summary) : ''
   const shortInvalid = !previewShortDescription.trim() || previewShortDescription.length > SHORT_DESCRIPTION_LIMIT
   const overviewInvalid = !stripMarkdownFrontmatter(previewOverview).trim() || previewOverview.length > 20000
-  const { data: publishedDetail, isLoading: readingPublished, isError: publishedFailed, refetch: retryPublished } = useSkillVersionDetail(namespaceSlug, updateSlug ?? '', updateTarget?.publishedVersion?.version, resourceReady && !!updateSlug && !!updateTarget?.publishedVersion?.version)
+  const presentationVersion = prefill.resubmitSkill ? prefill.resubmitVersion : updateTarget?.publishedVersion?.version
+  const { data: previousDetail, isLoading: readingPrevious, isError: previousFailed, refetch: retryPrevious } = useSkillVersionDetail(namespaceSlug, updateSlug ?? '', presentationVersion, resourceReady && !!updateSlug && !!presentationVersion)
   useEffect(() => {
-    const key = `${namespaceSlug}/${updateSlug}/${publishedDetail?.version}`
-    if (!resourceReady || !publishedDetail || initialized.current === key) return
+    const key = `${namespaceSlug}/${updateSlug}/${previousDetail?.version}`
+    if (!resourceReady || !previousDetail || initialized.current === key) return
     initialized.current = key
-    const previous = publishedOverrides(publishedDetail.parsedMetadataJson)
+    const previous = publishedOverrides(previousDetail.parsedMetadataJson)
     if (!sourceTouched.current.short && !shortDescriptionEdited.current && previous.short !== undefined) { shortDescriptionEdited.current = true; setShortDescription(previous.short); setShortSource('custom') }
     if (!sourceTouched.current.overview && !overviewEdited.current && previous.overview !== undefined) { overviewEdited.current = true; setOverview(previous.overview); setOverviewSource('custom') }
-  }, [namespaceSlug, updateSlug, publishedDetail, resourceReady])
+  }, [namespaceSlug, updateSlug, previousDetail, resourceReady])
   useEffect(() => {
-    if (resourceReady && selectedFile && packagePreview.data && !displayNameEdited.current) {
+    if (!resourceReady || displayNameEdited.current) return
+    if (prefill.resubmitSkill && updateTarget?.displayName) {
+      displayNameEdited.current = true
+      setDisplayName(updateTarget.displayName)
+    } else if (selectedFile && packagePreview.data) {
       setDisplayName(packagePreview.data.displayName ?? packagePreview.data.name ?? '')
     }
-
-  }, [packagePreview.data, resourceReady, selectedFile])
+  }, [packagePreview.data, prefill.resubmitSkill, resourceReady, selectedFile, updateTarget?.displayName])
   const avatarTarget = useQuery({ queryKey: ['skill-avatar', namespaceSlug, updateSlug], queryFn: () => skillAvatarApi.status(namespaceSlug, updateSlug), enabled: resourceReady && !!namespaceSlug && !!updateSlug })
   const avatarUnavailable = !!updateSlug && (avatarTarget.isLoading || avatarTarget.isError)
   const isBusy = publishMutation.isPending || isSavingAvatar
@@ -162,7 +166,11 @@ function PublishForm({ search, draftKey }: { search: PublishSearch; draftKey: st
   const selectedNamespace = namespaces?.find((ns) => ns.slug === namespaceSlug)
   const blockedNamespace = selectedNamespace?.status === 'ARCHIVED' || selectedNamespace?.status === 'FROZEN'
   const useTeamDefault = !updateSlug && !search.visibility && !visibilityEdited && selectedNamespace?.type === 'TEAM'
-  const effectiveVisibility = useTeamDefault ? 'NAMESPACE_ONLY' : visibility
+  const resubmitVisibility = prefill.resubmitSkill && !visibilityEdited && !search.visibility
+    ? updateTarget?.visibility
+    : undefined
+  const effectiveVisibility = resubmitVisibility ?? (useTeamDefault ? 'NAMESPACE_ONLY' : visibility)
+  const resubmitReady = !prefill.resubmitSkill || !!updateTarget
   const namespaceOnlyLabel = selectedNamespace?.type === 'GLOBAL'
     ? t('publish.visibilityOptions.loggedInUsersOnly')
     : t('publish.visibilityOptions.namespaceOnly')
@@ -195,7 +203,11 @@ function PublishForm({ search, draftKey }: { search: PublishSearch; draftKey: st
     })
   }, [draftKey, accepted, draftChanged, displayName, namespaceSlug, visibility, visibilityEdited, selectedFile,
     mustReselectPackage, shortDescription, overview, shortSource, overviewSource, externalSourceUrl, sourceMode, restoredDraft?.externalSourceUrl])
-  const canSubmit = resourceReady && (avatarOnly || !blockedNamespace) && !ownerReadOnly && !isPackaging && !importing && (!selectedFile || packagePreview.isSuccess) && displayName.trim().length <= 200 && (avatarOnly || (!shortInvalid && !overviewInvalid && !readingOverview && !readingPublished && !publishedFailed)) && !!namespaceSlug && avatarEdit.ready && !avatarUnavailable && !isBusy && (selectedFile !== null || (avatarOnly && avatarEdit.action !== 'KEEP'))
+  const canSubmit = resourceReady && resubmitReady && (avatarOnly || !blockedNamespace) && !ownerReadOnly && !isPackaging && !importing && (!selectedFile || packagePreview.isSuccess) && displayName.trim().length <= 200 && (avatarOnly || (!shortInvalid && !overviewInvalid && !readingOverview && !readingPrevious && !previousFailed)) && !!namespaceSlug && avatarEdit.ready && !avatarUnavailable && !isBusy && (selectedFile !== null || (avatarOnly && avatarEdit.action !== 'KEEP'))
+  const previewFailure = packagePreview.isError ? classifyPublishFailure(packagePreview.error) : null
+  const packagePreviewError = previewFailure?.kind === 'error' && previewFailure.reason === 'invalid'
+    ? previewFailure.detail || t('publish.packagePreviewFailed')
+    : t('publish.packagePreviewFailed')
 
   const handleRemoveSelectedFile = () => {
     selectionGeneration.current += 1
@@ -376,7 +388,7 @@ function PublishForm({ search, draftKey }: { search: PublishSearch; draftKey: st
     field?.focus()
   }
 
-  const showPublicationFields = isUpdate || (selectedFile !== null && packagePreview.isSuccess)
+  const showPublicationFields = isUpdate || !!prefill.resubmitVersion || (selectedFile !== null && packagePreview.isSuccess)
   const missingFields = [
     { id: 'publish-package-section', invalid: !selectedFile, label: 'publish.file' },
     { id: 'namespace', invalid: !namespaceSlug || blockedNamespace, label: 'publish.namespace' },
@@ -413,9 +425,9 @@ function PublishForm({ search, draftKey }: { search: PublishSearch; draftKey: st
             {missingFields.map(field => <button key={field.id} type="button" className="underline underline-offset-4" onClick={() => focusField(field.id)}>{t(field.label)}</button>)}
           </div>
         </div>}
-        {publishedFailed && <div role="alert" className="flex flex-wrap items-center gap-3 rounded-lg border p-4">
+        {(previousFailed || (!resubmitReady && updateTargetFailed)) && <div role="alert" className="flex flex-wrap items-center gap-3 rounded-lg border p-4">
           <p>{t('publish.source.historyUnavailable')}</p>
-          <Button type="button" variant="outline" onClick={() => retryPublished()}>{t('publish.retryPackagePreview')}</Button>
+          <Button type="button" variant="outline" onClick={() => !resubmitReady && updateTargetFailed ? retryUpdateTarget() : retryPrevious()}>{t('publish.retryPackagePreview')}</Button>
         </div>}
         {ownerReadOnly && <p role="status" className="rounded-lg border bg-muted/20 p-3 text-sm text-muted-foreground">{t('mySkills.ownerReadOnly')}</p>}
         {prefill.resubmitSkill && prefill.resubmitVersion && <div className="rounded-xl border border-amber-500/25 bg-amber-500/5 p-4">
@@ -453,7 +465,7 @@ function PublishForm({ search, draftKey }: { search: PublishSearch; draftKey: st
                 pickerAnalyticsId="skill.package.folder.open"
                 selectedFile={selectedFile}
                 previewStatus={selectedFile ? packagePreview.isPending ? 'reading' : packagePreview.isError ? 'error' : packagePreview.isSuccess ? 'ready' : 'idle' : 'idle'}
-                previewError={packagePreview.isError ? t('publish.packagePreviewFailed') : undefined}
+                previewError={packagePreview.isError ? packagePreviewError : undefined}
                 isPackaging={isPackaging}
                 onFileSelect={handleFileSelect}
                 onFolderSelect={handleFolderSelect}
@@ -495,7 +507,7 @@ function PublishForm({ search, draftKey }: { search: PublishSearch; draftKey: st
             )}
             {mustReselectPackage && <p role="status" className="text-sm text-muted-foreground">{t(sourceMode === 'external' ? 'publish.external.reimport' : 'publish.form.reselectPackage')}</p>}
             {folderError && <p role="alert" className="text-sm text-destructive">{folderError}</p>}
-            {sourceMode === 'external' && selectedFile && packagePreview.isError && <p role="alert" className="text-sm text-destructive">{t('publish.packagePreviewFailed')}</p>}
+            {sourceMode === 'external' && selectedFile && packagePreview.isError && <p role="alert" className="text-sm text-destructive">{packagePreviewError}</p>}
             {selectedFile && packagePreview.isError && <Button data-analytics-id="skill.package.preview.retry" type="button" size="sm" variant="outline" disabled={ownerReadOnly || isBusy} onClick={() => packagePreview.refetch()}>{t('publish.retryPackagePreview')}</Button>}
           </section>
 
@@ -586,7 +598,7 @@ function PublishForm({ search, draftKey }: { search: PublishSearch; draftKey: st
             <div className="space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 id="skill-overview-label" tabIndex={-1} className="text-sm font-medium scroll-mt-24">{t('publish.overview')} <span className="text-destructive">*</span></h3>
-                <Button type="button" variant="outline" size="sm" disabled={ownerReadOnly || isBusy || readingOverview || readingPublished || (!!selectedFile && packagePreview.isPending)} onClick={openOverviewEditor}><Pencil className="h-3.5 w-3.5" aria-hidden />{t('publish.editOverview')}</Button>
+                <Button type="button" variant="outline" size="sm" disabled={ownerReadOnly || isBusy || readingOverview || readingPrevious || (!!selectedFile && packagePreview.isPending)} onClick={openOverviewEditor}><Pencil className="h-3.5 w-3.5" aria-hidden />{t('publish.editOverview')}</Button>
               </div>
               <div className="rounded-lg border bg-background p-3 sm:p-4" aria-labelledby="skill-overview-label" aria-describedby={overviewInvalid && selectedFile ? 'skill-overview-error' : undefined}>
                 {readingOverview ? <p role="status" className="text-sm text-muted-foreground">{t('publish.readingOverview')}</p> : overviewPreviewFailed ? <p role="status" className="text-sm text-muted-foreground">{t('publish.overviewPreviewUnavailable')}</p> : previewOverview.trim() ? <div className="max-h-44 overflow-y-auto [overflow-wrap:anywhere]"><MarkdownRenderer content={previewOverview} /></div> : <p className="text-sm text-muted-foreground">{t('publish.emptyOverview')}</p>}
@@ -617,7 +629,7 @@ function PublishForm({ search, draftKey }: { search: PublishSearch; draftKey: st
                   if (canSubmit) { if (avatarOnly) void handlePublish(); else setConfirmOpen(true) }
                   else focusField(missingFields[0]?.id ?? 'publish-form-heading')
                 }}
-                disabled={ownerReadOnly || (!avatarOnly && blockedNamespace) || isBusy || isPackaging || importing || !avatarEdit.ready || avatarUnavailable || (avatarOnly && !canSubmit) || readingOverview || readingPublished || (!!selectedFile && !packagePreview.isSuccess)}
+                disabled={ownerReadOnly || !resubmitReady || (!avatarOnly && blockedNamespace) || isBusy || isPackaging || importing || !avatarEdit.ready || avatarUnavailable || (avatarOnly && !canSubmit) || readingOverview || readingPrevious || (!!selectedFile && !packagePreview.isSuccess)}
               >{isBusy ? t('publish.publishing') : t(avatarOnly ? 'publish.saveAvatar' : 'publish.nextConfirm')}</Button>
             </footer>
           </section>

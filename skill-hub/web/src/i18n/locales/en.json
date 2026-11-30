@@ -2992,7 +2992,7 @@
       "shortRequired": "Provide a non-empty summary of up to 200 characters, from the package or custom content.",
       "overviewRequired": "Provide a non-empty overview of up to 20,000 characters; select Custom to shorten package documentation.",
       "requiredSummary": "Required information is incomplete. Check the package, namespace, summary and overview.",
-      "historyUnavailable": "The published introduction could not be read. Retry before submitting to avoid overwriting it."
+      "historyUnavailable": "Could not read the saved introduction. Retry before submitting."
     },
     "result": {
       "submitting": {
