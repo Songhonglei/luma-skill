@@ -28,8 +28,8 @@ function skillRow(skill) {
   return `<tr><td class="record-title"><a class="skill-name cell-text" target="_blank" rel="noopener noreferrer" href="${detail}" title="${escapeHTML(skill.name+(skill.description?' — '+skill.description:''))}">${escapeHTML(skill.name)}</a></td>
     <td data-label="当前版本"><span class="cell-text mono" title="${escapeHTML(skill.current_version)}">${escapeHTML(skill.current_version)}</span></td>
     <td data-label="审计状态">${auditBadge(audit)}</td>
-    <td class="numeric-cell" data-label="必修">${issueCount(audit,'ERR',skill.id)}</td>
-    <td class="numeric-cell" data-label="建议">${issueCount(audit,'WARN',skill.id)}</td>
+    <td class="numeric-cell${audit?.error_count==null?' metric-unavailable':''}" data-label="必修">${issueCount(audit,'ERR',skill.id)}</td>
+    <td class="numeric-cell${audit?.warning_count==null?' metric-unavailable':''}" data-label="建议">${issueCount(audit,'WARN',skill.id)}</td>
     <td data-label="维护者"><span class="cell-text" title="${escapeHTML(skill.owner)}">${escapeHTML(skill.owner)}</span></td>
     <td data-label="最近活动"><time title="${escapeHTML(fmtDate(skill.updated_at))}" datetime="${escapeHTML(skill.updated_at)}">${escapeHTML(fmtShortDate(skill.updated_at))}</time></td>
     <td class="record-actions">${actions}</td></tr>`;
@@ -39,7 +39,17 @@ async function library() {
   const skills = await api('/skills');
   if (location.hash !== key||request!==view.render||!state.user) return;
   state.skills = skills;
-  $('#main').innerHTML = pageHeading('Skill 库', '', '<button class="primary" data-action="import">导入 Skill</button>') + `<section class="panel"><div id="library-overview" class="library-overview" aria-label="质量快捷筛选"></div><div class="toolbar library-toolbar"><label class="search-field"><span class="sr-only">搜索 Skill</span><input id="search" type="search" placeholder="搜索名称、描述或维护者" aria-label="搜索 Skill" value="${escapeHTML(view.library.q)}"></label><label class="scope-toggle"><input id="library-mine" type="checkbox" ${view.library.mine?'checked':''}>我维护的</label><label class="compact-label"><span class="sr-only">审计状态</span><select id="library-verdict" aria-label="审计状态">${[['','全部审计状态'],['attention','待处理'],['active','执行中'],['none','未审计'],['pass','审计通过'],['fail','不通过'],['review_required','待复核']].map(([value,text])=>`<option value="${value}" ${view.library.verdict===value?'selected':''}>${text}</option>`).join('')}</select></label><button class="text-button" data-ui="library-refresh">刷新</button></div><div id="skill-results"></div><div class="panel-foot"><span id="library-count"></span><div id="library-pagination"></div></div></section>`;
+  const quickFilters = [['','全部'],['attention','待处理'],['active','执行中'],['none','未审计']];
+  $('#main').innerHTML = pageHeading('Skill 库', '', '<button class="primary" data-action="import">导入 Skill</button>') + `<section class="panel">
+    <div id="library-overview" class="library-overview" role="group" aria-label="审计状态">
+      ${quickFilters.map(([value,text])=>`<button type="button" data-library-status="${value}" aria-pressed="false"><span>${text}</span><strong></strong></button>`).join('')}
+      <select id="library-verdict" aria-label="更多审计状态">
+        <option value="" disabled>更多状态</option><option value="pass">审计通过</option>
+        <option value="fail">不通过</option><option value="review_required">待复核</option>
+      </select>
+    </div>
+    <div class="toolbar library-toolbar"><label class="search-field"><span class="sr-only">搜索 Skill</span><input id="search" type="search" placeholder="搜索名称、描述或维护者" aria-label="搜索 Skill" value="${escapeHTML(view.library.q)}"></label><label class="scope-toggle"><input id="library-mine" type="checkbox" ${view.library.mine?'checked':''}>我维护的</label><button class="text-button" data-ui="library-refresh">刷新</button></div>
+    <div id="skill-results"></div><div class="panel-foot"><span id="library-count" role="status"></span><div id="library-pagination"></div></div></section>`;
   $('#search').oninput = event => { view.library.q = event.target.value; resetList('library');renderRows(); };
   $('#library-mine').onchange=event=>{view.library.mine=event.target.checked;resetList('library');renderRows();};
   $('#library-verdict').onchange = event => { view.library.verdict = event.target.value;resetList('library');renderRows(); };
@@ -49,11 +59,19 @@ function renderRows() {
   const filter = view.library, q = filter.q.trim().toLowerCase();
   const scope=state.skills.filter(skill=>(!filter.mine||skill.owner_id===state.user.id)&&`${skill.name} ${skill.slug} ${skill.description} ${skill.owner}`.toLowerCase().includes(q));
   const rows=scope.filter(skill=>matchesAuditStatus(skill.latest_audit,filter.verdict));
-  $('#library-overview').innerHTML=[['','全部 Skill'],['attention','待处理'],['active','执行中'],['none','未审计']].map(([value,text])=>`<button data-library-status="${value}" aria-pressed="${filter.verdict===value}"><span>${text}</span><strong>${scope.filter(skill=>matchesAuditStatus(skill.latest_audit,value)).length}</strong></button>`).join('');
+  let quickSelected = false;
+  for (const button of $('#library-overview').querySelectorAll('[data-library-status]')) {
+    const value = button.dataset.libraryStatus;
+    const active = filter.verdict === value;
+    button.setAttribute('aria-pressed', String(active));
+    $('strong', button).textContent = scope.filter(skill=>matchesAuditStatus(skill.latest_audit,value)).length;
+    quickSelected ||= active;
+  }
+  $('#library-verdict').value = quickSelected ? '' : filter.verdict;
   const page=localPage('library',rows);
   mountPagination($('#library-pagination'),'library',page,renderRows);
   $('#library-count').textContent = `${rows.length} / ${state.skills.length} 个 Skill`;
-  $('#skill-results').innerHTML = rows.length ? `<div class="table-wrap"><table class="records-table result-table skill-table"><caption class="sr-only">Skill 当前版本的审计结果</caption><colgroup><col class="skill-col-name"><col class="skill-col-version"><col class="skill-col-verdict"><col class="count-col"><col class="count-col"><col class="skill-col-owner"><col class="skill-col-time"><col class="skill-col-actions"></colgroup><thead><tr><th scope="col">Skill</th><th scope="col">当前版本</th><th scope="col">审计状态</th><th scope="col" class="numeric-cell">必修</th><th scope="col" class="numeric-cell">建议</th><th scope="col">维护者</th><th scope="col">最近活动</th><th scope="col">操作</th></tr></thead><tbody>${page.items.map(skillRow).join('')}</tbody></table></div>` : emptyState(state.skills.length?'没有匹配的 Skill':'导入第一个 Skill', state.skills.length?'试试其他关键词或清除筛选。':'支持 ZIP、目录或公开下载链接。', `<button ${state.skills.length?'data-ui="library-clear"':'class="primary" data-action="import"'}>${state.skills.length?'清除筛选':'导入 Skill'}</button>`);
+  $('#skill-results').innerHTML = rows.length ? `<div class="table-wrap workspace-table"><table class="records-table result-table skill-table"><caption class="sr-only">Skill 当前版本的审计结果</caption><colgroup><col class="skill-col-name"><col class="skill-col-version"><col class="skill-col-verdict"><col class="count-col"><col class="count-col"><col class="skill-col-owner"><col class="skill-col-time"><col class="skill-col-actions"></colgroup><thead><tr><th scope="col">Skill</th><th scope="col">当前版本</th><th scope="col">审计状态</th><th scope="col" class="numeric-cell">必修</th><th scope="col" class="numeric-cell">建议</th><th scope="col">维护者</th><th scope="col">最近活动</th><th scope="col">操作</th></tr></thead><tbody>${page.items.map(skillRow).join('')}</tbody></table></div>` : emptyState(state.skills.length?'没有匹配的 Skill':'导入第一个 Skill', state.skills.length?'试试其他关键词或清除筛选。':'支持 ZIP、目录或公开下载链接。', `<button ${state.skills.length?'data-ui="library-clear"':'class="primary" data-action="import"'}>${state.skills.length?'清除筛选':'导入 Skill'}</button>`);
 }
 async function detail(id, selected, options = {}) {
   const token = ++view.render;
@@ -66,7 +84,7 @@ async function detail(id, selected, options = {}) {
   state.detailTab = ['activity','versions'].includes(options.tab) ? options.tab : 'files';
   const audit = current.latest_audit;
   const managementActions=(skill.can_write?'<button data-action="import-version">导入新版本</button>':'')+(state.user.role==='admin'?'<button data-ui="edit-owner">调整维护者</button>':'');
-  $('#main').innerHTML = `<div class="crumb"><a href="#skills">Skill 库</a><span>/</span><span>${escapeHTML(skill.name)}</span></div>` + pageHeading(skill.name, skill.description || '', `${skill.can_write?'<button class="primary" data-action="audit">创建审计</button>':''}<a class="button" href="/api/versions/${current.id}/download">下载原包</a>${managementActions?`<details class="more-menu"><summary>更多</summary><div>${managementActions}</div></details>`:''}`) + `<section class="version-strip"><label>所选版本<select id="version-select" aria-label="选择版本">${skill.versions.map(item=>`<option value="${item.id}" ${item.id===current.id?'selected':''}>${escapeHTML(item.version)}${item.id===skill.current_version_id?' · 当前':''}</option>`).join('')}</select></label><div>${badge('neutral',current.id===skill.current_version_id?'当前使用':'历史版本')}</div><div class="version-audit">${auditBadge(audit)}<span class="muted">${audit?auditKind(audit):'未审计'}</span>${audit?`<a target="_blank" rel="noopener noreferrer" href="${auditURL(audit)}">查看${audit.delivery_status==='saved'?'报告':'进展'}</a>`:''}</div>${skill.can_write&&current.id!==skill.current_version_id?'<button data-action="set-current">设为当前版本</button>':''}</section><section class="panel detail-panel"><div class="tabs content-tabs" role="tablist" aria-label="Skill 详情"><button id="detail-tab-files" data-detail-tab="files" aria-controls="detail-content" role="tab" tabindex="0" aria-selected="true">文件</button><button id="detail-tab-activity" data-detail-tab="activity" aria-controls="detail-content" role="tab" tabindex="-1" aria-selected="false">审计与修复</button><button id="detail-tab-versions" data-detail-tab="versions" aria-controls="detail-content" role="tab" tabindex="-1" aria-selected="false">版本历史 <span>${skill.versions.length}</span></button></div><div id="detail-content" role="tabpanel" aria-labelledby="detail-tab-files"></div></section><details class="panel evidence-panel"><summary>版本证据<span class="muted">原包摘要与登记信息</span></summary><div class="card-body"><dl class="facts facts-grid"><div><dt>维护者</dt><dd>${escapeHTML(skill.owner)}</dd></div><div><dt>登记时间</dt><dd>${escapeHTML(fmtDate(current.created_at))}</dd></div><div><dt>原包大小</dt><dd>${(current.byte_size/1024).toFixed(1)} KiB</dd></div><div><dt>内容 SHA-256</dt><dd class="mono">${current.content_digest}</dd></div><div><dt>原包 SHA-256</dt><dd class="mono">${current.artifact_digest}</dd></div></dl></div></details>`;
+  $('#main').innerHTML = `<div class="crumb skill-crumb"><a href="#skills">Skill 库</a><span>/</span><span>${escapeHTML(skill.name)}</span></div>` + pageHeading(skill.name, skill.description || '', `${skill.can_write?'<button class="primary" data-action="audit">创建审计</button>':''}<a class="button" href="/api/versions/${current.id}/download">下载原包</a>${managementActions?`<details class="more-menu"><summary>更多</summary><div>${managementActions}</div></details>`:''}`) + `<section class="version-strip"><label>所选版本<select id="version-select" aria-label="选择版本">${skill.versions.map(item=>`<option value="${item.id}" ${item.id===current.id?'selected':''}>${escapeHTML(item.version)}${item.id===skill.current_version_id?' · 当前':''}</option>`).join('')}</select></label><div>${badge('neutral',current.id===skill.current_version_id?'当前使用':'历史版本')}</div><div class="version-audit">${auditBadge(audit)}<span class="muted">${audit?auditKind(audit):'未审计'}</span>${audit?`<a target="_blank" rel="noopener noreferrer" href="${auditURL(audit)}">查看${audit.delivery_status==='saved'?'报告':'进展'}</a>`:''}</div>${skill.can_write&&current.id!==skill.current_version_id?'<button data-action="set-current">设为当前版本</button>':''}</section><section class="panel detail-panel"><div class="tabs content-tabs" role="tablist" aria-label="Skill 详情"><button id="detail-tab-files" data-detail-tab="files" aria-controls="detail-content" role="tab" tabindex="0" aria-selected="true">文件</button><button id="detail-tab-activity" data-detail-tab="activity" aria-controls="detail-content" role="tab" tabindex="-1" aria-selected="false">审计与修复</button><button id="detail-tab-versions" data-detail-tab="versions" aria-controls="detail-content" role="tab" tabindex="-1" aria-selected="false">版本历史 <span>${skill.versions.length}</span></button></div><div id="detail-content" role="tabpanel" aria-labelledby="detail-tab-files"></div></section><details class="panel evidence-panel"><summary>版本证据<span class="muted">原包摘要与登记信息</span></summary><div class="card-body"><dl class="facts facts-grid"><div><dt>维护者</dt><dd>${escapeHTML(skill.owner)}</dd></div><div><dt>登记时间</dt><dd>${escapeHTML(fmtDate(current.created_at))}</dd></div><div><dt>原包大小</dt><dd>${(current.byte_size/1024).toFixed(1)} KiB</dd></div><div><dt>内容 SHA-256</dt><dd class="mono">${current.content_digest}</dd></div><div><dt>原包 SHA-256</dt><dd class="mono">${current.artifact_digest}</dd></div></dl></div></details>`;
   $('#version-select').onchange = event => { view.versions.set(id, event.target.value); location.hash=versionURL(id,event.target.value,{tab:state.detailTab}); };
   await detailTab(state.detailTab, options);
 }
@@ -98,7 +116,17 @@ async function detailTab(tab, options = {}) {
   let files;try{files=await api('/versions/'+version+'/files');}catch(error){if(state.detailTab===tab&&location.hash===routeKey){host.innerHTML=emptyState('文件列表暂时无法读取',error.message,'<button data-retry-files>重试</button>');$('[data-retry-files]',host).onclick=()=>detailTab(tab,options).catch(error=>notice(error.message));}throw error;}
   if (location.hash!==routeKey || state.version!==version || state.detailTab!==tab) return;
   state.files=files;host.dataset.loadedTab=tab;
-  host.innerHTML=`<div class="file-layout"><nav class="file-list" aria-label="文件列表"><p class="file-list-heading">包内文件</p><label class="file-search"><span class="sr-only">查找包内文件</span><input id="file-search" type="search" placeholder="查找文件" aria-label="查找包内文件"></label><div id="file-results"></div><div id="files-pagination"></div></nav><div class="file-preview"><div id="file-title" class="file-title"></div><div id="file-content"></div></div></div>`;
+  host.innerHTML=`<div class="file-layout">
+    <button type="button" class="file-list-toggle" aria-expanded="false" aria-controls="bundle-files">文件列表（${files.length}）</button>
+    <nav id="bundle-files" class="file-list" aria-label="文件列表"><p class="file-list-heading">包内文件</p><label class="file-search"><span class="sr-only">查找包内文件</span><input id="file-search" type="search" placeholder="查找文件" aria-label="查找包内文件"></label><div id="file-results"></div><div id="files-pagination"></div></nav>
+    <div class="file-preview"><div id="file-title" class="file-title"></div><div id="file-content"></div></div></div>`;
+  const fileListToggle = $('.file-list-toggle', host);
+  fileListToggle.onclick = () => fileListToggle.setAttribute('aria-expanded', String(fileListToggle.getAttribute('aria-expanded') !== 'true'));
+  $('#bundle-files', host).addEventListener('click', event => {
+    if (!event.target.closest('[data-file]') || !fileListToggle.getClientRects().length) return;
+    fileListToggle.setAttribute('aria-expanded', 'false');
+    fileListToggle.focus();
+  });
   const initial=options.file||files.find(file=>file.path==='SKILL.md')?.path||files[0]?.path;
   const paging=listState('files:'+version), position=files.findIndex(file=>file.path===initial);
   if(position>=0)paging.page=Math.floor(position/paging.size);
@@ -133,7 +161,7 @@ function taskConclusion(task) {
 }
 function taskRows(tasks) {
   if (!tasks.length) return emptyState('暂无匹配记录','调整筛选，或到 Skill 库创建审计。','<a class="button" href="#skills">前往 Skill 库</a>');
-  return `<div class="table-wrap"><table class="records-table result-table task-table"><caption class="sr-only">任务执行与检查结论</caption><colgroup><col class="task-col-name"><col class="task-col-version"><col class="task-col-kind"><col class="task-col-state"><col class="task-col-verdict"><col class="count-col"><col class="count-col"><col class="task-col-time"><col class="task-col-actions"></colgroup><thead><tr><th scope="col">Skill</th><th scope="col">版本</th><th scope="col">任务</th><th scope="col">执行状态</th><th scope="col">检查结论</th><th scope="col" class="numeric-cell">必修</th><th scope="col" class="numeric-cell">建议</th><th scope="col">创建时间</th><th scope="col">操作</th></tr></thead><tbody>${tasks.map(task=>{
+  return `<div class="table-wrap workspace-table"><table class="records-table result-table task-table"><caption class="sr-only">任务执行与检查结论</caption><colgroup><col class="task-col-name"><col class="task-col-version"><col class="task-col-kind"><col class="task-col-state"><col class="task-col-verdict"><col class="count-col"><col class="count-col"><col class="task-col-time"><col class="task-col-actions"></colgroup><thead><tr><th scope="col">Skill</th><th scope="col">版本</th><th scope="col">任务</th><th scope="col">执行状态</th><th scope="col">检查结论</th><th scope="col" class="numeric-cell">必修</th><th scope="col" class="numeric-cell">建议</th><th scope="col">创建时间</th><th scope="col">操作</th></tr></thead><tbody>${tasks.map(task=>{
     const taskURL='#task/'+encodeURIComponent(task.id);
     const source=escapeHTML(task.version);
     const published=task.kind==='repair'&&task.published_version_id;
@@ -203,7 +231,7 @@ async function taskEvents(task) {
 }
 
 function findingsSection(result, writable) {
-  return `<section class="panel" id="findings-panel"><div class="section-title"><div><h2>问题与建议</h2></div><div class="segmented finding-filters" role="group" aria-label="问题类型">${[['all','全部'],['ERR','必修'],['WARN','建议'],['review','待复核']].map(([value,text])=>`<button data-finding-filter="${value}" aria-pressed="${value==='all'}">${text} ${value==='ERR'?result.errorCount:value==='WARN'?result.warningCount:value==='review'?result.findings.filter(item=>item.reviewRequired).length:result.findings.length}</button>`).join('')}</div></div><div class="finding-toolbar"><label><span class="sr-only">搜索问题</span><input id="finding-search" type="search" placeholder="搜索问题、规则或文件" aria-label="搜索问题"></label><span id="finding-match-count" class="muted" aria-live="polite"></span>${writable?'<div class="actions"><button class="text-button" data-finding-select-page>选择本页</button><button class="text-button" data-finding-clear>清空已选</button></div>':''}</div><div id="findings-list"></div><div id="findings-pager" class="finding-pager"></div>${writable?'<div class="selection-bar"><span id="selection-count" aria-live="polite"></span><button class="primary" data-action="repair">修复所选问题</button></div>':''}</section>`;
+  return `<section class="panel" id="findings-panel"><div class="section-title"><div><h2>问题与建议</h2></div><div class="segmented finding-filters" role="group" aria-label="问题类型">${[['all','全部'],['ERR','必修'],['WARN','建议'],['review','待复核']].map(([value,text])=>`<button data-finding-filter="${value}" aria-pressed="${value==='all'}">${text} ${value==='ERR'?result.errorCount:value==='WARN'?result.warningCount:value==='review'?result.findings.filter(item=>item.reviewRequired).length:result.findings.length}</button>`).join('')}</div></div><div class="finding-toolbar"><label><span class="sr-only">搜索问题</span><input id="finding-search" type="search" placeholder="搜索问题、规则或文件" aria-label="搜索问题"></label><span id="finding-match-count" class="muted" aria-live="polite"></span>${writable?'<div class="actions"><button class="text-button" data-finding-select-page>选择本页</button><button class="text-button" data-finding-clear>清空已选</button></div>':''}</div><div class="finding-results"><div id="findings-list"></div><div id="findings-pager" class="finding-pager"></div>${writable?'<div class="selection-bar"><span id="selection-count" aria-live="polite"></span><button class="primary" data-action="repair">修复所选问题</button></div>':''}</div></section>`;
 }
 function findingRows() {
   const {audit,result}=state.auditContext;
@@ -370,7 +398,7 @@ document.addEventListener('change',event=>{
 document.addEventListener('click',event=>{
   const target=event.target.closest('button');
   if (!target) return;
-  if (target.dataset.libraryStatus!==undefined) {view.library.verdict=target.dataset.libraryStatus;resetList('library');$('#library-verdict').value=view.library.verdict;renderRows();}
+  if (target.dataset.libraryStatus!==undefined) {view.library.verdict=target.dataset.libraryStatus;resetList('library');renderRows();}
   if (target.dataset.previewAudit) busy(target,()=>findingsPreview(target));
   if (target.hasAttribute('data-finding-select-page')) {selectFindings(view.selections.get(state.auditContext.audit.id),findingPage().items);renderFindings();}
   if (target.hasAttribute('data-finding-clear')) {view.selections.get(state.auditContext.audit.id).clear();renderFindings();}
