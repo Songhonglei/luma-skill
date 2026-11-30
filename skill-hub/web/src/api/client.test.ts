@@ -37,6 +37,7 @@ vi.mock('@/shared/lib/api-error', () => ({
 import {
   WEB_API_PREFIX,
   buildApiUrl,
+  fetchJson,
   fetchText,
   getAppBaseUrl,
   getDirectAuthRuntimeConfig,
@@ -71,6 +72,17 @@ afterEach(() => {
   }
 
   Reflect.deleteProperty(globalThis, 'window')
+})
+
+describe('fetchJson', () => {
+  it('keeps the stable error code alongside the localized server message', async () => {
+    const msg = '未找到 SKILL.md'
+    const errorCode = 'error.skill.publish.skillMd.notFound'
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ code: 400, msg, errorCode }, { status: 400 })))
+    await expect(fetchJson('/api/web/skills/package-preview')).rejects.toMatchObject({
+      status: 400, serverMessage: msg, serverMessageKey: errorCode,
+    })
+  })
 })
 
 describe('WEB_API_PREFIX', () => {

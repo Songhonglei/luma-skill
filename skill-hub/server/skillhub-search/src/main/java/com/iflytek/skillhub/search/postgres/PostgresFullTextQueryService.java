@@ -82,6 +82,12 @@ public class PostgresFullTextQueryService implements SearchQueryService {
         String normalizedKeyword = normalizeKeyword(query.keyword());
         String tsQuery = buildPrefixTsQuery(normalizedKeyword);
         boolean hasKeyword = normalizedKeyword != null;
+        String namespaceKeyword = hasKeyword && normalizedKeyword.startsWith("@")
+                ? normalizedKeyword.substring(1).stripLeading() : normalizedKeyword;
+        boolean matchNamespaceName = namespaceKeyword != null && !namespaceKeyword.isEmpty()
+                && !query.requireInstallableLatest() && query.namespaceId() == null
+                && query.visibilityScope().userId() != null
+                && !query.visibilityScope().memberNamespaceIds().isEmpty();
         boolean hasTsQuery = tsQuery != null;
         boolean useRelevanceOrdering = "relevance".equals(query.sortBy()) && hasKeyword;
         boolean useShortPrefixTitleSearch = hasTsQuery && isShortAsciiPrefixSearch(normalizedKeyword);
@@ -165,6 +171,11 @@ public class PostgresFullTextQueryService implements SearchQueryService {
                 sql.append(" OR ");
             }
             sql.append(TITLE_SQL).append(" LIKE :titleLike");
+            if (matchNamespaceName) {
+                // Display names are only exposed to space members, including for public skills.
+                sql.append(" OR (n.id IN :memberNamespaceIds AND (strpos(LOWER(n.display_name), :namespaceKeyword) > 0 ");
+                sql.append("OR n.slug = :namespaceKeyword))");
+            }
             sql.append(") ");
         }
 
@@ -210,6 +221,9 @@ public class PostgresFullTextQueryService implements SearchQueryService {
             nativeQuery.setParameter("labelSlugs", query.labelSlugs());
         }
 
+        if (matchNamespaceName) {
+            nativeQuery.setParameter("namespaceKeyword", namespaceKeyword);
+        }
         if (hasKeyword) {
             if (hasTsQuery) {
                 nativeQuery.setParameter("tsQuery", tsQuery);
@@ -254,6 +268,9 @@ public class PostgresFullTextQueryService implements SearchQueryService {
             countQuery.setParameter("labelSlugs", query.labelSlugs());
         }
 
+        if (matchNamespaceName) {
+            countQuery.setParameter("namespaceKeyword", namespaceKeyword);
+        }
         if (hasKeyword) {
             if (hasTsQuery) {
                 countQuery.setParameter("tsQuery", tsQuery);

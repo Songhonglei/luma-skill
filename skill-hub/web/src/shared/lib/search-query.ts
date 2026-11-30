@@ -13,15 +13,28 @@ export interface NamespaceSearchInput {
 
 const LEADING_NAMESPACE_PATTERN = /^@([a-zA-Z0-9][a-zA-Z0-9-]{0,63})(?:\s+|$)(.*)$/
 
-export function parseNamespaceSearchInput(input: string): NamespaceSearchInput {
+export interface NamespaceSearchOption {
+  slug: string
+  displayName: string
+}
+
+export function parseNamespaceSearchInput(input: string, namespaces: readonly NamespaceSearchOption[] = []): NamespaceSearchInput {
   const trimmed = input.trim()
   const match = trimmed.match(LEADING_NAMESPACE_PATTERN)
+  if (trimmed.startsWith('@')) {
+    const term = trimmed.slice(1).trimStart().toLowerCase()
+    if (!namespaces.some(space => space.slug === term)) {
+      const byName = namespaces.filter(space => space.displayName.toLowerCase() === term)
+      if (byName.length === 1) return { namespace: byName[0].slug, query: '' }
+      if (byName.length > 1) return { namespace: '', query: normalizeSearchQuery(trimmed) }
+    }
+  }
   if (!match) {
     return { namespace: '', query: normalizeSearchQuery(trimmed) }
   }
 
   return {
-    namespace: match[1],
+    namespace: match[1].toLowerCase(),
     query: normalizeSearchQuery(match[2] ?? ''),
   }
 }

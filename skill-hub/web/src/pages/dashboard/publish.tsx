@@ -129,6 +129,11 @@ function PublishForm({ search, draftKey }: { search: PublishSearch; draftKey: st
     retry: false,
     gcTime: 0,
   })
+  const missingSkillMd = packagePreview.error instanceof ApiError
+    && packagePreview.error.serverMessageKey === 'error.skill.publish.skillMd.notFound'
+  const packagePreviewError = packagePreview.isError
+    ? t(missingSkillMd ? 'publish.packageMissingSkillMd' : 'publish.packagePreviewFailed')
+    : undefined
   const packageShort = packagePreview.data?.shortDescription ?? packagePreview.data?.description ?? ''
   const summary = packageSummary(packageShort)
   const shortenedPackageSummary = summary !== packageShort && shortSource === 'package'
@@ -400,6 +405,7 @@ function PublishForm({ search, draftKey }: { search: PublishSearch; draftKey: st
           requestAnimationFrame(() => focusField(`${previewId}-replace-action`))
         }}
         onViewMySkills={() => navigate({ to: '/dashboard/skills' })}
+        onViewMyRequests={result => navigate({ to: '/dashboard/review-progress', search: { q: result.slug, type: 'SKILL_VERSION' } })}
         onViewVersion={result => navigate({ to: '/space/$namespace/$slug', params: { namespace: result.namespace, slug: result.slug }, search: { version: result.version } })}
       />}
       <div hidden={!!submissionState} inert={!!submissionState} className="space-y-5">
@@ -453,7 +459,7 @@ function PublishForm({ search, draftKey }: { search: PublishSearch; draftKey: st
                 pickerAnalyticsId="skill.package.folder.open"
                 selectedFile={selectedFile}
                 previewStatus={selectedFile ? packagePreview.isPending ? 'reading' : packagePreview.isError ? 'error' : packagePreview.isSuccess ? 'ready' : 'idle' : 'idle'}
-                previewError={packagePreview.isError ? t('publish.packagePreviewFailed') : undefined}
+                previewError={packagePreviewError}
                 isPackaging={isPackaging}
                 onFileSelect={handleFileSelect}
                 onFolderSelect={handleFolderSelect}
@@ -495,8 +501,8 @@ function PublishForm({ search, draftKey }: { search: PublishSearch; draftKey: st
             )}
             {mustReselectPackage && <p role="status" className="text-sm text-muted-foreground">{t(sourceMode === 'external' ? 'publish.external.reimport' : 'publish.form.reselectPackage')}</p>}
             {folderError && <p role="alert" className="text-sm text-destructive">{folderError}</p>}
-            {sourceMode === 'external' && selectedFile && packagePreview.isError && <p role="alert" className="text-sm text-destructive">{t('publish.packagePreviewFailed')}</p>}
-            {selectedFile && packagePreview.isError && <Button data-analytics-id="skill.package.preview.retry" type="button" size="sm" variant="outline" disabled={ownerReadOnly || isBusy} onClick={() => packagePreview.refetch()}>{t('publish.retryPackagePreview')}</Button>}
+            {sourceMode === 'external' && selectedFile && packagePreviewError && <p role="alert" className="text-sm text-destructive">{packagePreviewError}</p>}
+            {selectedFile && packagePreview.isError && !missingSkillMd && <Button data-analytics-id="skill.package.preview.retry" type="button" size="sm" variant="outline" disabled={ownerReadOnly || isBusy} onClick={() => packagePreview.refetch()}>{t('publish.retryPackagePreview')}</Button>}
           </section>
 
           <section hidden={!showPublicationFields} aria-labelledby="publish-details-heading" className="min-w-0 space-y-5 rounded-xl border bg-card p-4 sm:p-6">

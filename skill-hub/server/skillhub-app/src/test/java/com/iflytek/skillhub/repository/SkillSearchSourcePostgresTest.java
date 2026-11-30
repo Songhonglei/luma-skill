@@ -89,6 +89,31 @@ class SkillSearchSourcePostgresTest {
     }
 
     @Test
+    void spaceNameMatchesUseCurrentMembershipAndShareFiltersWithTotal() {
+        team.setDisplayName("本地 Skill 验收");
+        em.flush();
+        var member = new SearchVisibilityScope("member", Set.of(team.getId()), Set.of(), false);
+        var outsider = new SearchVisibilityScope("outsider", Set.of(), Set.of(), false);
+
+        for (String keyword : List.of("本地 Skill 验收", "@本地 Skill 验收", "@source-team")) {
+            var visible = query.search(new SearchQuery(keyword, null, member, "relevance", 0, 12));
+            assertThat(visible.total()).isEqualTo(4);
+            assertThat(visible.skillIds()).hasSize(4).contains(platform.getId(), github.getId(), internal.getId());
+
+            var filtered = query.search(new SearchQuery(keyword, null, member, "relevance", 0, 1,
+                    List.of(), false, SkillSearchSource.GITHUB));
+            assertThat(filtered.total()).isEqualTo(3);
+            assertThat(filtered.skillIds()).hasSize(1);
+
+            for (var scope : List.of(outsider, SearchVisibilityScope.anonymous())) {
+                var denied = query.search(new SearchQuery(keyword, null, scope, "relevance", 0, 12));
+                assertThat(denied.total()).isZero();
+                assertThat(denied.skillIds()).isEmpty();
+            }
+        }
+    }
+
+    @Test
     void largeOffsetsRemainEmptyWithoutChangingAuthorizedTotals() {
         for (int page : List.of(107_374_183, Integer.MAX_VALUE)) {
             for (String sort : List.of("newest", "downloads", "relevance")) {

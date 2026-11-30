@@ -222,18 +222,27 @@ function ReviewRow({ skillId, review, canModerate }: {
 export function SkillReviews({ skillId, canInteract, onRequireLogin }: SkillReviewsProps) {
   const { t } = useTranslation()
   const { isAuthenticated, hasRole } = useAuth()
-  const [expanded, setExpanded] = useState(false)
+  const [requestedPages, setRequestedPages] = useState(0)
   const [editing, setEditing] = useState(false)
-  const { preview, full } = useSkillReviews(skillId, expanded)
-  const reviews = (expanded && full.data) || preview.data
+  const { preview, pages } = useSkillReviews(skillId, requestedPages)
+  const lastPage = pages.at(-1)
+  const loadedPages = pages.flatMap(page => page.data ? [page.data] : [])
+  const latestPage = loadedPages.at(-1)
+  const reviewItems = latestPage
+    ? [...new Map(loadedPages.flatMap(page => page.items.map(item => [item.id, item] as const))).values()]
+    : preview.data?.items
+  const reviewTotal = latestPage?.total ?? preview.data?.total
   const mine = useMySkillReview(skillId, isAuthenticated)
   const clearMine = useClearSkillReview(skillId)
   const canModerate = hasRole('SKILL_ADMIN') || hasRole('SUPER_ADMIN')
-  const showMore = expanded ? full.isError || full.isFetching : Boolean(preview.data && preview.data.total > preview.data.items.length)
+  const hasMore = latestPage
+    ? latestPage.items.length > 0 && (latestPage.page + 1) * latestPage.size < latestPage.total
+    : Boolean(preview.data && preview.data.total > preview.data.items.length)
+  const showMore = hasMore || lastPage?.isFetching || lastPage?.isError
 
   const finishEditing = () => {
     setEditing(false)
-    setExpanded(false)
+    setRequestedPages(0)
   }
 
   const startEditing = () => {
@@ -248,7 +257,7 @@ export function SkillReviews({ skillId, canInteract, onRequireLogin }: SkillRevi
     clearMine.mutate(undefined, {
       onSuccess: () => {
         toast.success(t('skillReviews.deleted'))
-        setExpanded(false)
+        setRequestedPages(0)
       },
       onError: (error) => toast.error(t('skillReviews.deleteFailed'), error.message),
     })
@@ -258,7 +267,7 @@ export function SkillReviews({ skillId, canInteract, onRequireLogin }: SkillRevi
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-muted-foreground">
-          {reviews && t('skillReviews.count', { count: reviews.total })}
+          {reviewTotal !== undefined && t('skillReviews.count', { count: reviewTotal })}
         </p>
         {canInteract && !editing ? (
           <Button data-analytics-id="skill.comment.edit" variant="outline" onClick={startEditing}>
@@ -287,18 +296,18 @@ export function SkillReviews({ skillId, canInteract, onRequireLogin }: SkillRevi
         />
       ) : null}
 
-      {!reviews && preview.isLoading ? (
+      {!reviewItems && preview.isLoading ? (
         <div className="flex items-center justify-center py-10 text-muted-foreground">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
           {t('skillReviews.loading')}
         </div>
-      ) : !reviews && preview.isError ? (
+      ) : !reviewItems && preview.isError ? (
         <div className="rounded-xl border border-destructive/20 bg-destructive/5 p-4 text-sm text-destructive">
           {t('skillReviews.loadFailed')}
         </div>
-      ) : reviews?.items.length ? (
+      ) : reviewItems?.length ? (
         <div className="divide-y divide-border/50">
-          {reviews.items.map((review) => (
+          {reviewItems.map((review) => (
             <ReviewRow key={review.id} skillId={skillId} review={review} canModerate={canModerate} />
           ))}
         </div>
@@ -310,11 +319,11 @@ export function SkillReviews({ skillId, canInteract, onRequireLogin }: SkillRevi
 
       {showMore && (
         <div className="flex flex-wrap items-center justify-end gap-2">
-          {expanded && full.isError && <span role="alert" className="text-sm text-destructive">{t('skillReviews.loadFailed')}</span>}
+          {lastPage?.isError && <span role="alert" className="text-sm text-destructive">{t('skillReviews.loadFailed')}</span>}
           <Button data-analytics-id="skill.comment.more" variant="outline" size="sm"
-            disabled={expanded && full.isFetching}
-            onClick={() => expanded ? void full.refetch() : setExpanded(true)}>
-            {expanded && full.isFetching ? t('skillReviews.loading') : t('skillReviews.more')}
+            disabled={lastPage?.isFetching}
+            onClick={() => lastPage?.isError ? void lastPage.refetch() : setRequestedPages(requestedPages + 1)}>
+            {lastPage?.isFetching ? t('skillReviews.loading') : t('skillReviews.more')}
           </Button>
         </div>
       )}

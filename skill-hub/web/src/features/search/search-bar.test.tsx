@@ -8,6 +8,21 @@ vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => k
 describe('SearchBar explicit submission', () => {
   afterEach(cleanup)
 
+  it('lets a reader select a matching space by name and slug after typing @', () => {
+    const onSearch = vi.fn()
+    render(<SearchBar onSearch={onSearch} spaces={[
+      { slug: 'team-ai', displayName: '本地 Skill 验收' },
+      { slug: 'docs', displayName: 'Documentation' },
+    ]} />)
+    const input = screen.getByRole('textbox')
+    fireEvent.change(input, { target: { value: '@本地' } })
+
+    expect(screen.queryByRole('button', { name: /Documentation/ })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /本地 Skill 验收 @team-ai/ }))
+    expect(onSearch).toHaveBeenCalledWith('@team-ai')
+    expect(screen.queryByRole('list', { name: 'searchBar.spaces' })).toBeNull()
+  })
+
   it('does not search when typing or clearing, but submits on confirmation', () => {
     const onSearch = vi.fn()
     render(<SearchBar onSearch={onSearch} />)
