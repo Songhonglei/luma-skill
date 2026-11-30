@@ -9,9 +9,11 @@ export function readRoute(hash: string): WorkspaceRoute {
   const page = (pages.includes(parts[0]) ? parts[0] : 'skills') as Page
   if (page !== 'sets') return { page, selection: {} }
   const params = new URLSearchParams(query)
+  const filter = params.get('filter')
   let setId: string | undefined
   try { setId = parts[1] ? identifier(decodeURIComponent(parts[1])) : undefined } catch { /* Invalid links return to the directory. */ }
   return { page, selection: { setId, setVersionId: setId ? identifier(params.get('version')) : undefined, setsView: setId && parts[2] === 'history' ? 'history' : undefined,
+    setFilter: !setId && (filter === 'pending' || filter === 'drafts' || filter === 'active') ? filter : undefined,
     skillId: identifier(params.get('skill')), action: params.get('action') === 'import' ? 'import' : undefined } }
 }
 export function routeHash(page: Page, selection: Selection = {}) {
@@ -20,6 +22,7 @@ export function routeHash(page: Page, selection: Selection = {}) {
   if (selection.setVersionId && selection.setsView !== 'history') params.set('version', selection.setVersionId)
   if (selection.skillId && (!selection.setId || selection.action)) params.set('skill', selection.skillId)
   if (selection.action) params.set('action', selection.action)
+  if (!selection.setId && selection.setFilter) params.set('filter', selection.setFilter)
   const path = selection.setId ? `/${encodeURIComponent(selection.setId)}${selection.setsView === 'history' ? '/history' : ''}` : ''
   return `#sets${path}${params.size ? `?${params}` : ''}`
 }

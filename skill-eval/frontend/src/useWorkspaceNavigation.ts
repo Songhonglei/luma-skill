@@ -35,7 +35,7 @@ export function useWorkspaceNavigation(gate: Gate) {
       if (busy) { notify('正在保存或读取附件，请稍候。', true); return }
       if (pending.current) return
       pending.current = true
-      void confirm({ title: '离开当前草稿？', description: '还有未保存的修改。离开后，这些修改不会保留。' }).then(accepted => {
+      void confirm({ title: '离开当前页面？', description: '还有未保存的修改。离开后不会保留。' }).then(accepted => {
         pending.current = false
         if (!accepted) return
         if (delta) { permitted.current = true; history.go(-delta) }
@@ -49,7 +49,7 @@ export function useWorkspaceNavigation(gate: Gate) {
     const { dirty, busy, confirm } = options.current
     // Only completed writes may bypass the in-progress/unsaved navigation guard.
     if (busy && !result?.saved) return
-    if (dirty && !result?.saved && !await confirm({ title: '离开当前草稿？', description: '还有未保存的修改。离开后，这些修改不会保留。' })) return
+    if (dirty && !result?.saved && !await confirm({ title: '离开当前页面？', description: '还有未保存的修改。离开后不会保留。' })) return
     const hash = routeHash(page, selection)
     if (hash !== current.current.hash) {
       current.current = { hash, index: current.current.index + 1 }

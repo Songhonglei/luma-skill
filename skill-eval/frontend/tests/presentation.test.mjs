@@ -52,6 +52,21 @@ test('historical selection never falls back to the current successful summary', 
   assert.equal(statusOf('CANCELLED').tone, statusOf('REVOKED').tone)
 })
 
+test('historical completed receipts display their recorded execution outcome independently of quality', () => {
+  const attempts = [
+    { id: 'failed', state: 'COMPLETED', summary: { execution_state: 'FAILED', verdict: 'INCOMPLETE' } },
+    { id: 'finished', state: 'COMPLETED', summary: { execution_state: 'SUCCEEDED', verdict: 'FAILED' } },
+    { id: 'stopped', state: 'CANCELLED', summary: { execution_state: 'FAILED', verdict: 'INCOMPLETE' } },
+    { id: 'legacy', state: 'COMPLETED', summary: { verdict: 'PASSED' } },
+  ]
+  const current = { ...task, state: 'SUCCEEDED', current_attempt_id: 'now', attempts }
+  assert.equal(taskView(current, 'failed').state, 'FAILED')
+  assert.equal(taskView(current, 'finished').state, 'SUCCEEDED')
+  assert.equal(taskView(current, 'stopped').state, 'CANCELLED')
+  assert.equal(taskView(current, 'legacy').state, 'COMPLETED')
+  assert.equal(taskView(current, '').state, 'SUCCEEDED')
+})
+
 test('a stale attempt selection from another task falls back to its current view', () => {
   const view = taskView({ ...task, state: 'RUNNING', current_attempt_id: 'new', attempts: [{ id: 'new', state: 'ACTIVE' }] }, 'unrelated')
   assert.equal(view.current, true)
