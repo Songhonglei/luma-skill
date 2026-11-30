@@ -76,6 +76,21 @@ function emptyState(title, message, action = '') {
 function pageHeading(title, subtitle = '', actions = '') {
   return `<div class="page-head"><div><h1>${escapeHTML(title)}</h1>${subtitle ? `<p class="subtitle">${escapeHTML(subtitle)}</p>` : ''}</div><div class="actions">${actions}</div></div>${liveUpdate()}`;
 }
+function openModal(dialog) {
+  const root = document.documentElement;
+  const nested = document.querySelector('dialog:modal');
+  if (!nested) root.style.removeProperty('--modal-scrollbar-offset');
+  const pageWidth = document.body.clientWidth;
+  dialog.showModal();
+  if (!nested) {
+    // Locking the page can add or remove a gutter for classic scrollbars.
+    const offset = document.body.clientWidth - pageWidth;
+    root.style.setProperty('--modal-scrollbar-offset', `${offset}px`);
+  }
+  dialog.addEventListener('close', () => {
+    if (!document.querySelector('dialog:modal')) root.style.removeProperty('--modal-scrollbar-offset');
+  }, {once:true});
+}
 function openPanel(title, content, {drawer = false, subtitle = '', className = '', opener = document.activeElement} = {}) {
   const dialog = document.createElement('dialog');
   const id = 'panel-' + crypto.randomUUID();
@@ -89,7 +104,7 @@ function openPanel(title, content, {drawer = false, subtitle = '', className = '
     if (opener?.isConnected) opener.focus({preventScroll:true});
   }, {once:true});
   document.body.append(dialog);
-  dialog.showModal();
+  openModal(dialog);
   return dialog;
 }
 function safeMarkdownURL(raw) {

@@ -132,6 +132,14 @@ test('Skill results show one field per information cell and visible frequent act
   assert.match(html,/data-preview-filter="ERR"[^>]*>2<\/button>/);
   assert.match(html,/data-label="维护者"/);assert.match(html,/data-label="最近活动"/);
 });
+test('Skill cards distinguish a zero issue count from an unavailable count',()=>{
+  const html = context.skillRow({
+    id:'skill', name:'Sample', current_version:'1.0.0', current_version_id:'version',
+    latest_audit:{state:'succeeded', verdict:'review_required', error_count:0, warning_count:null},
+  });
+  assert.match(html, /class="numeric-cell" data-label="必修"><span[^>]+>0<\/span>/);
+  assert.match(html, /class="numeric-cell metric-unavailable" data-label="建议"><span[^>]+aria-label="尚无检查结果"/);
+});
 test('task identity, version, type and conclusions remain separate single-line fields',()=>{
   const html=context.taskRows([{id:'task',skill_id:'skill',skill_name:'Sample',version:'2.0.0',kind:'audit',audit_mode:'static',state:'succeeded',verdict:'pass',delivery_status:'saved',audit_run_id:'audit',error_count:0,warning_count:1,created_at:'2026-11-04T08:00:00Z'}]);
   assert.equal((html.match(/<th scope="col"/g)||[]).length,9);

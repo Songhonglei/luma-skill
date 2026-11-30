@@ -13,7 +13,7 @@ function confirmAction(title, message, accept='确认') {
     $('form',dialog).onsubmit=event=>{event.preventDefault();confirmed=true;dialog.close();};
     dialog.querySelectorAll('button[type=button]').forEach(button=>button.onclick=()=>dialog.close());
     dialog.onclose=()=>{dialog.remove();resolve(confirmed);};
-    document.body.append(dialog);dialog.showModal();
+    document.body.append(dialog);openModal(dialog);
   });
 }
 async function api(path, options = {}) {
@@ -159,7 +159,7 @@ function acceptImportSelection(files, mode) {
 function openImport(existing = false) {
   $('#import-form').reset(); setMode('upload'); state.importSkill = existing ? state.detail : null;
   $('#import-title').textContent = existing ? '导入新版本 · ' + state.detail.name : '导入 Skill';
-  $('#import-dialog').showModal();
+  openModal($('#import-dialog'));
 }
 $('#import-dialog').addEventListener('cancel',event=>{if(state.importBusy)event.preventDefault();});
 $('#import-form').onsubmit = async event => {
