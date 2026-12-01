@@ -10,10 +10,10 @@ SMTP 连接、TLS 和企业邮箱接入方式见 [SMTP 配置指南](19-smtp-pas
 
 ### 保持同一个实例与版本来源
 
-首次安装仍使用原一键入口，邮件不增加第二套 Compose 项目或独立服务。例如：
+在要部署的 Luma 源码检出的 `skill-hub` 目录运行。邮件沿用本实例的 Compose 服务。
 
 ```bash
-curl -fsSL https://imageless.oss-cn-beijing.aliyuncs.com/runtime.sh | sh -s -- up \
+sh scripts/runtime.sh up \
   --home /opt/skillhub \
   --public-url https://skills.example.com
 ```
@@ -24,10 +24,10 @@ curl -fsSL https://imageless.oss-cn-beijing.aliyuncs.com/runtime.sh | sh -s -- u
 |---|---|---|
 | 重跑安装命令 | 原 `--home`、文件来源及镜像选项 | 脚本更新 Compose 和示例模板，已有 `.env.release` 保留 |
 | 固定发行 | 匹配的 `--ref` 与 `--version` | `--ref` 选择 GitHub 配置文件来源，`--version` 选择镜像标签，不能互相替代 |
-| 使用阿里云入口 | 原 `--aliyun` 或 `--mirror-registry` 等选项 | `--aliyun` 的运行文件来自 OSS，不能仅凭 `--ref` 推定 OSS 文件已固定为某个 Git tag |
+| 使用自己的镜像仓库 | `--mirror-registry` 或两项 Luma 应用镜像设置 | 部署文件仍从同一 Luma 检出或明确指定的来源获取 |
 | 使用自定义项目或 override | 原项目名、环境文件和全部 override | 保留原部署命令；不要改用另一组基础 Compose 命令 |
 
-默认 GitHub 文件来源是 `main`。需要固定发行时，必须从匹配的已发布 Git ref 获取脚本，并将同一 ref 传给 `--ref`、将匹配镜像标签传给 `--version`；目标取值查对应 Release，不使用未发布标签。只指定 `--version` 不会同时固定脚本及 Compose 文件。
+建议检出固定 Luma 提交后直接运行脚本。镜像由已有仓库提供时，用匹配的 `--ref` 固定远程配置文件，再选用该提交对应的镜像标签。
 
 ### 编辑原运行目录中的私有配置
 
@@ -74,7 +74,7 @@ SKILLHUB_NOTIFICATION_EMAIL_PUBLIC_BASE_URL=https://skills.example.com
 保存文件后，重新执行安装时记录的 **up** 命令，保持同一 `--home` 和文件／镜像来源。例如上面的实例仍执行相同命令：
 
 ```bash
-curl -fsSL https://imageless.oss-cn-beijing.aliyuncs.com/runtime.sh | sh -s -- up \
+sh scripts/runtime.sh up \
   --home /opt/skillhub \
   --public-url https://skills.example.com
 ```

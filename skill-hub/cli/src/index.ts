@@ -224,11 +224,11 @@ cli
   })
 
 cli
-  .command('update', 'Update CLI to latest version')
+  .command('update', 'Show how to update the Luma CLI')
   .option('--check', 'Check for updates without installing')
   .option('--json', 'Output JSON')
   .action((options: { check?: boolean; json?: boolean }) => {
-    return runCommand(() => updateCommand(options), Boolean(options.json))
+    return runCommand(() => updateCommand(), Boolean(options.json))
   })
 
 cli

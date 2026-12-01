@@ -13,7 +13,7 @@ Run commands in a terminal and first change to the project root that the target 
 | Item | Requirement or value | Check and activation |
 | --- | --- | --- |
 | Node.js | 18 or newer, with npm available | Run `node --version` and `npm --version`; reopen the terminal after changing the runtime environment |
-| Registry | Built-in address: `https://skill.xfyun.cn` | Priority: command argument, `SKILLHUB_REGISTRY`, local configuration, built-in address; environment changes apply to the current terminal |
+| Registry | Your Luma instance URL | Priority is the command flag, `SKILLHUB_REGISTRY`, then the saved login configuration |
 | Installation scope | `project` or `user` | This page selects project scope explicitly; user scope is under the home directory and does not imply automatic discovery by every Agent |
 | Target Agent | This page uses `codex` | Use `claude-code` for Claude Code; the selection must match the Agent opening the project |
 
@@ -22,7 +22,9 @@ Run commands in a terminal and first change to the project root that the target 
 ## 1. Install the CLI and select a registry
 
 ```bash
-npm install -g @astron-team/skillhub
+# Run from the skill-hub directory of a Luma checkout
+make cli-install build-cli
+npm install --global "$PWD/cli"
 skillhub version
 ```
 

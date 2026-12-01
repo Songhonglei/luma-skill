@@ -8,10 +8,10 @@ keywords:
   - skillhub
   - ai
   - skills
-home: https://github.com/iflytek/skillhub
-icon: https://raw.githubusercontent.com/iflytek/skillhub/main/skillhub-logo.svg
+home: https://github.com/Songhonglei/luma-skill/tree/main/skill-hub
+icon: https://raw.githubusercontent.com/Songhonglei/luma-skill/main/skill-hub/docs/skillhub/public/lumaskill-mark.svg
 sources:
-  - https://github.com/iflytek/skillhub
+  - https://github.com/Songhonglei/luma-skill/tree/main/skill-hub
 
 dependencies:
   # PostgreSQL - Bitnami 官方 chart，支持 HA、备份、监控

@@ -25,6 +25,9 @@ export async function removeCommand(skillNameArg: string, options: RemoveCommand
   if (options.remote && (options.agent?.length || options.all)) {
     throw new CliError('--remote cannot be used with --agent or --all', EXIT.usage)
   }
+  if (options.remote && !options.hard && !process.stdout.isTTY) {
+    throw new CliError('non-interactive remote delete requires --hard', EXIT.usage)
+  }
 
   const configStore = new ConfigStore()
   const credentialsStore = new CredentialsStore()
@@ -46,8 +49,6 @@ export async function removeCommand(skillNameArg: string, options: RemoveCommand
       if (!confirm) {
         throw new CliError('remote delete cancelled', EXIT.generic)
       }
-    } else if (!options.hard && !process.stdout.isTTY) {
-      throw new CliError('non-interactive remote delete requires --hard', EXIT.usage)
     }
 
     const client = new SkillHubClient(registry, token)

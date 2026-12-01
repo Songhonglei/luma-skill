@@ -384,6 +384,5 @@ curl "https://skillhub.your-company.com/api/v1/search?q=test"
 ## 支持
 
 如有问题或建议：
-- 📖 查看完整文档：https://zread.ai/iflytek/skillhub
-- 💬 GitHub Discussions：https://github.com/iflytek/skillhub/discussions
-- 🐛 提交 Issue：https://github.com/iflytek/skillhub/issues
+- 📖 查看完整文档：https://songhonglei.github.io/luma-skill/skill-hub/
+- 🐛 提交 Issue：https://github.com/Songhonglei/luma-skill/issues

@@ -15,7 +15,8 @@ describe('whoami command', () => {
     const { home } = await createTempHome()
     const env = { HOME: home, USERPROFILE: home }
 
-    const result = await runCli(['whoami'], env)
+    registry = await startFakeRegistry()
+    const result = await runCli(['whoami', '--registry', registry.url], env)
 
     expect(result.exitCode).toBe(2)
     expect(result.stderr).toContain('not logged in')

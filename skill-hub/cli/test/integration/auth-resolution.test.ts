@@ -4,7 +4,7 @@
  * The unit test in test/unit/services/registry-service.test.ts pins the
  * resolution function in isolation. These tests verify the same priorities
  * are wired through the actual CLI subprocess: --flag > SKILLHUB_* env >
- * stored config / credentials > built-in default.
+ * stored config / credentials. An absent or retired registry fails before login.
  *
  * Why this matters: a regression in the wiring (e.g. command forgets to
  * forward `process.env`) would silently downgrade users to the wrong
@@ -99,6 +99,18 @@ describe('auth resolution — token priority', () => {
 // ---------------------------------------------------------------------------
 
 describe('auth resolution — registry priority', () => {
+  test.each([undefined, 'https://SKILL.XFYUN.CN./'])('rejects missing or retired registry (%s)', async address => {
+    const env = await createTempHome()
+    if (address) await seedConfig(env.home, address)
+    const result = await runCli(
+      ['whoami', '--json'],
+      { HOME: env.home, USERPROFILE: env.home, SKILLHUB_TOKEN: 'sk_test_fixture' }
+    )
+    expect(result.exitCode).toBe(5)
+    expect(result.stdout).toBe('')
+    expect(JSON.parse(result.stderr)).toMatchObject({ ok: false, message: expect.stringContaining('Set --registry') })
+  })
+
   test('--registry flag wins over SKILLHUB_REGISTRY env', async () => {
     const env = await createTempHome()
     // Each registry only authenticates its own token. The wrong registry

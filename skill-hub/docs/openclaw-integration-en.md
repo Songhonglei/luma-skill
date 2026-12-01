@@ -387,6 +387,5 @@ curl "https://skillhub.your-company.com/api/v1/search?q=test"
 ## Support
 
 For questions or suggestions:
-- 📖 Full Documentation: https://zread.ai/iflytek/skillhub
-- 💬 GitHub Discussions: https://github.com/iflytek/skillhub/discussions
-- 🐛 Submit Issues: https://github.com/iflytek/skillhub/issues
+- 📖 Full Documentation: https://songhonglei.github.io/luma-skill/skill-hub/
+- 🐛 Submit Issues: https://github.com/Songhonglei/luma-skill/issues

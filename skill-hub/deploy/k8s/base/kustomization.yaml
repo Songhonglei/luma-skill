@@ -12,14 +12,6 @@ resources:
   - scanner-deployment.yaml
   - ingress.yaml
 
-images:
-  - name: ghcr.io/iflytek/skillhub-server
-    newTag: latest
-  - name: ghcr.io/iflytek/skillhub-web
-    newTag: latest
-  - name: ghcr.io/iflytek/skillhub-scanner
-    newTag: latest
-
 labels:
   - pairs:
       app.kubernetes.io/part-of: skillhub

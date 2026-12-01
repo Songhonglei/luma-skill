@@ -592,12 +592,14 @@ SMTP 连接与密码重置共用，通过 `server.extraEnv` 配置，用户名/�
 完整字段、Secret 引用示例、用户流程、摘要数量、UNKNOWN 重试和故障排查见
 [邮件通知接入与使用](../../docs/notification-email.md)。
 
-## 发布
+## 构建部署
 
-`.github/workflows/publish-chart.yml` 在 GitHub Release 发布后或手动
-`workflow_dispatch` 时运行。Release tag 必须使用 `vX.Y.Z`、`chart-vX.Y.Z` 或
-`helm-vX.Y.Z`；手动运行时显式输入 `X.Y.Z`。工作流按该版本打包 Chart，并推送到
-`oci://ghcr.io/iflytek/charts`，同时保留构建 artifact。
+从 Luma 源码构建应用镜像并发布到自己的仓库。Helm values 的 `images.registry` 和 `images.tag` 指向这些镜像。扫描器的仓库和版本通过 `scanner.image` 单独配置，默认使用上游 `v0.2.28`。
+
+```sh
+helm dependency build charts/skillhub
+helm package charts/skillhub
+```
 
 ## 卸载
 

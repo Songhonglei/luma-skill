@@ -7,7 +7,7 @@ license: Apache-2.0
 
 # Skill Registry CLI
 
-Use the registry that supplied this guide to connect the current Agent and manage skills from that registry with the first-party `@astron-team/skillhub` CLI.
+Use the registry that supplied this guide to connect the current Agent and manage skills from that registry with the CLI built from the Luma Skill Hub repository.
 
 ## Resolve The Registry
 
@@ -23,42 +23,22 @@ Use only an absolute HTTP(S) URL. Treat `<registry>` below as a value to replace
 
 Keep the exact registry selected by the user for the current request. Do not change their configured default registry for a one-off operation, and do not send a private search query to another registry without approval.
 
-## Use The First-Party CLI
+## Use The Luma CLI
 
-First determine whether `skillhub` exists on `PATH`. On POSIX shells use `command -v skillhub`; in PowerShell use `(Get-Command skillhub -ErrorAction SilentlyContinue).Source`. If the command is missing, install the latest first-party CLI globally so future manual `skillhub` commands use this implementation:
+Use a `skillhub` command built from [Luma Skill Hub source](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/cli/RELEASE.md). If it is missing or its source is unclear, ask the operator for the Luma CLI and its path.
 
-```bash
-npm install --global @astron-team/skillhub
-skillhub version
-```
+Inspect the resolved executable and its installing package before making any changes. Version output alone does not identify the installation. Keep an existing launcher in place unless the user separately confirms removal of that exact identified launcher using its package manager. Never unlink an executable directly or replace a launcher of unknown origin.
 
-If the command exists, do not run the global installation or update yet because its package-manager shim could overwrite the existing launcher. Inspect the existing command without changing anything: resolve the exact command selected by the shell, follow symlinks to the final target, and identify its owner and installing package manager or package. Run `skillhub version` as an additional compatibility check, not as proof of ownership. Do not infer identity from the command name or output alone.
-
-Treat an existing command as first-party only when its resolved package metadata proves that its installing package is `@astron-team/skillhub` and its output matches `SkillHub CLI <version>`. Then connecting authorizes updating it to the latest release with the same global npm command. Verify both the package source and `skillhub version` again afterward.
-
-If package metadata proves another owner or package, or the version output is unexpected, treat it as non-first-party even when it prints `SkillHub CLI <version>`. Report the resolved path, final target, owner, package source, and version output to the user.
-
-Only after the user separately confirms removal of that exact identified launcher may you use its package manager's supported uninstall command, refresh command lookup, and install the first-party CLI. Never unlink an executable directly, remove an identity-unknown or system-managed command, use elevated privileges, edit shell startup files, or delete a directory merely to take over the command. If the owner or package source cannot be proven, stop and give the user the resolved path and read-only findings.
-
-Replacing the executable must not replace the other tool's data. The first-party CLI updates only its own `registry` and `tokens` fields in shared `~/.skillhub` JSON files and preserves unknown fields owned by compatible tools. Do not replace the CLI with raw HTTP downloads: the CLI validates the resolved version, package fingerprint, destination ownership, and local changes. Never rewrite or delete unknown fields in shared SkillHub configuration or credential files.
-
-Before using an operation or flag not shown in this Skill, inspect both live help surfaces for the selected CLI:
-
-```bash
-skillhub help <command>
-skillhub <command> --help
-```
-
-Repository documentation may describe unreleased behavior. If neither live help surface exposes a proposed command or flag, do not use it. Require Node.js 18 or newer when using the npm package.
+Pass `--registry <registry>` on each command. Before using an operation not shown here, inspect `skillhub help <command>` and `skillhub <command> --help`. Preserve credentials and installation records.
 
 ## Choose The Flow
 
-- **Connect SkillHub:** ensure `@global/skillhub-cli` is installed for the current Agent at user scope, then continue the requested operation.
+- **Connect SkillHub:** run a read-only check against the selected Luma instance, then continue the requested operation.
 - **Install an exact Skill:** install the requested coordinate and version directly from this registry; do not search for or substitute a similarly named package.
 - **Discover a Skill:** search this registry first. If it is unavailable or has no suitable result, report that outcome and ask before querying another registry.
 - **Check an upgrade:** inspect only the explicitly selected installed Skill. Never upgrade every installation implicitly.
 
-An explicit request to connect SkillHub authorizes installing the latest first-party CLI globally. It does not authorize removing another `skillhub` launcher, replacing Skill files with local changes, changing registries, publishing content, using elevated privileges, or deleting third-party configuration or credentials. Launcher removal requires the separate, exact confirmation described above.
+Connecting does not authorize removing another `skillhub` launcher, changing registries, or changing existing Skill files.
 
 For namespace synchronization, publishing, removal, repair, or detailed troubleshooting after this helper is installed, read `references/cli-operations.md`. Start with its read-only inspection command and keep the same registry throughout the operation.
 
@@ -73,19 +53,7 @@ skillhub list \
   --json
 ```
 
-If `@global/skillhub-cli` is missing, install this exact guide at user scope:
-
-```bash
-skillhub install @global/skillhub-cli \
-  --scope user \
-  --agent <agent> \
-  --registry <registry> \
-  --json
-```
-
-If that persistent connection fails, report the failure and continue with an explicitly requested target Skill when the CLI can still install it safely. Do not substitute a helper from another registry.
-
-Installation proves that the files reached the selected Agent directory; it does not prove that an already-running Agent session has loaded them. If the current Agent cannot discover the new Skill immediately, report it as installed but not yet loaded and ask the user to start a new session or use that Agent's documented reload mechanism. Do not invent a universal activation command.
+Use the result to confirm the configured source and the Agent inventory. Search the same instance before installing a skill.
 
 ## Search Or Install
 

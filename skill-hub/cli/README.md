@@ -6,7 +6,8 @@ SkillHub CLI is the official command-line tool for SkillHub, designed for search
 
 ```bash
 # Install globally via npm
-npm install -g @astron-team/skillhub
+make cli-install build-cli
+npm install --global "$PWD/cli"
 
 # Or run directly with npx
 npx @astron-team/skillhub@latest version
@@ -58,7 +59,7 @@ The active registry is resolved in the following priority order:
 1. `--registry <url>` command-line argument
 2. `SKILLHUB_REGISTRY` environment variable
 3. `registry` in `~/.skillhub/config.json`
-4. Default value `https://skill.xfyun.cn`
+Provide your Luma instance URL if no registry is configured.
 
 ```bash
 # Temporarily use another registry
@@ -287,7 +288,7 @@ DeepSeek Harness resolves project skills from the nearest Git repository root, w
 ```json
 {
   "schemaVersion": 1,
-  "registry": "https://skill.xfyun.cn",
+  "registry": "https://skills.example.com",
   "namespace": "global",
   "slug": "pdf-parser",
   "version": "1.0.0",
@@ -483,20 +484,7 @@ Statuses such as `SCANNING` and `PENDING_REVIEW` are successful asynchronous sub
 skill is finally published. Check the Web page for the final publish or review state.
 
 ## ⬆️ Self-Update
-
-```bash
-# Check for new version
-skillhub update --check
-
-# Execute update
-skillhub update
-```
-
-Update mechanism:
-- Installed via npm globally: Auto-executes `npm install -g @astron-team/skillhub@latest`
-- Installed via Bun globally: Auto-executes `bun add -g @astron-team/skillhub@latest`
-- Run via npx: Prompts manual update command
-- Unknown installation method: Prompts manual update
+Update the Luma checkout and run `make cli-install build-cli` again.
 
 ## 🔧 Environment Variables
 
@@ -533,7 +521,7 @@ Update mechanism:
 | `skillhub sync pull --namespace <slug> [--skill <slug>]... [options]` | Pull explicitly selected skills from a non-global namespace |
 | `skillhub sync <status\|diff\|push> --namespace <slug> [options]` | Inspect or push a non-global namespace workspace |
 | `skillhub suite <install\|check\|upgrade\|remove> <coordinate> [options]` | Manage a pinned Skill Suite installation |
-| `skillhub update [--check] [--json]` | Check or execute CLI self-update |
+| `skillhub update [--check] [--json]` | Show source update instructions |
 
 ## 🔒 Security Notes
 
@@ -567,7 +555,7 @@ request ID when asking a registry operator to investigate.
 
 ```bash
 # Check if registry is accessible
-curl 'https://skill.xfyun.cn/api/cli/v1/skills/search?q=test&limit=1'
+curl 'https://skills.example.com/api/cli/v1/skills/search?q=test&limit=1'
 
 # Use alternative registry
 skillhub search test --registry https://skillhub.example.com
@@ -596,10 +584,10 @@ skillhub doctor
 
 ## 📚 Documentation
 
-- [SkillHub Homepage](https://skill.xfyun.cn)
-- [GitHub Repository](https://github.com/iflytek/skillhub)
-- [CLI Documentation](https://github.com/iflytek/skillhub/blob/main/docs/skillhub/en/guide/cli.md)
-- [Issue Tracker](https://github.com/iflytek/skillhub/issues)
+- [Luma Skill Hub](https://songhonglei.github.io/luma-skill/skill-hub/)
+- [GitHub Repository](https://github.com/Songhonglei/luma-skill)
+- [CLI Documentation](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/docs/skillhub/en/guide/cli.md)
+- [Issue Tracker](https://github.com/Songhonglei/luma-skill/issues)
 
 ## 📄 License
 

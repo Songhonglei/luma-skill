@@ -28,6 +28,7 @@ import { registerInstallTool } from './install-tool.js';
 import type { ConversationSearchContext, ConversationSearchResult } from './search-tool.js';
 import type { RegistryConnectionTest, CatalogContext, CatalogLabels, CatalogPageResult, CatalogSort, ModuleAvailability, ReviewPage, ConversationDetail, SkillDetail, SkillList, VersionPage } from './types.js';
 import { RegistryAdapter, RegistryError } from './registry-adapter.js';
+import { activeRegistryAddress } from './registry-source.js';
 import { LocalRuntime } from './local-runtime.js';
 import { FavoritesStore, FavoritesError, validateFavoriteSkill } from './favorites-store.js';
 import type { FavoriteList, FavoriteSkill, FavoriteVersion } from './types.js';
@@ -144,7 +145,7 @@ export class SkillHubService extends TypertRemoteService {
   }
 
   private refreshSource(): void {
-    const source = this.configuration.get().registryUrl.trim();
+    const source = activeRegistryAddress(this.configuration.get().registryUrl.trim());
     if (source === this.sourceInput) return;
     let registry: RegistryAdapter | undefined;
     try { registry = source ? new RegistryAdapter(source) : undefined; }

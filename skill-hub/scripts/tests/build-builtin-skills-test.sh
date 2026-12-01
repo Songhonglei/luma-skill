@@ -18,8 +18,8 @@ python3 "$BUILDER" --output "$second"
 
 cmp "$first/artifacts.json" "$second/artifacts.json"
 
-# The web guide has enterprise registry discovery and shares the reviewed
-# instruction body with the installable helper.
+# The Luma guide uses a client built from this source. The imported helper
+# retains the historical upstream download guidance.
 python3 - \
   "$REPO_ROOT/builtin-skills/skills/skillhub-cli/SKILL.md" \
   "$REPO_ROOT/web/src/docs/skill.md.template" <<'PY'
@@ -28,7 +28,10 @@ import sys
 
 builtin, web = (Path(path).read_text(encoding="utf-8") for path in sys.argv[1:])
 start = "Use only an absolute HTTP(S) URL."
-assert builtin[builtin.index(start):] == web[web.index(start):]
+assert start in builtin and start in web
+assert "Luma Skill Hub source" in web
+assert "npm install --global @astron-team/skillhub" not in web
+assert "skillhub install @global/skillhub-cli" not in web
 for field in ("name: skillhub-cli", "version: 2.0.2", "license: Apache-2.0"):
     assert field in web.split("---", 2)[1].splitlines(), field
 assert "Ask for the registry URL" in web[:web.index(start)]

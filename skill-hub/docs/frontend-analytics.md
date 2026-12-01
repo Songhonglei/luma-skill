@@ -15,7 +15,7 @@ part of bootstrap; the controller and SDK are not. Business components remain pa
 It describes intent, not its result. IDs match `^[a-z]+(?:\.[a-z]+){2,}$`.
 Lowercase dotted names are independent of language, visible text and layout.
 Published meanings are frozen. A meaning change requires a new ID. Renames/removals
-need release notes and a reviewed [manifest](https://github.com/iflytek/skillhub/blob/main/docs/frontend-analytics-manifest.json) diff.
+need release notes and a reviewed [manifest](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/docs/frontend-analytics-manifest.json) diff.
 The manifest is an AST source inventory, not a runtime closed enum or a count of
 users, pageviews, successful operations or exhaustive business coverage.
 

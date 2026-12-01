@@ -155,8 +155,8 @@ version compatibility, and any PII excluded from an export.
 
 ## Security and incident handling
 
-Report vulnerabilities privately to the Luma Skill maintainers or to the
-affected instance operator. For upstream code, use the
+Report vulnerabilities to the affected instance operator or use
+[private vulnerability reporting](https://github.com/Songhonglei/luma-skill/security/advisories/new). For upstream code, use the
 [iFlytek security policy](https://github.com/iflytek/.github/blob/main/SECURITY.md).
 
 Instance operators remain responsible for monitoring their environments,

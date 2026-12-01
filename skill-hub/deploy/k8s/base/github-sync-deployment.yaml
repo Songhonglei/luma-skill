@@ -24,7 +24,7 @@ spec:
         fsGroup: 10001
       containers:
         - name: github-sync
-          image: ghcr.io/iflytek/skillhub-github-sync:edge
+          image: localhost/luma-skill-hub/skillhub-github-sync:local
           imagePullPolicy: IfNotPresent
           ports:
             - name: health

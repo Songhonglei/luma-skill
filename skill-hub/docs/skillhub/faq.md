@@ -208,7 +208,7 @@ A:
 - 查看服务端镜像版本：
 
 ```bash
-docker image inspect ghcr.io/iflytek/skillhub-server:latest --format '{{index .Config.Labels "org.opencontainers.image.version"}}'
+docker image inspect localhost/luma-skill-hub/skillhub-server:local --format '{{index .Config.Labels "org.opencontainers.image.version"}}'
 ```
 
 - 查看 CLI 版本：`skillhub version`。
@@ -313,11 +313,9 @@ A: 不会。概述说明套装适用任务、成员分工和使用边界，供�
 
 A: 可以通过以下方式获取帮助：
 
-- **GitHub Issues**: https://github.com/iflytek/skillhub/issues
+- **GitHub Issues**: https://github.com/Songhonglei/luma-skill/issues
 - **在线文档**：[SkillHub](./index.html)
 - **文档**: 参考项目 README.md
-- **社区讨论**: https://github.com/iflytek/skillhub/discussions
-
 ## Q: 本地开发启动失败怎么办？
 
 A: `make dev-all` 后端启动失败时，会显示详细的错误提示。常见问题：

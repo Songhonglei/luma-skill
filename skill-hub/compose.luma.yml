@@ -1,16 +1,24 @@
 services:
   storage-permissions:
-    image: ${LUMA_SKILL_HUB_SERVER_IMAGE:-localhost/lumaskill-hub-server:v0.2.28}
+    image: ${LUMA_SKILL_HUB_SERVER_IMAGE:-localhost/luma-skill-hub/skillhub-server:${SKILLHUB_VERSION:-local}}
+    pull_policy: ${LUMA_SKILL_HUB_SERVER_PULL_POLICY:-never}
   server:
-    image: ${LUMA_SKILL_HUB_SERVER_IMAGE:-localhost/lumaskill-hub-server:v0.2.28}
+    image: ${LUMA_SKILL_HUB_SERVER_IMAGE:-localhost/luma-skill-hub/skillhub-server:${SKILLHUB_VERSION:-local}}
+    pull_policy: ${LUMA_SKILL_HUB_SERVER_PULL_POLICY:-never}
     build:
-      context: ./server
+      context: ${LUMA_SKILL_HUB_SOURCE_DIR:-.}/server
       dockerfile: Dockerfile
   web:
-    image: ${LUMA_SKILL_HUB_WEB_IMAGE:-localhost/lumaskill-hub-web:v0.2.28}
+    image: ${LUMA_SKILL_HUB_WEB_IMAGE:-localhost/luma-skill-hub/skillhub-web:${SKILLHUB_VERSION:-local}}
+    pull_policy: ${LUMA_SKILL_HUB_WEB_PULL_POLICY:-never}
     build:
-      context: ./web
+      context: ${LUMA_SKILL_HUB_SOURCE_DIR:-.}/web
       dockerfile: Dockerfile
     environment:
       SKILLHUB_WEB_ANALYTICS_CONFIG: ${LUMA_SKILL_HUB_ANALYTICS_CONFIG:-}
       SKILLHUB_WEB_ANALYTICS_UPSTREAM: ${LUMA_SKILL_HUB_ANALYTICS_UPSTREAM:-}
+  github-sync:
+    pull_policy: ${LUMA_SKILL_HUB_SYNC_PULL_POLICY:-never}
+    build:
+      context: ${LUMA_SKILL_HUB_SOURCE_DIR:-.}/github-sync-go
+      dockerfile: Dockerfile

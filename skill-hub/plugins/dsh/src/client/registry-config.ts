@@ -1,3 +1,4 @@
+import { isUpstreamRegistry } from '../host/registry-source.js';
 import type { SkillHubConfig } from '../host/types.js';
 
 export type SavedRegistry = NonNullable<SkillHubConfig['savedRegistries']>[number];
@@ -9,6 +10,7 @@ export function registryAddress(value: string): string {
   if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash) {
     throw new Error('请输入 HTTP 或 HTTPS 实例地址，不包含凭证、查询参数或片段。');
   }
+  if (isUpstreamRegistry(url.hostname)) throw new Error('请填写你的 Luma Skill Hub 实例地址。');
   return url.href.replace(/\/+$/u, '');
 }
 export function sameRegistry(left: string | undefined, right: string | undefined): boolean {

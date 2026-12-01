@@ -144,7 +144,7 @@ unprotected channel.
 
 Report project-related harassment to the Luma Skill maintainers through a
 private channel under the [Code of Conduct](../CODE_OF_CONDUCT.md).
-For security issues, contact the responsible instance operator or maintainer.
+For security issues, contact the responsible instance operator or use [private vulnerability reporting](https://github.com/Songhonglei/luma-skill/security/advisories/new).
 Upstream vulnerabilities follow the
 [iFlytek security policy](https://github.com/iflytek/.github/blob/main/SECURITY.md).
 Keep vulnerability details and personal data out of public issues.

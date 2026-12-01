@@ -15,15 +15,17 @@ exit 0
 SH
 cat >"$TMP/bin/curl" <<'SH'
 #!/bin/sh
-printf '%s\n' "$2" >>"$FETCH_LOG"
-case "$2" in
-  https://raw.githubusercontent.com/iflytek/skillhub/*)
-    path=${2#https://raw.githubusercontent.com/iflytek/skillhub/}
-    # Record the real ref selection, but retrieve fixture files without a network.
-    exec "$REAL_CURL" "$1" "file://$ROOT/${path#*/}" "$3" "$4"
-    ;;
-  *) exec "$REAL_CURL" "$@" ;;
-esac
+for url do
+  case "$url" in
+    https://raw.githubusercontent.com/Songhonglei/luma-skill/*)
+      printf '%s\n' "$url" >>"$FETCH_LOG"
+      path=${url#*/luma-skill/}
+      for last do :; done
+      exec "$REAL_CURL" -fsSL "file://$ROOT/${path#*/skill-hub/}" -o "$last"
+      ;;
+  esac
+done
+exec "$REAL_CURL" "$@"
 SH
 chmod +x "$TMP/bin/docker" "$TMP/bin/curl"
 export PATH="$TMP/bin:$PATH" SKILLHUB_RAW_BASE="file://$ROOT"
@@ -47,17 +49,22 @@ b1() {
     fresh "b1-$ref"
     # Existing analytics installations fetch this overlay even for ps/down/clean.
     touch "$SKILLHUB_HOME/compose.release.analytics.yml"
-    if [ "$ref" = main ]; then unset SKILLHUB_REF; else export SKILLHUB_REF="$ref"; fi
-    run ps --version v0.2.25
+    if [ "$ref" = main ]; then
+      unset SKILLHUB_REF
+      run ps --ref main --version v0.2.25
+    else
+      export SKILLHUB_REF="$ref"
+      run ps --version v0.2.25
+    fi
     printf 'B1 requested URLs (expected ref=%s):\n' "$ref"
     cat "$FETCH_LOG"
-    if ! grep -Fxq "https://raw.githubusercontent.com/iflytek/skillhub/$ref/compose.release.analytics.yml" "$FETCH_LOG"; then
+    if ! grep -Fxq "https://raw.githubusercontent.com/Songhonglei/luma-skill/$ref/skill-hub/compose.release.analytics.yml" "$FETCH_LOG"; then
       printf 'FAIL: --version changed file ref from %s\n' "$ref"
       broken=true
     fi
   done
   # An env ref equal to the image tag must still be carried into lifecycle commands.
-  run up --version x --no-scanner
+  run up --version x --server-image registry.example.test/luma/skillhub-server --web-image registry.example.test/luma/skillhub-web --no-scanner
   if ! grep -q 'sh -s -- ps --ref x --version x' "$TMP/output"; then
     printf 'FAIL: lifecycle omitted environment ref equal to version\n'
     broken=true

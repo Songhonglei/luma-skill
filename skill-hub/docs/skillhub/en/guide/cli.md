@@ -27,7 +27,8 @@ For directory conflicts, inspect source ownership before using `--force`: it doe
 
 ```bash
 # Install globally via npm
-npm install -g @astron-team/skillhub
+make cli-install build-cli
+npm install --global "$PWD/cli"
 
 # Or run directly with npx
 npx @astron-team/skillhub@latest version
@@ -62,7 +63,7 @@ The active registry is resolved in the following priority order:
 1. `--registry <url>` command-line argument
 2. `SKILLHUB_REGISTRY` environment variable
 3. `registry` in `~/.skillhub/config.json`
-4. Default value `https://skill.xfyun.cn`
+Provide your Luma instance URL if no registry is configured.
 
 ```bash
 # Temporarily use another registry
@@ -256,7 +257,7 @@ DeepSeek Harness resolves project skills from the nearest Git repository root, w
 ```json
 {
   "schemaVersion": 1,
-  "registry": "https://skill.xfyun.cn",
+  "registry": "https://skills.example.com",
   "namespace": "global",
   "slug": "pdf-parser",
   "version": "1.0.0",
@@ -410,20 +411,7 @@ Visibility options:
 After the server accepts the submission, the CLI shows its current status and detail URL. `SCANNING` and `PENDING_REVIEW` are asynchronous states, not final publication; check the detail page for completion.
 
 ## Self-Update
-
-```bash
-# Check for new version
-skillhub update --check
-
-# Execute update
-skillhub update
-```
-
-Update mechanism:
-- Installed via npm globally: Auto-executes `npm install -g @astron-team/skillhub@latest`
-- Installed via Bun globally: Auto-executes `bun add -g @astron-team/skillhub@latest`
-- Run via npx: Prompts manual update command
-- Unknown installation method: Prompts manual update
+Update the Luma checkout and run `make cli-install build-cli` again.
 
 ## Environment Variables
 
@@ -445,7 +433,7 @@ Update mechanism:
 
 ```json
 {
-  "registry": "https://skill.xfyun.cn",
+  "registry": "https://skills.example.com",
   "defaultAgent": "codex",
   "lastUpdateCheckAt": "2026-04-28T06:00:00.000Z"
 }
@@ -456,7 +444,7 @@ Update mechanism:
 ```json
 {
   "tokens": {
-    "https://skill.xfyun.cn": "sk_xxx",
+    "https://skills.example.com": "sk_xxx",
     "https://skillhub.example.com": "sk_yyy"
   }
 }
@@ -495,7 +483,7 @@ Error response format:
   "message": "error message",
   "exitCode": 2,
   "details": {
-    "registry": "https://skill.xfyun.cn",
+    "registry": "https://skills.example.com",
     "next": "run `skillhub login`"
   }
 }
@@ -682,7 +670,7 @@ Run `skillhub help sync` for selection, workspace and publishing options. Valida
 skillhub update [--check] [--json]
 ```
 
-Check or execute CLI self-update.
+Show source update instructions.
 
 ## Security Notes
 
@@ -708,7 +696,7 @@ skillhub login --token sk_xxx
 
 ```bash
 # Check if registry is accessible
-curl 'https://skill.xfyun.cn/api/cli/v1/skills/search?q=test&limit=1'
+curl 'https://skills.example.com/api/cli/v1/skills/search?q=test&limit=1'
 
 # Use alternative registry
 skillhub search test --registry https://skillhub.example.com
@@ -763,9 +751,9 @@ skillhub list
 
 ## Related Links
 
-- [SkillHub Homepage](https://skill.xfyun.cn)
-- [GitHub Repository](https://github.com/iflytek/skillhub)
-- [Issue Tracker](https://github.com/iflytek/skillhub/issues)
+- [Luma Skill Hub](https://songhonglei.github.io/luma-skill/skill-hub/)
+- [GitHub Repository](https://github.com/Songhonglei/luma-skill)
+- [Issue Tracker](https://github.com/Songhonglei/luma-skill/issues)
 
 ## License
 

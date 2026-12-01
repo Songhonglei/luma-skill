@@ -16,7 +16,7 @@ spec:
     spec:
       containers:
         - name: scanner
-          image: ghcr.io/iflytek/skillhub-scanner:edge
+          image: ghcr.io/iflytek/skillhub-scanner:v0.2.28
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8000
