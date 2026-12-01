@@ -13,7 +13,7 @@
 | 项目 | 要求或取值 | 检查与生效方式 |
 | --- | --- | --- |
 | Node.js | 最低18，且 npm 可用 | 执行 `node --version`、`npm --version`；更换运行环境后重新打开终端 |
-| 注册中心 | Luma 实例地址 | 优先级为命令参数、`SKILLHUB_REGISTRY`、本地登录配置 |
+| 注册中心 | Luma 实例地址 | 优先级为命令参数、`SKILLHUB_REGISTRY`、本地保存的实例地址 |
 | 安装范围 | `project` 或 `user` | 本页显式使用项目级；用户级位于主目录，不等于所有 Agent 都会自动加载 |
 | 目标 Agent | 本页使用 `codex` | Claude Code 改用 `claude-code`；必须与实际打开项目的 Agent 一致 |
 
@@ -30,19 +30,13 @@ skillhub version
 
 版本命令应输出 `SkillHub CLI` 及实际安装版本。出现命令不存在时，应先检查 npm 全局可执行目录是否位于当前终端的 `PATH`，不要继续执行安装技能命令。
 
-在当前终端设置你的 Luma Skill Hub 地址。兼容 CLI 省略注册中心时可能连接上游站点：
+运行 `skillhub onboard`，按提示输入 Luma 实例地址。有子路径时一并填入。也可直接指定地址：
 
 ```bash
-export SKILLHUB_REGISTRY=https://skillhub.example.com
+skillhub onboard --registry https://skillhub.example.com
 ```
 
-PowerShell 对应设置为：
-
-```powershell
-$env:SKILLHUB_REGISTRY="https://skillhub.example.com"
-```
-
-单次操作也可添加 `--registry https://skillhub.example.com`。不同实例的同名技能不是同一来源；切换来源不会搬迁已安装文件。
+CLI 会匿名检查实例，将地址保存在 `~/.skillhub/config.json`。后续可直接搜索和安装。单条命令的 `--registry` 或环境变量 `SKILLHUB_REGISTRY` 可覆盖此地址。已安装的技能保留原有来源。
 
 ## 2. 搜索技能并核对身份
 

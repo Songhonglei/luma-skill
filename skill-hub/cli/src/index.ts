@@ -6,6 +6,7 @@ import { installCommand, type InstallCommandOptions } from './commands/install'
 import { listCommand, type ListCommandOptions } from './commands/list'
 import { loginCommand } from './commands/login'
 import { logoutCommand } from './commands/logout'
+import { onboardCommand } from './commands/onboard'
 import { publishCommand, type PublishCommandOptions } from './commands/publish'
 import { removeCommand, type RemoveCommandOptions } from './commands/remove'
 import { searchCommand } from './commands/search'
@@ -229,6 +230,17 @@ cli
   .option('--json', 'Output JSON')
   .action((options: { check?: boolean; json?: boolean }) => {
     return runCommand(() => updateCommand(), Boolean(options.json))
+  })
+
+cli
+  .command('onboard', 'Connect to a Luma Skill Hub instance')
+  .option('--registry <url>', 'Luma Skill Hub URL')
+  .option('--json', 'Output JSON')
+  .action((options: { json?: boolean }) => {
+    return runCommand(() => {
+      const registry = rawStringOption(process.argv.slice(2), '--registry')
+      return onboardCommand({ ...options, ...(registry === undefined ? {} : { registry }) })
+    }, Boolean(options.json))
   })
 
 cli

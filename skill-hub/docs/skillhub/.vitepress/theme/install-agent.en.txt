@@ -1,0 +1,10 @@
+Help me install a skill from Luma Skill Hub.
+
+If I explicitly ask for a local Luma installation, check Docker Compose v2, existing configuration, and port availability. Follow the local deployment instructions in skill-hub/README.md, then use the resulting instance address for the steps below.
+
+1. Ask me for any missing details: the Luma instance URL, the skill, and the target agent. Confirm project or user scope when ready to install. If I supplied a skill coordinate, use it directly.
+2. Check that the Luma CLI is available (skillhub onboard --help). If needed, get the source from https://github.com/Songhonglei/luma-skill and follow cli/RELEASE.md inside skill-hub to build and install it.
+3. Run skillhub onboard --registry <Luma instance URL> to check and save the address. If you need a skill coordinate, find it with skillhub search "<keyword>". Use the version I requested if one was specified. Use skillhub login for restricted access and ask me to authorize in the browser.
+4. In the target project root, install with the confirmed settings, for example:
+   skillhub install @<space>/<skill> --version <version> --scope <project|user> --agent <agent profile>
+5. Run skillhub list and check that the target directory contains SKILL.md. Tell me the skill coordinate, version, install path, and how to load it in my agent. Stop after installation.

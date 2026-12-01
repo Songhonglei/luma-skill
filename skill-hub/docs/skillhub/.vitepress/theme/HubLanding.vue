@@ -1,124 +1,375 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, ref } from 'vue'
 import { useData, withBase } from 'vitepress'
+import installScript from './install-local.sh?raw'
+import agentPromptZh from './install-agent.zh.txt?raw'
+import agentPromptEn from './install-agent.en.txt?raw'
 
 const { lang } = useData()
 const english = computed(() => lang.value === 'en')
 const guide = computed(() => english.value ? '/en/guide/' : '/guide/')
+
+const screenshots = [
+  { file: 'luma-home.png', width: 1440, height: 860 },
+  { file: 'skill-discovery-search.png', width: 1440, height: 650 },
+  { file: 'luma-publish.png', width: 1440, height: 1333 },
+  { file: 'luma-skill-review.png', width: 1440, height: 550 },
+  { file: 'luma-version-diff.png', width: 1440, height: 550 },
+  { file: 'luma-console.png', width: 1440, height: 900 },
+  { file: 'luma-space-management.png', width: 1440, height: 900 },
+  { file: 'luma-platform-admin.png', width: 1440, height: 900 },
+  { file: 'luma-operating-modes.png', width: 1440, height: 900 },
+]
+
 const copy = computed(() => english.value ? {
-  title: 'The skill registry your team runs',
-  intro: 'Publish agent skills, choose who can use them, and install the exact version your work depends on.',
-  deploy: 'Deploy with Docker',
+  title: 'A powerful, self-hosted enterprise skill registry with flexible controls',
+  intro: 'Find, publish, and review agent skills in one self-hosted hub. Install the exact version your work depends on.',
+  deploy: 'Install locally',
   start: 'Install your first skill',
-  image: 'Luma Skill Hub home with skill search, popular downloads, and recent releases',
-  caption: 'Skill registry · screenshot from a test installation',
-  modesTitle: 'Choose how your team publishes',
-  modes: [
-    { title: 'Agile', description: 'Your own public skills go live after security checks. Owners review contributions.' },
-    { title: 'Standard', description: 'Share one global space. Platform administrators review public releases.' },
-    { title: 'Advanced', description: 'Manage several spaces with their own membership and review scopes.' },
+  gallery: 'Product screenshots',
+  carousel: 'carousel',
+  slide: 'slide',
+  previous: 'Previous screenshot',
+  next: 'Next screenshot',
+  slides: [
+    { title: 'Skill hub', description: 'See popular downloads and recent releases.' },
+    { title: 'Discovery', description: 'Search skills and narrow results by tag.' },
+    { title: 'Publishing', description: 'Upload a package, set visibility, and submit it.' },
+    { title: 'Skill review', description: 'See pending releases in the review queue.' },
+    { title: 'Version diff', description: 'See which lines were added or removed in each file.' },
+    { title: 'Console', description: 'Manage your published skills, suites, and applications.' },
+    { title: 'Spaces', description: 'Create team spaces and see your role in each one.' },
+    { title: 'Platform admin', description: 'Manage sign-in, user access, and platform policies.' },
+    { title: 'Operating modes', description: 'Set the review and access rules for your team.' },
   ],
-  compare: 'Compare operating modes',
+  featuresTitle: 'Core features',
+  features: [
+    { title: 'Find the right skill', description: 'Search by keyword or tag, then read the instructions before you install.', label: 'Browse skills', path: 'skill-discovery' },
+    { title: 'Publish what already works', description: 'Upload a ZIP or folder, or import from a supported link.', label: 'Publish a skill', path: 'skill-publish' },
+    { title: 'Review before release', description: 'Use security checks and a review queue to see what is ready to publish.', label: 'See how reviews work', path: 'review' },
+    { title: 'Keep track of changes', description: 'Read the file diff and install a specific version when consistency matters.', label: 'Work with versions', path: 'cli', anchor: '#install' },
+    { title: 'Give each team its own space', description: 'Set who can see a skill and who can approve it. Choose from three operating modes.', label: 'Compare operating modes', path: 'operating-modes' },
+    { title: 'Install your toolkit together', description: 'Bundle the skills your team uses together so colleagues can install them as a suite.', label: 'Explore suites', path: 'skill-suites' },
+    { title: 'Install into your usual tools', description: 'Save your instance address with the CLI, then install into Codex, Claude Code, or another supported agent.', label: 'Connect your agent', path: 'cli' },
+    { title: 'Host it on your infrastructure', description: 'Deploy with Docker Compose or Kubernetes and manage your own skill storage.', label: 'See deployment options', path: 'deployment' },
+  ],
+  installTitle: 'Install and connect',
+  install: {
+    docker: {
+      title: 'Docker',
+      intro: 'Paste the script into Bash or Zsh with Git, OpenSSL, and Docker Compose v2. It builds Luma from source and opens port 18080 on loopback.',
+      detail: 'Sign in at http://127.0.0.1:18080 as admin. The generated password is in luma-skill/skill-hub/.env.release.',
+      link: 'Deployment guide',
+      path: 'deployment',
+      copy: 'Copy install script',
+    },
+    agent: {
+      title: 'For an agent',
+      intro: 'Send these instructions to your agent to set up a local Luma instance or connect to an existing one and install a skill.',
+      detail: 'If you already have an instance, provide its address and the skill name.',
+      link: 'CLI guide',
+      path: 'cli',
+      copy: 'Copy for agent',
+    },
+  },
+  copied: 'Copied',
+  copyFailed: 'Select the script and copy it manually.',
   source: 'Source and license',
 } : {
-  title: '团队自己的技能库',
-  intro: '集中发布 Agent 技能，设置可见范围，按指定版本安装。',
-  deploy: '用 Docker 部署',
+  title: '功能强大、管控灵活的企业自托管技能库',
+  intro: '在自托管的技能库里搜索、发布和审核 Agent 技能，并按指定版本安装。',
+  deploy: '本机安装',
   start: '安装首个技能',
-  image: 'Luma Skill Hub 首页，展示技能搜索、热门下载和最新发布',
-  caption: '技能库首页 · 测试环境截图',
-  modesTitle: '按团队需要选择运营模式',
-  modes: [
-    { title: '敏捷', description: '自己的公开技能通过安全检查后生效。贡献由技能所有者审核。' },
-    { title: '普通', description: '全员共用一个空间，公开发布由平台管理员审核。' },
-    { title: '高级', description: '按空间管理成员和技能，各空间处理自己的审核。' },
+  gallery: '产品截图',
+  carousel: '轮播',
+  slide: '截图',
+  previous: '上一张截图',
+  next: '下一张截图',
+  slides: [
+    { title: '技能库', description: '浏览热门下载和最新发布。' },
+    { title: '搜索技能', description: '用关键词和标签找到合适的技能。' },
+    { title: '发布技能', description: '从上传技能包、填写发布信息到提交。' },
+    { title: '技能审核', description: '在审核中心查看待审的发布申请。' },
+    { title: '版本对比', description: '逐文件核对新增和删除的行。' },
+    { title: '控制台', description: '管理自己发布的技能、套件和提交的申请。' },
+    { title: '空间管理', description: '创建团队空间，查看自己在各空间的角色。' },
+    { title: '平台管理', description: '集中管理登录、账号准入和站点配置。' },
+    { title: '运营模式', description: '按团队需要设置审核和访问规则。' },
   ],
-  compare: '查看三档规则',
+  featuresTitle: '核心功能',
+  features: [
+    { title: '好用的技能，搜得到', description: '按关键词和标签找技能，打开详情先看怎么用。', label: '浏览技能', path: 'skill-discovery' },
+    { title: '把现成的技能发出来', description: 'ZIP、文件夹或支持的外链，都能直接提交。', label: '发布技能', path: 'skill-publish' },
+    { title: '上线前把好关', description: '先做安全扫描，再根据团队规则送审，提交人随时能查结果。', label: '查看审核流程', path: 'review' },
+    { title: '每次更新都有据可查', description: '逐文件看增删变化，需要稳定环境时就锁定版本安装。', label: '按版本安装', path: 'cli', anchor: '#install' },
+    { title: '团队有自己的空间', description: '成员和技能按空间管理，发布审核可按需选用敏捷、普通或高级模式。', label: '查看三档规则', path: 'operating-modes' },
+    { title: '常用技能，成套装', description: '把同一项工作要用的技能放进套件，团队成员可以一起安装。', label: '了解套件', path: 'skill-suites' },
+    { title: '沿用熟悉的工具', description: 'CLI 只需保存一次实例地址，就能把技能装进 Codex、Claude Code 等工具。', label: '接入 Agent', path: 'cli' },
+    { title: '部署在自己的环境', description: '支持 Docker Compose 和 Kubernetes，技能文件放在你选择的存储里。', label: '查看部署方式', path: 'deployment' },
+  ],
+  installTitle: '安装与接入',
+  install: {
+    docker: {
+      title: 'Docker 安装',
+      intro: '在装有 Git、OpenSSL 和 Docker Compose v2 的 Bash 或 Zsh 终端粘贴脚本。脚本从源码构建，Web 仅在本机 18080 端口开放。',
+      detail: '启动后打开 http://127.0.0.1:18080，用 admin 和 luma-skill/skill-hub/.env.release 中生成的密码登录。',
+      link: '部署指南',
+      path: 'deployment',
+      copy: '复制安装脚本',
+    },
+    agent: {
+      title: '给 Agent',
+      intro: '把右侧内容发给 Agent，由它部署本机 Luma，或接入已有实例并安装技能。',
+      detail: '已有实例时，提供实例地址和想安装的技能名称。',
+      link: 'CLI 使用指南',
+      path: 'cli',
+      copy: '复制给 Agent',
+    },
+  },
+  copied: '已复制',
+  copyFailed: '请选中脚本手动复制。',
   source: '源码与许可证',
+})
+
+const slides = computed(() => screenshots.map((image, index) => ({ ...image, ...copy.value.slides[index]! })))
+const track = ref<HTMLElement>()
+const active = ref(0)
+const announcement = ref('')
+let target: number | undefined
+let scrollTimer: ReturnType<typeof setTimeout> | undefined
+
+function slideLabel(index: number) {
+  return `${index + 1} / ${slides.value.length} · ${slides.value[index]!.title}`
+}
+
+function settleSlide() {
+  const element = track.value
+  if (!element?.clientWidth) return
+  target = undefined
+  const index = Math.min(slides.value.length - 1, Math.max(0, Math.round(element.scrollLeft / element.clientWidth)))
+  if (active.value === index) return
+  active.value = index
+  announcement.value = slideLabel(index)
+}
+
+function queueSlideUpdate() {
+  clearTimeout(scrollTimer)
+  scrollTimer = setTimeout(settleSlide, 140)
+}
+
+function showSlide(index: number, wrap = false) {
+  const element = track.value
+  const slide = element?.children.item(index)
+  if (!element || !(slide instanceof HTMLElement)) return
+  target = index
+  element.scrollTo({ left: slide.offsetLeft, behavior: wrap ? 'instant' : 'auto' })
+  queueSlideUpdate()
+}
+
+function moveSlide(offset: number) {
+  const index = (target ?? active.value) + offset
+  const count = slides.value.length
+  showSlide((index + count) % count, index < 0 || index >= count)
+}
+
+const installModes = ['docker', 'agent'] as const
+type InstallMode = typeof installModes[number]
+const installMode = ref<InstallMode>('docker')
+const installText = computed(() => ({
+  docker: installScript.trim(),
+  agent: (english.value ? agentPromptEn : agentPromptZh).trim(),
+}))
+const copyStatus = ref('')
+let copyTimer: ReturnType<typeof setTimeout> | undefined
+let copyAttempt = 0
+
+function resetCopyStatus() {
+  clearTimeout(copyTimer)
+  copyStatus.value = ''
+  return ++copyAttempt
+}
+
+function selectInstallMode(mode: InstallMode) {
+  if (installMode.value === mode) return
+  installMode.value = mode
+  resetCopyStatus()
+}
+
+function navigateInstallTabs(event: KeyboardEvent) {
+  const index = installModes.indexOf(installMode.value)
+  const destinations: Partial<Record<string, InstallMode>> = {
+    ArrowLeft: installModes[(index + installModes.length - 1) % installModes.length],
+    ArrowRight: installModes[(index + 1) % installModes.length],
+    Home: installModes[0],
+    End: installModes[installModes.length - 1],
+  }
+  const next = destinations[event.key]
+  if (!next) return
+  event.preventDefault()
+  selectInstallMode(next)
+  document.getElementById(`hub-install-tab-${next}`)?.focus()
+}
+
+async function copyInstallText() {
+  const attempt = resetCopyStatus()
+  let message: string
+  try {
+    await navigator.clipboard.writeText(installText.value[installMode.value])
+    message = copy.value.copied
+  } catch {
+    message = copy.value.copyFailed
+  }
+  if (attempt !== copyAttempt) return
+  copyStatus.value = message
+  copyTimer = setTimeout(() => { copyStatus.value = '' }, 2500)
+}
+
+onBeforeUnmount(() => {
+  clearTimeout(scrollTimer)
+  clearTimeout(copyTimer)
 })
 </script>
 
 <template>
   <div class="hub-landing">
     <section class="hub-hero" aria-labelledby="hub-title">
-      <div class="hub-shell">
+      <div class="hub-shell hub-hero-grid">
         <div class="hub-intro">
           <h1 id="hub-title">{{ copy.title }}</h1>
           <p>{{ copy.intro }}</p>
           <div class="hub-actions">
-            <a class="hub-primary" :href="withBase(guide + 'deployment.html')">{{ copy.deploy }} <span aria-hidden="true">↗</span></a>
+            <a class="hub-primary" href="#local-install">{{ copy.deploy }} <span aria-hidden="true">↓</span></a>
             <a class="hub-secondary" :href="withBase(english ? '/en/quickstart.html' : '/quickstart.html')">{{ copy.start }}</a>
           </div>
         </div>
-        <figure class="hub-preview">
-          <img :src="withBase('/screenshots/luma-home.png')" :alt="copy.image" width="1440" height="860" fetchpriority="high">
-          <figcaption>{{ copy.caption }}</figcaption>
-        </figure>
+
+        <section class="hub-gallery" :aria-roledescription="copy.carousel" :aria-label="copy.gallery">
+          <div class="hub-gallery-controls">
+            <span class="hub-slide-count" aria-hidden="true">{{ active + 1 }} / {{ slides.length }}</span>
+            <div class="hub-arrows">
+              <button type="button" :aria-label="copy.previous" @click="moveSlide(-1)">←</button>
+              <button type="button" :aria-label="copy.next" @click="moveSlide(1)">→</button>
+            </div>
+          </div>
+          <div ref="track" class="hub-track" tabindex="0" role="group" :aria-label="copy.gallery" @scroll.passive="queueSlideUpdate">
+            <figure
+              v-for="(slide, index) in slides" :key="slide.file"
+              role="group" :aria-roledescription="copy.slide" :aria-label="slideLabel(index)"
+            >
+              <img
+                :src="withBase('/screenshots/' + slide.file)" :alt="slide.description"
+                :width="slide.width" :height="slide.height" :loading="index === 0 ? 'eager' : 'lazy'"
+                :fetchpriority="index === 0 ? 'high' : 'low'"
+              >
+            </figure>
+          </div>
+          <div class="hub-caption">
+            <strong>{{ slides[active]!.title }}</strong>
+            <p>{{ slides[active]!.description }}</p>
+          </div>
+          <div class="hub-markers" role="group" :aria-label="copy.gallery">
+            <button
+              v-for="(slide, index) in slides" :key="slide.file"
+              type="button" :aria-label="slideLabel(index)" :aria-current="index === active ? 'true' : undefined"
+              @click="showSlide(index)"
+            >{{ slide.title }}</button>
+          </div>
+          <p class="hub-sr-only" role="status">{{ announcement }}</p>
+        </section>
       </div>
     </section>
 
-    <section class="hub-modes hub-shell" aria-labelledby="hub-modes-title">
-      <div class="hub-section-heading">
-        <h2 id="hub-modes-title">{{ copy.modesTitle }}</h2>
-        <a :href="withBase(guide + 'operating-modes.html')">{{ copy.compare }} <span aria-hidden="true">→</span></a>
-      </div>
-      <ul class="hub-mode-list">
-        <li v-for="mode in copy.modes" :key="mode.title">
-          <h3>{{ mode.title }}</h3>
-          <p>{{ mode.description }}</p>
+    <section class="hub-shell hub-features" aria-labelledby="hub-features-title">
+      <h2 id="hub-features-title">{{ copy.featuresTitle }}</h2>
+      <ul class="hub-feature-list">
+        <li v-for="feature in copy.features" :key="feature.path">
+          <h3>{{ feature.title }}</h3>
+          <p>{{ feature.description }}</p>
+          <a :href="withBase(guide + feature.path + '.html' + (feature.anchor || ''))">{{ feature.label }} <span aria-hidden="true">→</span></a>
         </li>
       </ul>
-      <a class="hub-source" href="https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/UPSTREAM.md">{{ copy.source }}</a>
     </section>
+
+    <section id="local-install" class="hub-shell hub-install" aria-labelledby="hub-install-title">
+      <div class="hub-install-info">
+        <h2 id="hub-install-title">{{ copy.installTitle }}</h2>
+        <p>{{ copy.install[installMode].intro }}</p>
+        <p>{{ copy.install[installMode].detail }}</p>
+        <a :href="withBase(guide + copy.install[installMode].path + '.html')">{{ copy.install[installMode].link }} <span aria-hidden="true">→</span></a>
+      </div>
+      <div class="hub-terminal">
+        <div class="hub-terminal-toolbar">
+          <div class="hub-install-tabs" role="tablist" :aria-label="copy.installTitle" @keydown="navigateInstallTabs">
+            <button
+              v-for="mode in installModes" :id="'hub-install-tab-' + mode" :key="mode"
+              type="button" role="tab" :aria-selected="mode === installMode"
+              :aria-controls="'hub-install-panel-' + mode" :tabindex="mode === installMode ? 0 : -1"
+              @click="selectInstallMode(mode)"
+            >{{ copy.install[mode].title }}</button>
+          </div>
+          <button type="button" @click="copyInstallText">{{ copy.install[installMode].copy }}</button>
+        </div>
+        <div
+          v-for="mode in installModes" :id="'hub-install-panel-' + mode" :key="mode"
+          role="tabpanel" :aria-labelledby="'hub-install-tab-' + mode" :hidden="mode !== installMode"
+        >
+          <pre :class="{ 'hub-agent-text': mode === 'agent' }" tabindex="0" :aria-label="copy.install[mode].title"><code v-text="installText[mode]" /></pre>
+        </div>
+        <p class="hub-copy-status" role="status">{{ copyStatus }}</p>
+      </div>
+    </section>
+    <footer class="hub-shell hub-footer">
+      <a href="https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/UPSTREAM.md">{{ copy.source }}</a>
+    </footer>
   </div>
 </template>
 
 <style scoped>
 .hub-landing {
-  --hub-navy: #0c2137;
-  --hub-blue: #1d57ba;
-  --hub-light-blue: #c8ddff;
+  --hub-navy: #0c2036;
+  --hub-panel: #142f4e;
+  --hub-ice: #c8ddff;
   --hub-white: #f5f9ff;
-  --hub-line: rgb(203 222 251 / 26%);
+  --hub-line: #617b98;
   --hub-ink: var(--vp-c-text-1);
   --hub-muted: var(--vp-c-text-2);
   --hub-border: var(--vp-c-divider);
+  --hub-link: var(--vp-c-brand-1);
   color: var(--hub-ink);
 }
 
-.hub-hero {
-  background: radial-gradient(ellipse at 72% 65%, #244f83 0, var(--hub-navy) 69%);
-  color: var(--hub-white);
-}
-
 .hub-shell {
-  width: min(100% - 3rem, 75rem);
+  width: min(calc(100% - 3rem), 76rem);
   margin-inline: auto;
 }
 
-.hub-hero .hub-shell {
+.hub-hero {
+  background: radial-gradient(ellipse at 74% 25%, var(--hub-panel), var(--hub-navy) 76%);
+  color: var(--hub-white);
+}
+
+.hub-hero-grid {
   display: grid;
-  grid-template-columns: minmax(17rem, .85fr) minmax(0, 1.6fr);
+  grid-template-columns: minmax(15rem, .9fr) minmax(0, 1.6fr);
   align-items: center;
   gap: clamp(1.5rem, 4vw, 4rem);
-  padding-block: clamp(3rem, 8vw, 6.75rem);
+  padding-block: clamp(2.5rem, 5vw, 5rem);
 }
 
 .hub-intro h1 {
   margin: 0;
-  font-family: 'Songti SC', 'Noto Serif CJK SC', 'Georgia', serif;
-  font-size: clamp(2.35rem, 1.25rem + 3vw, 4.25rem);
+  font-family: 'Songti SC', 'Noto Serif CJK SC', Georgia, serif;
+  font-size: clamp(1.9rem, 1.35rem + 1.6vw, 3rem);
   font-weight: 700;
-  line-height: 1.16;
+  line-height: 1.18;
   text-wrap: balance;
 }
 
 .hub-intro p {
-  max-width: 32ch;
-  margin-block: 1.25rem 1.75rem;
-  color: var(--hub-light-blue);
-  font-size: 1rem;
-  line-height: 1.7;
+  max-width: 36ch;
+  margin-block: 1rem 1.5rem;
+  color: var(--hub-ice);
+  line-height: 1.75;
 }
 
 .hub-actions {
@@ -127,14 +378,20 @@ const copy = computed(() => english.value ? {
   gap: .625rem;
 }
 
-.hub-actions a {
-  display: inline-flex;
-  min-height: 2.75rem;
-  align-items: center;
-  gap: .65rem;
+.hub-actions a,
+.hub-gallery button,
+.hub-terminal button {
+  min-height: 2.5rem;
   border: 1px solid var(--hub-line);
-  border-radius: .4rem;
-  padding: .55rem .9rem;
+  border-radius: .5rem;
+}
+
+.hub-actions a,
+.hub-terminal button {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  padding: .4rem .85rem;
   font-weight: 650;
 }
 
@@ -147,106 +404,307 @@ const copy = computed(() => english.value ? {
   color: var(--hub-white);
 }
 
-.hub-actions a:hover {
-  border-color: var(--hub-light-blue);
-  text-decoration: underline;
-  text-underline-offset: .2em;
-}
-
-.hub-preview {
+.hub-gallery {
   min-width: 0;
-  margin: 0;
+  overflow: hidden;
   border: 1px solid var(--hub-line);
-  border-radius: .85rem;
+  border-radius: .9rem;
   background: var(--hub-navy);
-  box-shadow: 0 1.5rem 4rem rgb(4 13 24 / 34%);
+  box-shadow: 0 1.25rem 3.25rem rgb(0 0 0 / 25%);
 }
 
-.hub-preview img {
-  display: block;
-  border-radius: .8rem .8rem 0 0;
-  width: 100%;
-  height: auto;
+.hub-gallery-controls,
+.hub-terminal-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  padding: .5rem .875rem;
 }
 
-.hub-preview figcaption {
-  padding: .65rem .9rem;
-  color: var(--hub-light-blue);
+.hub-slide-count {
+  color: var(--hub-ice);
+  font-variant-numeric: tabular-nums;
   font-size: .8125rem;
 }
 
-.hub-modes {
-  padding-block: clamp(2.25rem, 5vw, 4rem);
-}
-
-.hub-section-heading {
+.hub-arrows {
   display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: .75rem 2rem;
-  margin-bottom: 1.25rem;
+  gap: .375rem;
 }
 
-.hub-section-heading h2 {
+.hub-gallery button,
+.hub-terminal button {
+  cursor: pointer;
+}
+
+.hub-arrows button {
+  min-width: 2.5rem;
+  line-height: 1;
+}
+
+.hub-gallery button:hover,
+.hub-terminal button:hover,
+.hub-secondary:hover {
+  background: var(--hub-panel);
+}
+
+.hub-track {
+  position: relative;
+  display: flex;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.hub-track:focus-visible {
+  outline-offset: -2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hub-track { scroll-behavior: smooth; }
+}
+
+.hub-track figure {
+  display: grid;
+  flex: 0 0 100%;
+  min-width: 0;
+  aspect-ratio: 1.77;
+  place-items: center;
+  overflow: hidden;
   margin: 0;
-  font-size: clamp(1.35rem, 1.1rem + 1.3vw, 2rem);
-  font-weight: 680;
-  line-height: 1.3;
+  scroll-snap-align: center;
+  background: var(--hub-panel);
 }
 
-.hub-section-heading a,
-.hub-source {
-  color: var(--vp-c-brand-1);
+.hub-track img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.hub-caption {
+  display: grid;
+  justify-items: center;
+  gap: .2rem;
+  padding: .75rem .875rem .5rem;
+  text-align: center;
+  color: var(--hub-white);
+  line-height: 1.4;
+  font-size: .875rem;
+}
+
+.hub-caption p {
+  color: var(--hub-ice);
+}
+
+.hub-markers {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .375rem;
+  padding: 0 .875rem .875rem;
+}
+
+.hub-markers button {
+  min-height: 2rem;
+  padding: .25rem .75rem;
+  border-color: transparent;
+  border-radius: 999px;
+  background: var(--hub-panel);
+  color: var(--hub-ice);
+  font-size: .8125rem;
+}
+
+.hub-markers button:hover {
+  border-color: var(--hub-line);
+}
+
+.hub-markers button[aria-current="true"] {
+  background: var(--hub-white);
+  color: var(--hub-navy);
+  font-weight: 700;
   text-decoration: underline;
   text-underline-offset: .2em;
 }
 
-.hub-mode-list {
+.hub-landing :is(a, button, [tabindex]):focus-visible {
+  outline: 2px solid var(--hub-link);
+  outline-offset: 2px;
+}
+
+.hub-hero :is(a, button, [tabindex]):focus-visible,
+.hub-terminal :is(button, [tabindex]):focus-visible {
+  outline-color: var(--hub-ice);
+}
+
+.hub-track[tabindex]:focus-visible,
+.hub-terminal pre:focus-visible {
+  outline-offset: -2px;
+}
+
+.hub-features {
+  padding-block: clamp(2rem, 5vw, 4rem);
+}
+
+.hub-landing h2 {
+  margin: 0;
+  font-size: clamp(1.5rem, 1.25rem + 1vw, 2rem);
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.hub-feature-list {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1.25rem;
-  margin: 0 0 1.5rem;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: .75rem;
   padding: 0;
+  margin: 1.25rem 0 0;
   list-style: none;
 }
 
-.hub-mode-list li {
-  padding-block: 1rem;
-  border-block-start: 2px solid var(--hub-blue);
+.hub-feature-list li {
+  display: flex;
+  flex-direction: column;
+  gap: .55rem;
+  padding: 1rem;
+  border: 1px solid var(--hub-border);
+  border-top: 3px solid var(--hub-link);
+  border-radius: .625rem;
+  background: var(--vp-c-bg-soft);
 }
 
-.hub-mode-list h3 {
-  margin: 0 0 .4rem;
-  font-size: 1rem;
+.hub-feature-list h3 {
+  margin: 0;
+  font-size: 1.0625rem;
   font-weight: 700;
 }
 
-.hub-mode-list p {
-  margin: 0;
+.hub-feature-list p,
+.hub-install-info p {
   color: var(--hub-muted);
+  font-size: .9375rem;
   line-height: 1.6;
 }
 
-.hub-source {
-  display: inline-block;
-  border-top: 1px solid var(--hub-border);
-  padding-block-start: .75rem;
+.hub-feature-list a {
+  margin-top: auto;
+  align-self: flex-start;
+  padding-top: .3rem;
+}
+
+.hub-feature-list a,
+.hub-install-info a,
+.hub-footer a {
+  color: var(--hub-link);
+  font-weight: 600;
   font-size: .875rem;
 }
 
-@media (max-width: 49rem) {
-  .hub-shell {
-    width: calc(100% - 2rem);
-  }
+.hub-landing a:hover {
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
 
-  .hub-hero .hub-shell,
-  .hub-mode-list {
-    grid-template-columns: minmax(0, 1fr);
-  }
+.hub-install {
+  display: grid;
+  grid-template-columns: minmax(14rem, .8fr) minmax(0, 1.2fr);
+  align-items: start;
+  gap: clamp(1rem, 4vw, 3rem);
+  border-top: 1px solid var(--hub-border);
+  padding-block: clamp(1.5rem, 4vw, 2.75rem);
+  scroll-margin-top: 5rem;
+}
 
-  .hub-mode-list {
-    gap: 0;
-  }
+.hub-install-info p {
+  margin-block: .75rem;
+  overflow-wrap: anywhere;
+}
+
+.hub-terminal {
+  min-width: 0;
+  border: 1px solid var(--hub-line);
+  border-radius: .75rem;
+  background: var(--hub-navy);
+  color: var(--hub-white);
+}
+
+.hub-terminal-toolbar {
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--hub-line);
+  font-size: .875rem;
+}
+
+.hub-install-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .25rem;
+}
+
+.hub-install-tabs button {
+  min-height: 2.25rem;
+  border-color: transparent;
+  padding-inline: .65rem;
+  color: var(--hub-ice);
+}
+
+.hub-install-tabs button[aria-selected="true"] {
+  border-color: var(--hub-line);
+  background: var(--hub-panel);
+  color: var(--hub-white);
+}
+
+.hub-terminal pre {
+  overflow: auto;
+  max-height: 16rem;
+  margin: 0;
+  padding: .875rem;
+  font-family: var(--vp-font-family-mono);
+  font-size: .8125rem;
+  line-height: 1.55;
+}
+
+.hub-terminal .hub-agent-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.hub-copy-status {
+  min-height: 2rem;
+  padding-inline: .875rem;
+  color: var(--hub-ice);
+  font-size: .875rem;
+}
+
+.hub-footer {
+  padding-block: .875rem 1.5rem;
+  border-top: 1px solid var(--hub-border);
+}
+
+.hub-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 56rem) {
+  .hub-feature-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 45rem) {
+  .hub-shell { width: calc(100% - 2rem); }
+  .hub-hero-grid,
+  .hub-install { grid-template-columns: minmax(0, 1fr); }
+  .hub-markers button { min-height: 2.25rem; }
+}
+
+@media (max-width: 30rem) {
+  .hub-feature-list { grid-template-columns: minmax(0, 1fr); }
 }
 </style>

@@ -15,7 +15,7 @@ skillhub version
 ## 🚀 Quick Start
 
 ```bash
-export SKILLHUB_REGISTRY=https://skills.example.com
+skillhub onboard --registry https://skills.example.com
 
 # Log in interactively with OAuth Device Flow
 skillhub login
@@ -57,7 +57,8 @@ The active registry is resolved in the following priority order:
 1. `--registry <url>` command-line argument
 2. `SKILLHUB_REGISTRY` environment variable
 3. `registry` in `~/.skillhub/config.json`
-Provide your Luma instance URL if no registry is configured.
+
+Run `skillhub onboard` to enter your instance URL, or pass `--registry <url>` with optional `--json` for automation. The CLI checks the address anonymously and saves it on success. Enter the final URL and include any deployment path. Run `skillhub login` when you need authenticated access.
 
 ```bash
 # Temporarily use another registry
@@ -506,6 +507,7 @@ Update the Luma checkout and run `make cli-install build-cli` again.
 |---------|-------------|
 | `skillhub help [command]` | Display help information |
 | `skillhub version [--json]`, `skillhub --version`, `skillhub -v` | Display CLI version |
+| `skillhub onboard [--registry <url>] [--json]` | Check and save a Luma instance address |
 | `skillhub login [--no-open] [--token <token>] [--registry <url>] [--json]` | Log in with OAuth Device Flow or an API token |
 | `skillhub logout [--registry <url>] [--json]` | Remove token for specified registry |
 | `skillhub whoami [--registry <url>] [--token <token>] [--json]` | Validate current token and display user information |
