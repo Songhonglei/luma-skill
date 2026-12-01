@@ -1,10 +1,12 @@
 请用 Luma Skill Hub 安装我需要的技能。
 
-如果我明确要求部署本机 Luma，请先检查 Docker Compose v2、现有配置和端口，再按 Luma 源码下 skill-hub/README.md 的「本地运行」步骤启动。部署成功后，把本机地址用于接下来的安装。
+如果我明确要求部署本机 Luma，先检查 Docker 是否指向本机、Compose v2 是否可用，以及现有安装和端口占用。新装时使用官方落地页「Docker 安装」脚本，仓库中的对应文件是 skill-hub/docs/skillhub/.vitepress/theme/install-local.sh。确认生效端口仅绑定本机，启动后核对实际地址。如果已生成 .env.release 后失败，进入原 skill-hub 目录，沿用配置、COMPOSE_PROJECT_NAME 和两份 Compose 文件，查看 ps 和 logs，修正后重试失败的 build 或 up。保留数据卷。手动按 README 配置本地存储时，还要生成不少于 32 个字符的随机 SKILLHUB_DOWNLOAD_ANON_COOKIE_SECRET，并清空两个 S3 凭证占位值。
 
-1. 如果还缺信息，先问我 Luma 实例地址、要装的技能和目标 Agent。准备安装时，再确认项目级或用户级。已有技能坐标时直接使用。
-2. 检查是否已安装 Luma CLI（skillhub onboard --help）。如需安装，从 https://github.com/Songhonglei/luma-skill 获取源码，在 skill-hub 目录按 cli/RELEASE.md 构建并安装 CLI。
-3. 用 skillhub onboard --registry <Luma 实例地址> 验证并保存地址。还没有坐标时，用 skillhub search "<关键词>" 查找。优先使用我指定的版本。只有访问受限时才用 skillhub login，请我在浏览器完成授权。
-4. 切到目标项目根目录。按确认的范围安装，例如：
-   skillhub install @<空间>/<技能> --version <版本> --scope <project|user> --agent <Agent 标识>
-5. 用 skillhub list 核对安装结果，确认目标目录内有 SKILL.md，然后告诉我技能坐标、版本、安装路径和如何在目标 Agent 中加载。安装完成即可，无需自动运行技能。
+1. 问清缺少的信息：Luma 实例地址、技能、目标 Agent、项目级或用户级。已有技能坐标时直接使用。
+2. 用 skillhub onboard --help 检查 CLI 是否可用。需要安装时，从 https://github.com/Songhonglei/luma-skill 获取源码，在 skill-hub 目录按 cli/RELEASE.md 构建并安装。
+3. 搜索、登录、安装和核对时都用 --registry 指定同一个实例。使用最终访问地址，包含站点子路径。只有我需要保存默认地址时，才运行 skillhub onboard --registry。继承的 SKILLHUB_TOKEN 只有确认属于该实例时才使用，否则在这次命令的环境中移除。
+4. 缺少坐标时用 skillhub search 查找。需要登录时，先说明 skillhub login 会保存实例地址，有其他默认实例时先确认，再请我在浏览器授权。授权过期时在同一实例重新发起登录。环境 Token 失效时从本次命令的环境中移除。已保存的凭证失效时，用 skillhub logout --registry 清除该实例的凭证后重登。登录后仍无权访问时，说明需要的权限。
+5. 从目标项目根目录安装，例如：
+   skillhub install @global/example-skill --registry https://skills.example.com --scope project --agent codex
+   把示例换成已确认的参数。只有指定版本时才加 --version；该版本不可用时请我确认可用版本。遇到目录冲突时，先说明现有内容及路径，等我确认后再处理。
+6. 用 skillhub list --registry 核对目标 Agent、坐标、实际版本和安装路径，再确认目录内有 SKILL.md。告诉我如何加载。安装失败时说明哪个步骤失败、保留了什么、可从哪一步继续。安装完成后停止。
