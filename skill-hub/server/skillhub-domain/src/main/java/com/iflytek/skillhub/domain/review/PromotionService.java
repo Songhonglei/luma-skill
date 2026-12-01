@@ -36,11 +36,8 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Handles promotion requests that copy approved skills into the global
- * namespace.
- *
- * <p>Promotion is intentionally modeled separately from normal review because
- * it creates or updates a distinct target skill lineage.
+ * Approves moves of team skills into the global space. Legacy linked updates
+ * already in the review queue retain their original behavior.
  */
 @Service
 public class PromotionService {
@@ -55,6 +52,7 @@ public class PromotionService {
     }
 
     private final SkillOwnerAccessPolicy ownerAccess;
+    private final GlobalSkillMoveService globalSkillMove;
 
     private final PromotionRequestRepository promotionRequestRepository;
     private final SkillRepository skillRepository;
@@ -85,8 +83,9 @@ public class PromotionService {
                             GovernanceNotificationService governanceNotificationService,
                             EntityManager entityManager,
                             Clock clock,
-                            ObjectMapper objectMapper) {
+                            ObjectMapper objectMapper, GlobalSkillMoveService globalSkillMove) {
         this.ownerAccess = ownerAccess;
+        this.globalSkillMove = globalSkillMove;
         this.promotionRequestRepository = promotionRequestRepository;
         this.skillRepository = skillRepository;
         this.skillVersionRepository = skillVersionRepository;
@@ -138,6 +137,10 @@ public class PromotionService {
         Namespace sourceNamespace = namespaceRepository.findById(sourceSkill.getNamespaceId())
                 .orElseThrow(() -> new DomainNotFoundException("namespace.not_found", sourceSkill.getNamespaceId()));
         assertNamespaceActive(sourceNamespace);
+        if (sourceNamespace.getType() != NamespaceType.TEAM || sourceSkill.getVisibility() == SkillVisibility.PRIVATE
+                || sourceSkill.getSlug().contains("--")) {
+            throw new DomainBadRequestException("promotion.move.source_unavailable");
+        }
 
         if (legacyAuth || !platformRoles.contains("SKILL_ADMIN")) {
             ownerAccess.assertCanWrite(sourceSkill, userId, platformRoles);
@@ -161,13 +164,13 @@ public class PromotionService {
                     throw new DomainBadRequestException("promotion.duplicate_pending", sourceVersionId);
                 });
         PromotionRequest request = new PromotionRequest(sourceSkillId, sourceVersionId, targetNamespaceId, userId);
-        promotionRequestRepository.findActiveInitialBySourceSkillId(sourceSkillId)
-                .ifPresent(initial -> {
-                    Skill target = requireActiveTarget(initial, sourceSkill, targetNamespaceId);
-                    assertTargetVersionAvailable(target.getId(), sourceVersion.getVersion());
-                    request.setRequestKind(PromotionRequestKind.UPDATE);
-                    request.setTargetSkillId(target.getId());
-                });
+        if (promotionRequestRepository.findActiveInitialBySourceSkillId(sourceSkillId).isPresent()) {
+            throw new DomainBadRequestException("promotion.move.legacy_linked");
+        }
+        if (!sourceVersionId.equals(sourceSkill.getLatestVersionId())) {
+            throw new DomainBadRequestException("promotion.move.current_version_required");
+        }
+        assertTargetSkillNotExists(request, sourceSkill);
         PromotionRequest saved = promotionRequestRepository.save(request);
         eventPublisher.publishEvent(new PromotionSubmittedEvent(
                 saved.getId(), saved.getSourceSkillId(), saved.getSourceVersionId(),
@@ -184,8 +187,7 @@ public class PromotionService {
     }
 
     /**
-     * Approves a promotion request and materializes a published copy of the
-     * source version in the target global namespace.
+     * Approves a promotion request and moves the source skill to the global space.
      */
     @Transactional
     public PromotionRequest approvePromotion(Long promotionId, String reviewerId,
@@ -236,38 +238,31 @@ public class PromotionService {
                 .orElseThrow(() -> new DomainNotFoundException("namespace.not_found", sourceSkill.getNamespaceId()));
         assertNamespaceActive(sourceNamespace);
 
-        Skill targetSkill;
-        if (approvedRequest.getRequestKind() == PromotionRequestKind.UPDATE) {
-            PromotionRequest initial = promotionRequestRepository.findActiveInitialBySourceSkillId(sourceSkill.getId())
-                    .orElseThrow(() -> new DomainBadRequestException("promotion.target_inactive", sourceSkill.getId()));
-            targetSkill = requireActiveTarget(initial, sourceSkill, approvedRequest.getTargetNamespaceId());
-            if (!targetSkill.getId().equals(approvedRequest.getTargetSkillId())) {
-                throw new DomainBadRequestException("promotion.target_inactive", sourceSkill.getId());
-            }
-            // Serialize approval with ordinary uploads that lock target Skill before publishing.
-            entityManager.lock(targetSkill, jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
-            entityManager.refresh(targetSkill);
-            assertSkillActive(targetSkill);
-            if (visibilityService != null) { visibilityService.assertNoPendingVisibility(targetSkill.getId()); }
-            assertTargetVersionAvailable(targetSkill.getId(), sourceVersion.getVersion());
-            applySourceVersionMetadata(targetSkill, sourceSkill, sourceVersion);
-        } else {
-            if (promotionRequestRepository.findActiveInitialBySourceSkillId(sourceSkill.getId()).isPresent()) {
-                throw new DomainBadRequestException("promotion.already_promoted", sourceSkill.getId());
-            }
+        if (approvedRequest.getRequestKind() != PromotionRequestKind.UPDATE) {
+            Namespace global = namespaceRepository.findById(approvedRequest.getTargetNamespaceId())
+                    .orElseThrow(() -> new DomainNotFoundException("namespace.not_found", approvedRequest.getTargetNamespaceId()));
             assertTargetSkillNotExists(approvedRequest, sourceSkill);
-            targetSkill = new Skill(approvedRequest.getTargetNamespaceId(), sourceSkill.getSlug(),
-                    sourceSkill.getOwnerId(), SkillVisibility.PUBLIC);
-            applySourceVersionMetadata(targetSkill, sourceSkill, sourceVersion);
-            targetSkill.setSourceSkillId(sourceSkill.getId());
-            targetSkill.setCreatedBy(reviewerId);
-            targetSkill.setUpdatedBy(reviewerId);
-            try {
-                targetSkill = skillRepository.save(targetSkill);
-            } catch (DataIntegrityViolationException ex) {
-                throw duplicateTargetSkillConflict(sourceSkill.getSlug(), ex);
-            }
+            BusinessEventSnapshot before = BusinessEventSnapshot.capture(sourceSkill, reviewerId, "promotion");
+            Skill moved = globalSkillMove.move(sourceSkill.getId(), sourceVersion.getId(), sourceNamespace,
+                    global, reviewerId, approvedRequest.getId());
+            return finishApproval(approvedRequest, moved, sourceVersion, reviewerId, before);
         }
+
+        // Requests already queued before the upgrade still address their legacy linked target.
+        PromotionRequest initial = promotionRequestRepository.findActiveInitialBySourceSkillId(sourceSkill.getId())
+                .orElseThrow(() -> new DomainBadRequestException("promotion.target_inactive", sourceSkill.getId()));
+        Skill targetSkill = requireActiveTarget(initial, sourceSkill, approvedRequest.getTargetNamespaceId());
+        if (!targetSkill.getId().equals(approvedRequest.getTargetSkillId())) {
+            throw new DomainBadRequestException("promotion.target_inactive", sourceSkill.getId());
+        }
+        entityManager.lock(targetSkill, jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
+        entityManager.refresh(targetSkill);
+        assertSkillActive(targetSkill);
+        if (visibilityService != null) {
+            visibilityService.assertNoPendingVisibility(targetSkill.getId());
+        }
+        assertTargetVersionAvailable(targetSkill.getId(), sourceVersion.getVersion());
+        applySourceVersionMetadata(targetSkill, sourceSkill, sourceVersion);
 
         // Create new version copying metadata from source
         SkillVersion newVersion = new SkillVersion(targetSkill.getId(), sourceVersion.getVersion(),
@@ -302,7 +297,12 @@ public class PromotionService {
                 .toList();
         skillFileRepository.saveAll(copiedFiles);
 
-        // Update promotion request with target skill id
+        return finishApproval(approvedRequest, targetSkill, newVersion, reviewerId,
+                BusinessEventSnapshot.capture(sourceSkill, reviewerId, "promotion"));
+    }
+
+    private PromotionRequest finishApproval(PromotionRequest approvedRequest, Skill targetSkill,
+                                             SkillVersion newVersion, String reviewerId, BusinessEventSnapshot source) {
         approvedRequest.setTargetSkillId(targetSkill.getId());
         approvedRequest.setTargetVersionId(newVersion.getId());
         PromotionRequest savedRequest = promotionRequestRepository.save(approvedRequest);
@@ -312,12 +312,12 @@ public class PromotionService {
                 BusinessEventSnapshot.capture(targetSkill, reviewerId, "promotion")));
         eventPublisher.publishEvent(new PromotionApprovedEvent(
                 approvedRequest.getId(), approvedRequest.getSourceSkillId(),
-                reviewerId, approvedRequest.getSubmittedBy(), BusinessEventSnapshot.capture(sourceSkill, reviewerId, "promotion")));
+                reviewerId, approvedRequest.getSubmittedBy(), source));
         governanceNotificationService.notifyUser(
                 approvedRequest.getSubmittedBy(),
                 "PROMOTION",
                 "PROMOTION_REQUEST",
-                promotionId,
+                approvedRequest.getId(),
                 "Promotion approved",
                 AuditDetail.of("status", "APPROVED")
         );
@@ -342,15 +342,9 @@ public class PromotionService {
     }
 
     private void assertTargetSkillNotExists(PromotionRequest approvedRequest, Skill sourceSkill) {
-        for (Skill existing : skillRepository.findByNamespaceIdAndSlug(
-                approvedRequest.getTargetNamespaceId(), sourceSkill.getSlug())) {
-            if (!skillVersionRepository.findBySkillIdAndStatus(
-                            existing.getId(), SkillVersionStatus.PUBLISHED).isEmpty()) {
-                throw duplicateTargetSkillConflict(sourceSkill.getSlug(), null);
-            }
-            if (existing.getOwnerId().equals(sourceSkill.getOwnerId())) {
-                throw duplicateTargetSkillConflict(sourceSkill.getSlug(), null);
-            }
+        if (!skillRepository.findByNamespaceIdAndSlug(
+                approvedRequest.getTargetNamespaceId(), sourceSkill.getSlug()).isEmpty()) {
+            throw new DomainBadRequestException("promotion.target_skill_conflict", sourceSkill.getSlug());
         }
     }
 
@@ -376,14 +370,6 @@ public class PromotionService {
         if (skill.getStatus() != SkillStatus.ACTIVE || skill.isHidden()) {
             throw new DomainBadRequestException("promotion.source_inactive", skill.getId());
         }
-    }
-
-    private DomainBadRequestException duplicateTargetSkillConflict(String slug, Exception cause) {
-        DomainBadRequestException ex = new DomainBadRequestException("promotion.target_skill_conflict", slug);
-        if (cause != null) {
-            ex.initCause(cause);
-        }
-        return ex;
     }
 
     /**

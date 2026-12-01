@@ -124,50 +124,14 @@ Web 端与 CLI 保持同一发布语义，只是在交互上可提供更明确�
 }
 ```
 
-## 2 团队技能提升到全局空间（派生发布）
+## 2 团队技能提升到全局空间
 
-不直接修改原 skill 的 `namespace_id`，而是在全局空间创建新的 skill，保留来源追溯。原团队 skill 继续存在，安装坐标 `@team/skill` 不受影响。
+1. 技能所有者或有权管理员提交当前已发布且可下载的版本。
+2. 平台审核人批准后，技能迁入全局空间，保留原技能和版本 ID。审批记录的来源和目标指向同一技能。
+3. 安装使用全局坐标或原坐标。原坐标继续校验原受众，原先仅空间成员可见的历史版本保留原权限。
+4. 全局标识已占用、来源状态失效或技能有在途事项时，该申请不会更改技能归属。
 
-```
-团队空间技能（已发布）
-    │
-    ▼
-① 技能 owner 或 namespace admin 发起"提升到全局"申请
-    │
-    ▼
-② 创建 promotion_request (source_skill_id, source_version_id, target_namespace_id, status=PENDING)
-    │
-    ▼
-③ 平台管理员审核
-   ├── 通过 →
-   │   ① 在全局空间创建新 skill（source_skill_id = 原 skill ID）
-   │   ② 复制 source_version_id 对应版本的文件和元数据到新 skill（严格使用申请时指定的版本，不取最新）
-   │   ③ 新 skill.visibility = PUBLIC
-   │   ④ promotion_request.target_skill_id = 新 skill ID，status → APPROVED
-   │   ⑤ 搜索索引写入新 skill，同步写入审计日志
-   │   （提升关系唯一事实来源是 promotion_request，UI 查询"是否已提升"通过该表判定）
-   │
-   └── 拒绝 → 记录原因，原技能不受影响
-```
-
-后续版本更新：
-- 全局空间的新 skill 由其 owner 独立管理版本
-- 原团队 skill 可继续独立迭代
-- 两者版本不自动同步。来源 owner 或 namespace 管理员可在团队详情选择已发布版本，再次提交平台提升审核；审核通过后在原全局 skill 上新增版本，不覆盖原有版本
-- 首次或再次提升通过时，全局 skill 的展示名和摘要优先取所选来源版本的 `parsedMetadataJson`（`displayName` / `description`）；该字段为空时回退到审核时来源 skill 的展示信息。非空元数据解析失败会抛错，不会静默回退
-- 申请和审批时均检查目标身份、来源版本状态及全局同号冲突。全局独立上传可以同时待审；不同号版本分别发布，后通过者成为 latest，同号后通过的申请失败
-- 版本号不比较数值高低；例如全局当前 v1.3、团队提交尚未占用的 v1.1，确认提示后仍可提交，审批通过后 v1.1 成为 latest，v1.3 保留在历史
-
-撤销提升：
-- 来源 owner 或 namespace 管理员提交撤销申请，平台管理员审核；平台管理员也可直接执行并留审计
-- 撤销的是关联的整条全局派生 skill，不移动原团队 skill。通过后公众无法访问全局详情、搜索结果和下载，旧全局坐标释放；后台保留提升、撤销及操作审计
-- 共用的对象存储文件继续供团队原技能使用。全局独立发布形成的版本也随该全局 skill 删除；已下载到客户端的文件无法收回
-- 重新提升须重新申请、审核并通过同名冲突检查；原地址可能已被其他技能占用
-
-提升流程当前严格绑定已发布版本：
-
-- promotion request 的 `source_version_id` 必须属于来源 skill 且状态为 `PUBLISHED`；可以选择历史已发布版本，不要求等于 projection 的 `publishedVersion.id`
-- 不允许直接提升 `ownerPreviewVersion`
+新迁移的技能在全局详情管理。存量全局副本仍可走历史撤销流程。迁移、降档和旧副本处理见[全局技能归属](./global-skill-ownership.md)。
 
 ## 3 下载流程
 
@@ -253,7 +217,7 @@ Web 端与 CLI 保持同一发布语义，只是在交互上可提供更明确�
 | `SkillRatedEvent` | 评分提交 | 评分重算 |
 | `SkillSuiteReviewSubmittedEvent` | PUBLIC 或 NAMESPACE_ONLY 套件版本进入待审核 | 事务提交后异步创建 `REVIEW` 类站内通知；团队空间通知其 Owner/Admin，全局空间通知平台技能管理员，通知目标为对应审核任务 |
 | `ReviewCompletedEvent` | 审核完成 | 预留给后续通知能力（当前可不消费） |
-| `SkillPublishedEvent`（提升路径） | 首次提升或提升更新审核通过 | 重建目标全局 skill 的搜索文档；不是独立的 `SkillPromotedEvent` |
+| `SkillPublishedEvent`（提升路径） | 提升审核通过或降档迁移 | 按技能原 ID 重建全局搜索文档 |
 
 一期用 Spring ApplicationEvent + `@Async` 实现，后续可替换为消息队列。
 

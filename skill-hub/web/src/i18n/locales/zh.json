@@ -96,7 +96,7 @@
     "counts": "取消 {{applications}} 项申请，作废 {{invitations}} 个邀请，停止 {{distributions}} 项在途分发。",
     "spaceContent": "非全局技能",
     "retain": "保留原数据，暂停非全局分发",
-    "publishGlobal": "将 {{count}} 个合格版本公开发布到全局，保留原数据",
+    "publishGlobal": "将 {{count}} 个符合条件的技能迁入全局并公开发布",
     "affected": "查看 {{skills}} 个技能和 {{suites}} 个套件",
     "conflicts": "全局或待发布技能之间存在同名冲突",
     "suitePaused": "暂停分发",
@@ -104,7 +104,9 @@
       "PRIVATE": "仅自己，保留原数据",
       "INVALID_SLUG": "标识无法用于全局",
       "PACKAGE_UNAVAILABLE": "技能包不可用",
-      "SCAN_REQUIRED": "当前版本缺少通过的安全扫描"
+      "SCAN_REQUIRED": "当前版本缺少通过的安全扫描",
+      "LEGACY_LINKED": "请先处理已有的全局副本",
+      "UNAVAILABLE": "当前空间或技能状态不支持迁移"
     },
     "private": "仅自己",
     "contribute": "参与贡献",
@@ -1482,7 +1484,7 @@
     "promoteToGlobal": "申请提升到全局",
     "submitVersionToGlobal": "提交版本到全局",
     "promotionConfirmTitle": "确认提交提升申请",
-    "promotionConfirmDescription": "确认将“{{skill}}”的 v{{version}} 提交为提升到全局空间的申请吗？",
+    "promotionConfirmDescription": "审核通过后，“{{skill}}”将移到全局空间，公开版本为 v{{version}}。旧链接继续按原权限访问。",
     "promotionSuccessTitle": "提升申请已提交",
     "promotionSuccessDescription": "“{{skill}}”的 v{{version}} 已提交到全局空间审核队列。",
     "promotionDuplicateTitle": "已存在待处理提升申请",
@@ -2314,7 +2316,7 @@
       "REJECTED": "已拒绝"
     },
     "promotionConfirmTitle": "确认提交提升申请",
-    "promotionConfirmDescription": "确认将“{{skill}}”的 v{{version}} 提交为提升到全局空间的申请吗？",
+    "promotionConfirmDescription": "审核通过后，“{{skill}}”将移到全局空间，公开版本为 v{{version}}。旧链接继续按原权限访问。",
     "promotionSuccessTitle": "提升申请已提交",
     "promotionSuccessDescription": "“{{skill}}”的 v{{version}} 已提交到全局空间审核队列。",
     "promotionDuplicateTitle": "已存在待处理提升申请",

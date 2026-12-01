@@ -230,11 +230,11 @@ export function SkillDetailPage() {
   const { data: versions } = useSkillVersions(qns, qslug, skillReady)
   const { data: promotionState, isLoading: isLoadingPromotionState, isFetching: isFetchingPromotionState, error: promotionStateError } = usePromotionSourceState(
     skill?.id ?? 0,
-    skillReady && Boolean(user) && namespace !== 'global' && Boolean(skill?.canManageLifecycle || skill?.canSubmitPromotion || isPromotionAdmin),
+    skillReady && Boolean(user) && namespace !== 'global' && skill?.namespace !== 'global' && Boolean(skill?.canManageLifecycle || skill?.canSubmitPromotion || isPromotionAdmin),
   )
   const { data: revocationHistory, isLoading: isLoadingRevocationHistory, isFetching: isFetchingRevocationHistory, error: revocationHistoryError } = usePromotionRevocationHistory(
     skill?.id ?? 0,
-    skillReady && Boolean(user) && namespace !== 'global' && Boolean(skill?.canManageLifecycle || skill?.canSubmitPromotion || isPromotionAdmin),
+    skillReady && Boolean(user) && namespace !== 'global' && skill?.namespace !== 'global' && Boolean(skill?.canManageLifecycle || skill?.canSubmitPromotion || isPromotionAdmin),
   )
   const pendingRevocation = revocationHistory?.find((request) => request.status === 'PENDING')
   const headlineVersion = skill ? getHeadlineVersion(skill) : null
@@ -918,7 +918,7 @@ export function SkillDetailPage() {
   const canTakeDownAvatar = Boolean(skill.avatarUrl && user?.userId !== skill.ownerId && (namespace === 'global'
     ? isPromotionAdmin
     : myNamespaces?.some(item => item.slug === namespace && (item.currentUserRole === 'OWNER' || item.currentUserRole === 'ADMIN'))))
-  const showPromotionManagement = namespace !== 'global' && (skill.canManageLifecycle || skill.canSubmitPromotion || isPromotionAdmin)
+  const showPromotionManagement = namespace !== 'global' && skill.namespace !== 'global' && (skill.canManageLifecycle || skill.canSubmitPromotion || isPromotionAdmin)
     && (Boolean(promotionVersion) || Boolean(promotionState?.targetSkillId) || Boolean(revocationHistory?.length))
   const globallyEnabled = Boolean(promotionState?.targetSkillId)
   const promotionPending = Boolean(promotionState?.pendingPromotionId)
@@ -1630,23 +1630,14 @@ export function SkillDetailPage() {
                   </div>
                   {globallyEnabled && !promotionStateError && <>
                     {revocationHistoryError && <p className="text-xs text-destructive">{t('skillDetail.revocationHistoryError')}</p>}
-                    {(promotionVersion && !promotionPending || isPromotionAdmin && !pendingRevocation) && (
-                      <div className="flex flex-wrap justify-end gap-1">
-                        {promotionVersion && !promotionPending && (
-                          <Button data-analytics-id="skill.promotion.update.request" size="sm" variant="ghost"
-                            onClick={(event) => { globalActionTrigger.current = event.currentTarget; setPromotionConfirmOpen(true) }}
-                            disabled={promotionBusy || revocationUnavailable || !(skill.canSubmitPromotion || isPromotionAdmin)}>
-                            {t('skillDetail.submitGlobalUpdate')}
-                          </Button>
-                        )}
-                        {isPromotionAdmin && !pendingRevocation && (
-                          <Button data-analytics-id="skill.revocation.direct" size="sm" variant="ghost"
-                            className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-                            onClick={(event) => { globalActionTrigger.current = event.currentTarget; setRevocationReason(''); setRevocationMode('direct') }}
-                            disabled={promotionBusy || revocationUnavailable}>
-                            {t('skillDetail.directRevocation')}
-                          </Button>
-                        )}
+                    {isPromotionAdmin && !pendingRevocation && (
+                      <div className="flex justify-end">
+                        <Button data-analytics-id="skill.revocation.direct" size="sm" variant="ghost"
+                          className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                          onClick={(event) => { globalActionTrigger.current = event.currentTarget; setRevocationReason(''); setRevocationMode('direct') }}
+                          disabled={promotionBusy || revocationUnavailable}>
+                          {t('skillDetail.directRevocation')}
+                        </Button>
                       </div>
                     )}
                   </>}
@@ -1735,20 +1726,14 @@ export function SkillDetailPage() {
         </DialogContent>
       </Dialog>
 
-      <ConfirmDialog confirmAnalyticsId={promotionState?.requestKind === 'UPDATE' ? 'skill.promotion.update.confirm' : 'skill.promotion.create.confirm'} cancelAnalyticsId={promotionState?.requestKind === 'UPDATE' ? 'skill.promotion.update.cancel' : 'skill.promotion.create.cancel'}
+      <ConfirmDialog confirmAnalyticsId="skill.promotion.create.confirm" cancelAnalyticsId="skill.promotion.create.cancel"
         open={promotionConfirmOpen}
         onOpenChange={setPromotionConfirmOpen}
-        title={t(promotionState?.requestKind === 'UPDATE' ? 'skillDetail.globalUpdateConfirmTitle' : 'skillDetail.promotionConfirmTitle')}
-        description={promotionState?.requestKind === 'UPDATE'
-          ? t('skillDetail.globalUpdateConfirmDescription', {
-            skill: skill.displayName,
-            source: promotionVersion?.version ?? '',
-            target: promotionState.targetCurrentVersion ?? t('skillDetail.promotionNoGlobalVersion'),
-          })
-          : t('skillDetail.promotionConfirmDescription', {
-            skill: skill.displayName,
-            version: promotionVersion?.version ?? '',
-          })}
+        title={t('skillDetail.promotionConfirmTitle')}
+        description={t('skillDetail.promotionConfirmDescription', {
+          skill: skill.displayName,
+          version: promotionVersion?.version ?? '',
+        })}
         onConfirm={handleSubmitPromotion}
         onCloseAutoFocus={restoreGlobalActionFocus}
       />

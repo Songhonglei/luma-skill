@@ -63,7 +63,7 @@ import static org.mockito.Mockito.when;
 @org.springframework.test.annotation.DirtiesContext(classMode = org.springframework.test.annotation.DirtiesContext.ClassMode.AFTER_CLASS)
 @Import({RegistryModePolicy.class, SkillOwnerAccessPolicy.class, JpaSkillRepositoryAdapter.class, SkillPublishService.class,
         SkillReviewSubmitService.class, SkillGovernanceService.class, SkillVisibilityService.class,
-        SkillDownloadService.class, SkillSlugResolutionService.class, ReviewService.class, PromotionService.class,
+        SkillDownloadService.class, SkillSlugResolutionService.class, ReviewService.class, PromotionService.class, com.iflytek.skillhub.domain.skill.GlobalSkillMoveService.class,
         ReviewPermissionChecker.class, BusinessLogsProducerPostgresTest.Configuration.class})
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 @org.junit.jupiter.api.Tag("process-global-otel-context")
@@ -213,7 +213,7 @@ class BusinessLogsProducerPostgresTest {
         var attributes = record.getAttributes();
         String name = attributes.get(AttributeKey.stringKey("skillhub.event.name"));
         Long skillId = fixture.skillId();
-        Long namespaceId = ((SkillRepository) skills).findById(skillId).orElseThrow().getNamespaceId();
+        Long namespaceId = fixture.namespaceId();
         Long versionId = switch (path) {
             case "auto" -> versions.findBySkillIdAndVersion(skillId, "3.0.0").orElseThrow().getId();
             case "private", "review-approved", "review-rejected" -> fixture.uploadedId();
@@ -224,8 +224,13 @@ class BusinessLogsProducerPostgresTest {
             PromotionRequest request = ((PromotionRequestRepository) promotions).findById(fixture.promotionId()).orElseThrow();
             skillId = request.getTargetSkillId();
             versionId = request.getTargetVersionId();
-            assertThat(skillId).isNotNull().isNotEqualTo(fixture.skillId());
-            assertThat(versionId).isNotNull().isNotEqualTo(fixture.publishedId());
+            if (path.equals("promotion-initial")) {
+                assertThat(skillId).isEqualTo(fixture.skillId());
+                assertThat(versionId).isEqualTo(fixture.publishedId());
+            } else {
+                assertThat(skillId).isNotNull().isNotEqualTo(fixture.skillId());
+                assertThat(versionId).isNotNull().isNotEqualTo(fixture.publishedId());
+            }
             assertThat(request.getTargetNamespaceId()).isNotEqualTo(namespaceId);
             namespaceId = request.getTargetNamespaceId();
             assertThat(((SkillRepository) skills).findById(skillId).orElseThrow().getNamespaceId()).isEqualTo(namespaceId);
@@ -413,10 +418,10 @@ class BusinessLogsProducerPostgresTest {
                 }
                 promotionId = promotions.saveAndFlush(request).getId();
             }
-            return new Fixture(skill.getId(), published.getId(), uploaded.getId(), reviewId, promotionId, namespace.getSlug(), owner, reviewer);
+            return new Fixture(skill.getId(), namespace.getId(), published.getId(), uploaded.getId(), reviewId, promotionId, namespace.getSlug(), owner, reviewer);
         });
     }
 
-    private record Fixture(Long skillId, Long publishedId, Long uploadedId, Long reviewId, Long promotionId,
+    private record Fixture(Long skillId, Long namespaceId, Long publishedId, Long uploadedId, Long reviewId, Long promotionId,
                            String namespaceSlug, String owner, String reviewer) {}
 }

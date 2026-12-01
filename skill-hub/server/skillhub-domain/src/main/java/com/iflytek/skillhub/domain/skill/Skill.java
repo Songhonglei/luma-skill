@@ -30,6 +30,13 @@ public class Skill {
     @Column(name = "owner_id", nullable = false)
     private String ownerId;
 
+    @Column(name = "original_namespace_id")
+    private Long originalNamespaceId;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "original_visibility", length = 20)
+    private SkillVisibility originalVisibility;
+
     @Column(name = "source_skill_id")
     private Long sourceSkillId;
 
@@ -143,6 +150,22 @@ public class Skill {
     void transferOwnership(String recipientId, String actorId) {
         ownerId = recipientId;
         updatedBy = actorId;
+    }
+
+    public Long getOriginalNamespaceId() {
+        return originalNamespaceId;
+    }
+
+    public SkillVisibility getOriginalVisibility() {
+        return originalVisibility;
+    }
+
+    void moveToGlobal(Long globalNamespaceId, String actor) {
+        originalNamespaceId = namespaceId;
+        originalVisibility = visibility;
+        namespaceId = globalNamespaceId;
+        visibility = SkillVisibility.PUBLIC;
+        updatedBy = actor;
     }
 
     public Long getSourceSkillId() {

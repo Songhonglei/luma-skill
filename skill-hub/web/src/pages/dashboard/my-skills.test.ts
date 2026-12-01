@@ -411,7 +411,7 @@ describe('MySkillsPage', () => {
     expect(html).toContain('mySkills.promotionRoles.GLOBAL_COPY')
     expect(html).toContain('mySkills.viewGlobalCopy')
     expect(html).not.toContain('mySkills.viewTeamSource')
-    expect(buttonRecords.some(button => button.label === 'mySkills.updateGlobalVersion')).toBe(true)
+    expect(buttonRecords.some(button => button.label === 'mySkills.updateGlobalVersion')).toBe(false)
     expect(buttonRecords.some(button => button.label === 'mySkills.promoteToGlobal')).toBe(false)
   })
 

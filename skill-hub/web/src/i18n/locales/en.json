@@ -96,7 +96,7 @@
     "counts": "Cancel {{applications}} applications and {{distributions}} distributions. Revoke {{invitations}} invitations.",
     "spaceContent": "Skills outside the global registry",
     "retain": "Keep the data and pause distribution outside the global registry",
-    "publishGlobal": "Publish {{count}} eligible versions publicly in the global registry and keep the originals",
+    "publishGlobal": "Move {{count}} eligible skills to the global registry and publish them publicly",
     "affected": "View {{skills}} skills and {{suites}} bundles",
     "conflicts": "Duplicate skill names",
     "suitePaused": "Distribution paused",
@@ -104,7 +104,9 @@
       "PRIVATE": "Only me. Data retained.",
       "INVALID_SLUG": "Invalid identifier for the global registry",
       "PACKAGE_UNAVAILABLE": "Package unavailable",
-      "SCAN_REQUIRED": "This version needs a passing scan"
+      "SCAN_REQUIRED": "This version needs a passing scan",
+      "LEGACY_LINKED": "Resolve the existing global copy",
+      "UNAVAILABLE": "This skill cannot move from its current space"
     },
     "private": "Only me",
     "contribute": "Contribute",
@@ -1483,7 +1485,7 @@
     "promoteToGlobal": "Promote to Global",
     "submitVersionToGlobal": "Submit version to global",
     "promotionConfirmTitle": "Submit promotion request",
-    "promotionConfirmDescription": "Submit v{{version}} of \"{{skill}}\" for promotion into the global namespace?",
+    "promotionConfirmDescription": "Approval moves {{skill}} to the global space with v{{version}} as its public release. The old link keeps its existing audience.",
     "promotionSuccessTitle": "Promotion request submitted",
     "promotionSuccessDescription": "v{{version}} of \"{{skill}}\" is now in the global promotion review queue.",
     "promotionDuplicateTitle": "Promotion already pending",
@@ -2315,7 +2317,7 @@
       "REJECTED": "Rejected"
     },
     "promotionConfirmTitle": "Submit promotion request",
-    "promotionConfirmDescription": "Submit v{{version}} of \"{{skill}}\" for promotion into the global namespace?",
+    "promotionConfirmDescription": "Approval moves {{skill}} to the global space with v{{version}} as its public release. The old link keeps its existing audience.",
     "promotionSuccessTitle": "Promotion request submitted",
     "promotionSuccessDescription": "v{{version}} of \"{{skill}}\" is now in the global promotion review queue.",
     "promotionDuplicateTitle": "Promotion already pending",

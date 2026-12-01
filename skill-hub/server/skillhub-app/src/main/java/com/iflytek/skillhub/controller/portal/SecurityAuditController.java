@@ -97,7 +97,10 @@ public class SecurityAuditController extends BaseApiController {
         }
         Skill skill = skillRepository.findById(skillId)
                 .orElseThrow(() -> new DomainBadRequestException("error.skill.notFound", skillId));
-        if (!canViewAudit(skill, principal, userNsRoles)) {
+        if (!canViewAudit(skill, principal, userNsRoles)
+                || (version.getRestrictedToNamespaceId() != null
+                    && !isPlatformSkillAdmin(principal)
+                    && !visibilityChecker.canReadVersion(skill, version, principal.userId(), userNsRoles))) {
             throw new DomainForbiddenException("error.forbidden");
         }
 
@@ -118,14 +121,18 @@ public class SecurityAuditController extends BaseApiController {
         return ok("security_audit.found", responses);
     }
 
+    private boolean isPlatformSkillAdmin(PlatformPrincipal principal) {
+        Set<String> roles = principal.platformRoles();
+        return roles != null && (roles.contains("SUPER_ADMIN") || roles.contains("SKILL_ADMIN"));
+    }
+
     private boolean canViewAudit(Skill skill,
                                  PlatformPrincipal principal,
                                  Map<Long, NamespaceRole> userNsRoles) {
         if (principal == null) {
             return false;
         }
-        Set<String> platformRoles = principal.platformRoles() != null ? principal.platformRoles() : Set.of();
-        if (platformRoles.contains("SUPER_ADMIN") || platformRoles.contains("SKILL_ADMIN")) {
+        if (isPlatformSkillAdmin(principal)) {
             return true;
         }
         Map<Long, NamespaceRole> namespaceRoles = userNsRoles != null ? userNsRoles : Map.of();

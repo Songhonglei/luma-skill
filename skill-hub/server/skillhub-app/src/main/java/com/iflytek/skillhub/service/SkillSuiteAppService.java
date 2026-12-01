@@ -309,6 +309,18 @@ public class SkillSuiteAppService {
                 var snapshot = member.snapshot();
                 SkillQueryService.ResolvedVersionDTO resolved = skillQueryService.resolveVersionById(
                         snapshot.getSkillVersionId(), userId, namespaceRoles, platformRoles);
+                if (!Objects.equals(resolved.namespace(), snapshot.getNamespaceSlugSnapshot())) {
+                    // Existing suites pin the original coordinate. Accept it only when it still resolves
+                    // for this viewer to the same canonical skill and immutable version.
+                    SkillQueryService.ResolvedVersionDTO original = skillQueryService.resolveVersion(
+                            snapshot.getNamespaceSlugSnapshot(), snapshot.getSkillSlugSnapshot(),
+                            snapshot.getSkillVersionSnapshot(), null, null, userId, namespaceRoles);
+                    if (!Objects.equals(resolved.skillId(), original.skillId())
+                            || !Objects.equals(resolved.versionId(), original.versionId())) {
+                        throw new DomainBadRequestException("error.suite.install.unavailable");
+                    }
+                    resolved = original;
+                }
                 if (!Objects.equals(resolved.namespace(), snapshot.getNamespaceSlugSnapshot())
                         || !Objects.equals(resolved.slug(), snapshot.getSkillSlugSnapshot())
                         || !Objects.equals(resolved.version(), snapshot.getSkillVersionSnapshot())

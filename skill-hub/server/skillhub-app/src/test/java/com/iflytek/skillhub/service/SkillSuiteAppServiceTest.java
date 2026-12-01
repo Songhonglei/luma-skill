@@ -117,11 +117,15 @@ class SkillSuiteAppServiceTest {
 
     @Test
     void createInstallPlan_resolvesEveryExactMemberBeforeRecordingMetrics() {
+        setField(firstMember, "namespaceSlugSnapshot", "team-origin");
         SkillSuiteQueryService.Detail detail = detail(true);
         given(queryService.getDetail("global", "starter", null, "user-1", Map.of(), Set.of()))
                 .willReturn(detail);
         given(skillQueryService.resolveVersionById(101L, "user-1", Map.of(), Set.of()))
                 .willReturn(resolved(11L, 101L, "first", "1.0.0", "sha256:first"));
+        given(skillQueryService.resolveVersion("team-origin", "first", "1.0.0", null, null, "user-1", Map.of()))
+                .willReturn(new SkillQueryService.ResolvedVersionDTO(11L, "team-origin", "first", "1.0.0",
+                        101L, "sha256:first", true, "/api/v1/skills/team-origin/first/versions/1.0.0/download"));
         given(skillQueryService.resolveVersionById(102L, "user-1", Map.of(), Set.of()))
                 .willReturn(resolved(12L, 102L, "second", "2.0.0", "sha256:second"));
         given(installOperationRepository.insertIfAbsent(
@@ -138,6 +142,7 @@ class SkillSuiteAppServiceTest {
                 .containsExactly("first", "second");
         assertThat(result.members()).extracting(member -> member.entry())
                 .containsExactly(true, false);
+        assertThat(result.members().get(0).namespace()).isEqualTo("team-origin");
         verify(installMetricsService).recordIssuedPlan(7L);
         verify(auditLogService, times(3)).record(
                 any(), any(), any(), any(), any(), any(), any(), any());

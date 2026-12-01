@@ -462,7 +462,7 @@ describe('SkillDetailPage', () => {
     expect(screen.queryByRole('button', { name: 'skillAvatar.manage' })).toBeNull()
   })
 
-  it('uses the current published team version even while browsing an older version', async () => {
+  it('uses the current published team version even while browsing an older version', () => {
     routeParams.namespace = 'team-ai'
     searchMock.value.version = '0.9.0'
     useSkillVersionsMock.mockReturnValue({
@@ -490,10 +490,8 @@ describe('SkillDetailPage', () => {
     expect(usePromotionSourceStateMock).toHaveBeenCalledWith(1, true)
     expect(screen.getByText('skillDetail.globalEnabled')).toBeTruthy()
     expect(screen.getByRole('switch', { name: 'skillDetail.promoteToGlobal', checked: true })).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'skillDetail.submitGlobalUpdate' }))
-    const dialog = screen.getByRole('dialog', { name: 'skillDetail.globalUpdateConfirmTitle' })
-    fireEvent.click(within(dialog).getByRole('button', { name: 'dialog.confirm' }))
-    await waitFor(() => expect(submitPromotionMock).toHaveBeenCalledWith({ sourceSkillId: 1, sourceVersionId: 10 }))
+    expect(screen.queryByRole('button', { name: 'skillDetail.submitGlobalUpdate' })).toBeNull()
+    expect(submitPromotionMock).not.toHaveBeenCalled()
   })
 
   it('shows pending approval without switching on before global publication', async () => {
@@ -572,7 +570,7 @@ describe('SkillDetailPage', () => {
     await waitFor(() => expect(submitRevocationMock).toHaveBeenCalledWith({ sourceSkillId: 1, reason: 'No longer safe' }))
   })
 
-  it('blocks duplicate revocation and global update actions while revocation is pending', () => {
+  it('blocks duplicate revocation while an existing request is pending', () => {
     routeParams.namespace = 'team-ai'
     useSkillDetailMock.mockReturnValue({
       data: createSkill({ namespace: 'team-ai', canSubmitPromotion: true }),
@@ -596,7 +594,7 @@ describe('SkillDetailPage', () => {
 
     expect(screen.getByText('skillDetail.globalRevocationInReview')).toBeTruthy()
     expect((screen.getByRole('switch', { name: 'skillDetail.promoteToGlobal', checked: true }) as HTMLButtonElement).disabled).toBe(true)
-    expect((screen.getByRole('button', { name: 'skillDetail.submitGlobalUpdate' }) as HTMLButtonElement).disabled).toBe(true)
+    expect(screen.queryByRole('button', { name: 'skillDetail.submitGlobalUpdate' })).toBeNull()
   })
 
   it('keeps revocation available when the source has no published versions left', () => {

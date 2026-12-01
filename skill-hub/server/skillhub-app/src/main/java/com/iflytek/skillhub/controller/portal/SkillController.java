@@ -129,6 +129,7 @@ public class SkillController extends BaseApiController {
                 skillSuiteAppService.findVisibleMemberships(
                         detail.id(), userId, namespaceRoles, platformRoles, 0, 20);
 
+        String canonicalNamespace = skillQueryService.findCanonicalNamespaceSlug(detail.namespaceId()).orElse(namespace);
         SkillDetailResponse response = new SkillDetailResponse(
                 detail.id(),
                 detail.slug(),
@@ -144,7 +145,7 @@ public class SkillController extends BaseApiController {
                 detail.ratingAvg(),
                 detail.ratingCount(),
                 detail.hidden(),
-                namespace,
+                canonicalNamespace,
                 skillLabelAppService.listSkillLabelsBySkillId(detail.id()),
                 detail.canManageLifecycle(),
                 detail.canSubmitPromotion(),
@@ -162,12 +163,12 @@ public class SkillController extends BaseApiController {
                 SkillVisibility.PRIVATE == SkillVisibility.valueOf(detail.visibility())
                         && !detail.ownerId().equals(userId) ? null
                         : SkillAvatarUrls.current(detail.activeAvatarId(), detail.activeAvatarAudience(),
-                                SkillVisibility.valueOf(detail.visibility()), namespace, detail.slug()),
+                                SkillVisibility.valueOf(detail.visibility()), canonicalNamespace, detail.slug()),
                 detail.ownerReadOnly(),
                 detail.publishedVersion() == null ? null
                         : githubSkillSourceQueryRepository.findPublishedVersion(detail.publishedVersion().id())
                                 .orElse(null),
-                skillWebUrls.detail(namespace, detail.slug())
+                skillWebUrls.detail(canonicalNamespace, detail.slug())
         );
 
         return ok("response.success.read", response);
