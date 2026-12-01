@@ -9,7 +9,7 @@ import { hasExplicitNamespace, parseSkillName, resolveSkillName } from '../share
 import { diffSkillFiles, snapshotSkillDirectory } from './skill-fingerprint'
 import { snapshotInstalledSkillDirectory } from './installed-skill-snapshot'
 import { installSkill } from './install-service'
-import { readInstalledSkillMetadata, sameInstalledSkillSource } from './installed-skill-metadata'
+import { readManagedSkillMetadata, sameInstalledSkillSource } from './installed-skill-metadata'
 import { compareSkillVersions } from './skill-version-order'
 
 const MAX_UPGRADE_SELECTION = 50
@@ -354,7 +354,7 @@ async function inspectTargets(item: InventoryItem, targets: InventoryTarget[]): 
       hardConflicts.push(`installed target is missing: ${target.installDir}`)
       continue
     }
-    const result = await readInstalledSkillMetadata(installDir)
+    const result = await readManagedSkillMetadata(installDir, item, target)
     if (result.status !== 'valid') {
       hardConflicts.push(`metadata-invalid at ${target.installDir}: ${result.status === 'missing' ? 'missing' : result.reason}`)
       continue

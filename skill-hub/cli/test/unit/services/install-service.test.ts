@@ -203,6 +203,36 @@ describe('installSkill', () => {
     } finally { await rm(root, { recursive: true, force: true }) }
   })
 
+  test('clean custom replacements preserve old ownership and bytes if inventory commit fails', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'skillhub-clean-replacement-'))
+    const rootDir = join(root, 'skills')
+    const home = join(root, 'home')
+    const skillDir = join(rootDir, 'demo')
+    const options: InstallOptions = { registry: 'http://registry.test', namespace: 'global', slug: 'demo',
+      targets: [{ agent: 'custom', rootDir, scope: 'user', source: 'explicit' }], force: false, home }
+    try {
+      globalThis.fetch = installFetch({ 'SKILL.md': '# Legacy' })
+      await installSkill(options)
+      expect(await exists(join(skillDir, '.skillhub/metadata.json'))).toBe(true)
+      globalThis.fetch = installFetch({ 'SKILL.md': '# Old' })
+      await installSkill({ ...options, version: '1.0.0', force: true })
+      const before = await new InventoryStore(home).read()
+      expect(await readdir(skillDir)).toEqual(['SKILL.md'])
+      expect(before.items[0]?.targets[0]?.packageEvidence?.files).toHaveProperty('SKILL.md')
+
+      globalThis.fetch = installFetch({ 'SKILL.md': '# New' })
+      await expect(installSkill({ ...options, force: true, transactionObserver: {
+        beforeInventoryCommit: async () => { throw new Error('inventory unavailable') }
+      } })).rejects.toThrow('inventory unavailable')
+      expect(await readFile(join(skillDir, 'SKILL.md'), 'utf8')).toBe('# Old')
+      expect(await new InventoryStore(home).read()).toEqual(before)
+
+      await installSkill({ ...options, force: true })
+      expect(await readFile(join(skillDir, 'SKILL.md'), 'utf8')).toBe('# New')
+      expect(await readdir(skillDir)).toEqual(['SKILL.md'])
+    } finally { await rm(root, { recursive: true, force: true }) }
+  })
+
   test('awaits beforeMove persistence before moving files', async () => {
     const root = await mkdtemp(join(tmpdir(), 'skillhub-observer-wait-'))
     const rootDir = join(root, 'skills')

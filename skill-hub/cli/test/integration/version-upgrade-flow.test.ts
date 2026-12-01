@@ -146,7 +146,9 @@ describe('version upgrade flow', () => {
     expect(registry.received.resolve?.slug).toBe('pdf-parser')
     expect(registry.received.resolve?.version).toBe('1.5.0')
 
-    const meta = JSON.parse(await readFile(join(installDir, 'pdf-parser', '.skillhub', 'metadata.json'), 'utf-8'))
-    expect(meta.version).toBe('1.5.0')
+    const list = await runCli(['list', '--dir', installDir, '--registry', registry.url, '--json'],
+      { HOME: env.home, USERPROFILE: env.home })
+    expect(list.exitCode).toBe(0)
+    expect(JSON.parse(list.stdout).items).toMatchObject([{ slug: 'pdf-parser', version: '1.5.0' }])
   })
 })

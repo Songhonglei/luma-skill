@@ -242,6 +242,8 @@ DeepSeek Harness 从最近的 Git 仓库根目录解析项目技能，而 SkillH
 
 ### 安装后的文件结构
 
+同时指定 `--version` 和 `--dir` 时，技能目录只包含 ZIP 中的文件。CLI 在本地库存记录安装版本和文件指纹，可以用 `skillhub list --dir <目录> --json` 查看。已有的树内安装记录仍可读取。
+
 ```
 .codex/skills/pdf-parser/
 ├── ...                          # 技能包解压后的文件

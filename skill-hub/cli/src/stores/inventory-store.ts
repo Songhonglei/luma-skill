@@ -16,6 +16,8 @@ export interface InventoryTarget {
   installedAt: string
   version: string
   fingerprint?: string
+  /** Clean custom installations keep their ownership and file baseline in the inventory. */
+  packageEvidence?: { directoryId: string; files: Record<string, string> }
   /** Sources owning this position; legacy inheritance is expanded by parseInventory. */
   installedBy?: string[]
 }
@@ -82,7 +84,13 @@ const identity = { registry: text, namespace: text, slug: text }
 const suiteSchema = z.object({ ...identity, version: text, fingerprint: text, members: z.array(z.object({
   namespace: text, slug: text, version: text, fingerprint: text, installDirs: z.array(text)
 }).strict()) }).strict()
-const v2TargetSchema = z.object({ ...targetShape, version: text, fingerprint: text.optional() }).strict()
+const packageEvidenceSchema = z.object({
+  directoryId: z.string().regex(/^\d+:\d+$/),
+  files: z.record(text, z.string().regex(/^[a-f0-9]{64}$/))
+}).strict()
+const v2TargetSchema = z.object({
+  ...targetShape, version: text, fingerprint: text.optional(), packageEvidence: packageEvidenceSchema.optional()
+}).strict()
 export const inventoryTargetSchema = v2TargetSchema.extend({ installationState: z.enum(['enabled', 'disabled']).optional() }).strict()
 const v3TargetSchema = inventoryTargetSchema.extend({ installationState: z.enum(['enabled', 'disabled']) })
 export const inventoryRecordSchema = z.object({ ...identity, targets: z.array(inventoryTargetSchema) }).strict()

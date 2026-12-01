@@ -101,9 +101,9 @@ with tempfile.TemporaryDirectory(prefix="luma-landing-smoke-") as raw:
         )
         subprocess.run(["sh", "scripts/validate-release-config.sh", ".env.release"], cwd=target, check=True)
 
-    def resume():
+    def resume(env=test_env):
         result = subprocess.run(
-            ["bash", str(installer), "--resume"], cwd=target, env=test_env,
+            ["bash", str(installer), "--resume"], cwd=target, env=env,
             text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, check=False,
         )
         print(result.stdout, flush=True)
@@ -119,8 +119,24 @@ with tempfile.TemporaryDirectory(prefix="luma-landing-smoke-") as raw:
     assert hashlib.sha256(env_file.read_bytes()).hexdigest() == original
     subprocess.run(["bash", str(installer), "--ps"], cwd=target, env=test_env, check=True)
 
+    # Exercise the arm64 observation even when this runner restores the port on the
+    # ordinary up call. Only the visibility of the port is injected. Startup, the
+    # forced Web recreation, and the subsequent HTTP check still use real Docker.
+    recovered_web = tmp / "recovered-web"
+    (shim / "docker").write_text(
+        "#!/bin/sh\n"
+        "case \" $* \" in\n"
+        f"  *' port web 80 '*) [ -f {shlex.quote(str(recovered_web))} ] || exit 1;;\n"
+        "  *' --no-deps --force-recreate --no-build --pull never '*' web ')\n"
+        f'    {shlex.quote(docker)} "$@" || exit $?\n'
+        f'    touch {shlex.quote(str(recovered_web))}; exit $?;;\n'
+        "esac\n"
+        f'exec {shlex.quote(docker)} "$@"\n'
+    )
     print("Retrying the original project after releasing the occupied port.", flush=True)
-    retried = resume()
+    retried = resume(dict(test_env, PATH=f"{shim}:{test_env['PATH']}"))
+    assert recovered_web.is_file()
+    assert "Recreating Web once" in retried.stdout
     site = "http://127.0.0.1:18080"
     assert retried.returncode == 0 and f"Luma Skill Hub: {site}" in retried.stdout
     assert hashlib.sha256(env_file.read_bytes()).hexdigest() == original

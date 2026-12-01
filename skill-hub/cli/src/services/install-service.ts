@@ -14,13 +14,15 @@ import { readBoundedResponseBody } from '../platform/download'
 import { canonicalizeExistingPath, pathsOverlap, pathExists } from '../platform/paths'
 import { diffSkillFiles, snapshotSkillDirectory } from './skill-fingerprint'
 import {
+  installationDirectoryId,
   readInstalledSkillMetadata,
+  readManagedSkillMetadata,
   sameInstalledSkillSource,
   type InstalledSkillIdentity
 } from './installed-skill-metadata'
 import type { AgentCandidate } from '../agents/types'
 import type { ResolveResponse } from '../clients/skillhub-client'
-import type { Inventory, InventoryItem } from '../stores/inventory-store'
+import type { Inventory, InventoryItem, InventoryTarget } from '../stores/inventory-store'
 import { acquireSkillTargetLock, orderSkillTargetLocks } from './skill-target-lock'
 
 export interface InstallOptions {
@@ -66,6 +68,7 @@ interface StagedInstall {
   tempDir: string
   installedAt: string
   installationState: 'enabled' | 'disabled'
+  packageEvidence: InventoryTarget['packageEvidence']
   backupDir: string | null
   movedIntoPlace: boolean
 }
@@ -168,6 +171,7 @@ export async function installSkill(options: InstallOptions): Promise<InstallResu
   const staged: StagedInstall[] = []
   let preserveStaging = false
   try {
+    const externalTargets = await equivalentInventoryTargets(inventory, canonicalDirs)
     for (const { target, skillDir, canonicalSkillDir } of preparedTargets) {
       await options.authorizeTargetMutation?.([target.rootDir], 'staging')
       const tempDir = join(target.rootDir, `.${options.slug}.install-${randomUUID()}`)
@@ -190,23 +194,31 @@ export async function installSkill(options: InstallOptions): Promise<InstallResu
           })
         }
         await options.validateStagedSkill?.(tempDir)
-        const metaDir = join(tempDir, '.skillhub')
-        await options.authorizeTargetMutation?.([metaDir], 'staging')
-        await mkdir(metaDir, { recursive: true })
-        await writeFile(join(metaDir, 'metadata.json'), JSON.stringify({
-          schemaVersion: 1,
-          registry: options.registry,
-          namespace: options.namespace,
-          slug: options.slug,
-          version: resolved.version,
-          versionId: resolved.versionId,
-          fingerprint: resolved.fingerprint,
-          files: snapshot.files,
-          source: options.metadataSource ?? 'skillhub',
-          agent: target.agent,
-          installedAt
-        }, null, 2))
-        staged.push({ installationState: previousTarget(skillDir)?.target.installationState ?? 'enabled', target, skillDir, canonicalSkillDir, tempDir, installedAt, backupDir: null, movedIntoPlace: false })
+        const cleanTarget = target.agent === 'custom' && !imported
+          && (options.version !== undefined || externalTargets.get(canonicalSkillDir)?.packageEvidence !== undefined)
+        let packageEvidence: StagedInstall['packageEvidence']
+        if (cleanTarget) {
+          packageEvidence = { directoryId: await installationDirectoryId(tempDir), files: snapshot.files }
+        } else {
+          const metaDir = join(tempDir, '.skillhub')
+          await options.authorizeTargetMutation?.([metaDir], 'staging')
+          await mkdir(metaDir, { recursive: true })
+          await writeFile(join(metaDir, 'metadata.json'), JSON.stringify({
+            schemaVersion: 1,
+            registry: options.registry,
+            namespace: options.namespace,
+            slug: options.slug,
+            version: resolved.version,
+            versionId: resolved.versionId,
+            fingerprint: resolved.fingerprint,
+            files: snapshot.files,
+            source: options.metadataSource ?? 'skillhub',
+            agent: target.agent,
+            installedAt
+          }, null, 2))
+        }
+        staged.push({ installationState: previousTarget(skillDir)?.target.installationState ?? 'enabled',
+          target, skillDir, canonicalSkillDir, tempDir, installedAt, packageEvidence, backupDir: null, movedIntoPlace: false })
       } catch (error) {
         try {
           await options.authorizeTargetMutation?.([tempDir], 'cleanup')
@@ -321,10 +333,8 @@ export async function installSkill(options: InstallOptions): Promise<InstallResu
       }
 
       {
-        const replacedInstallDirs = await findEquivalentInventoryInstallDirs(
-          lockedInventory,
-          new Set(staged.map(item => item.canonicalSkillDir))
-        )
+        const replacedInstallDirs = [...(await equivalentInventoryTargets(lockedInventory, canonicalDirs)).values()]
+          .map(target => target.installDir)
         await store.replaceTargetsAtInstallDirs(
           options.registry,
           options.namespace,
@@ -335,7 +345,8 @@ export async function installSkill(options: InstallOptions): Promise<InstallResu
             rootDir: item.target.rootDir,
             installDir: item.skillDir,
             installedAt: item.installedAt,
-            installationState: item.installationState
+            installationState: item.installationState,
+            ...(item.packageEvidence === undefined ? {} : { packageEvidence: item.packageEvidence })
           })),
           resolved.fingerprint,
           replacedInstallDirs,
@@ -464,7 +475,20 @@ async function assertReplaceableInstallation(
   identity: InstalledSkillIdentity,
   inventory: Inventory
 ): Promise<void> {
-  const metadataResult = await readInstalledSkillMetadata(metadataDir)
+  const inventoryOwners: Inventory['items'] = []
+  let inventoryTarget: { item: InventoryItem; target: InventoryTarget } | undefined
+  for (const item of inventory.items) {
+    for (const target of item.targets) {
+      if (await canonicalInventoryInstallDir(target) === canonicalInstallDir) {
+        inventoryOwners.push(item)
+        if (target.packageEvidence) inventoryTarget = { item, target }
+        break
+      }
+    }
+  }
+  const metadataResult = inventoryTarget
+    ? await readManagedSkillMetadata(metadataDir, inventoryTarget.item, inventoryTarget.target)
+    : await readInstalledSkillMetadata(metadataDir)
   if (metadataResult.status !== 'valid') {
     throw new CliError(`cannot verify SkillHub ownership of ${inventoryInstallDir}`, EXIT.filesystem, {
       path: inventoryInstallDir,
@@ -473,15 +497,6 @@ async function assertReplaceableInstallation(
     })
   }
 
-  const inventoryOwners: Inventory['items'] = []
-  for (const item of inventory.items) {
-    for (const target of item.targets) {
-      if (await canonicalInventoryInstallDir(target) === canonicalInstallDir) {
-        inventoryOwners.push(item)
-        break
-      }
-    }
-  }
   if (!sameInstalledSkillSource(metadataResult.metadata, identity) ||
       inventoryOwners.some(owner => !sameInstalledSkillSource(owner, identity))) {
     throw new CliError(`source conflict at ${inventoryInstallDir}`, EXIT.filesystem, {
@@ -497,16 +512,15 @@ async function assertReplaceableInstallation(
   }
 }
 
-async function findEquivalentInventoryInstallDirs(
+async function equivalentInventoryTargets(
   inventory: Inventory,
   canonicalInstallDirs: Set<string>
-): Promise<string[]> {
-  const matches: string[] = []
+): Promise<Map<string, InventoryTarget>> {
+  const matches = new Map<string, InventoryTarget>()
   for (const item of inventory.items) {
     for (const target of item.targets) {
-      if (canonicalInstallDirs.has(await canonicalInventoryInstallDir(target))) {
-        matches.push(target.installDir)
-      }
+      const path = await canonicalInventoryInstallDir(target)
+      if (canonicalInstallDirs.has(path)) matches.set(path, target)
     }
   }
   return matches
