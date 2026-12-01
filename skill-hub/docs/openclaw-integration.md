@@ -115,13 +115,13 @@ npx clawhub list --help
 
 ### 5. 使用 SkillHub CLI 发布技能
 
-ClawHub CLI `0.23.3` 的发布协议与 SkillHub 不兼容。请使用第一方 SkillHub CLI：
+ClawHub CLI `0.23.3` 的发布协议与 SkillHub 不兼容。请从 Luma 源码[构建 CLI](../cli/RELEASE.md)：
 
 ```bash
 export SKILLHUB_REGISTRY=https://skillhub.your-company.com
 export SKILLHUB_TOKEN=YOUR_API_TOKEN
-npx @astron-team/skillhub@latest publish ./my-skill --namespace global
-npx @astron-team/skillhub@latest publish ./my-skill --namespace my-space
+skillhub publish ./my-skill --namespace global
+skillhub publish ./my-skill --namespace my-space
 ```
 
 说明：

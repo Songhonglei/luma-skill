@@ -25,16 +25,12 @@ For directory conflicts, inspect source ownership before using `--force`: it doe
 
 ## Installation
 
+Run from `skill-hub` in the Luma source checkout.
+
 ```bash
-# Install globally via npm
 make cli-install build-cli
 npm install --global "$PWD/cli"
-
-# Or run directly with npx
-npx @astron-team/skillhub@latest version
-
-# Or install globally via Bun
-bun add -g @astron-team/skillhub
+skillhub version
 ```
 
 ## Quick Start

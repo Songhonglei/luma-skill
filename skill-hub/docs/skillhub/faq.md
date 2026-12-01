@@ -35,8 +35,9 @@ skillhub:
 A: 优先使用第一方 CLI：
 
 ```bash
-npm install -g @astron-team/skillhub
-skillhub search pdf
+make cli-install build-cli
+npm install --global "$PWD/cli"
+skillhub search pdf --registry https://skills.example.com
 ```
 
 按 [快速开始](./quickstart.html) 选择注册中心、安装位置和 Agent。发布和受限资源访问需要登录。ClawHub 兼容接口的范围见 [集成说明](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/docs/openclaw-integration.md)，不要将其发布协议与 SkillHub CLI 混用。

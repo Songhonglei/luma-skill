@@ -40,7 +40,7 @@ Pass `--registry <registry>` on each command. Before using an operation not show
 
 Connecting does not authorize removing another `skillhub` launcher, changing registries, or changing existing Skill files.
 
-For namespace synchronization, publishing, removal, repair, or detailed troubleshooting after this helper is installed, read `references/cli-operations.md`. Start with its read-only inspection command and keep the same registry throughout the operation.
+For synchronization, publishing, removal, or repair, use the [Luma CLI guide](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/cli/README.md). Keep the same registry throughout the operation.
 
 ## Connect The Current Agent
 

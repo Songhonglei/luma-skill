@@ -4,21 +4,19 @@ SkillHub CLI is the official command-line tool for SkillHub, designed for search
 
 ## 📦 Installation
 
+Run from `skill-hub` in the Luma source checkout.
+
 ```bash
-# Install globally via npm
 make cli-install build-cli
 npm install --global "$PWD/cli"
-
-# Or run directly with npx
-npx @astron-team/skillhub@latest version
-
-# Or install globally via Bun
-bun add -g @astron-team/skillhub
+skillhub version
 ```
 
 ## 🚀 Quick Start
 
 ```bash
+export SKILLHUB_REGISTRY=https://skills.example.com
+
 # Log in interactively with OAuth Device Flow
 skillhub login
 

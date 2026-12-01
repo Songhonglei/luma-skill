@@ -35,8 +35,9 @@ Also check proxy body and Scanner upload limits; multipart settings alone do not
 A: Use the first-party CLI:
 
 ```bash
-npm install -g @astron-team/skillhub
-skillhub search pdf
+make cli-install build-cli
+npm install --global "$PWD/cli"
+skillhub search pdf --registry https://skills.example.com
 ```
 
 Follow [Quick Start](./quickstart.html) to select a registry, scope, and Agent. Publishing and restricted resources require login. See [OpenClaw integration](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/docs/openclaw-integration-en.md) for compatibility boundaries; do not mix its publish protocol with SkillHub CLI.

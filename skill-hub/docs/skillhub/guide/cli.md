@@ -25,21 +25,19 @@ SkillHub CLI 是 SkillHub 的第一方命令行工具，用于搜索、安装、
 
 ## 安装
 
+在 Luma 源码的 `skill-hub` 目录执行。
+
 ```bash
-# 通过 npm 全局安装
 make cli-install build-cli
 npm install --global "$PWD/cli"
-
-# 或使用 npx 直接运行（无需安装）
-npx @astron-team/skillhub@latest version
-
-# 或通过 Bun 全局安装
-bun add -g @astron-team/skillhub
+skillhub version
 ```
 
 ## 快速开始
 
 ```bash
+export SKILLHUB_REGISTRY=https://skills.example.com
+
 # 登录
 skillhub login
 
