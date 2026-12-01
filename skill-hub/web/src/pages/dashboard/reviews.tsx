@@ -60,9 +60,12 @@ export function ReviewsPage() {
   const isUserAdmin = hasRole('USER_ADMIN') || hasRole('SUPER_ADMIN')
   const managedNamespaces = namespaces.filter((namespace) => namespace.type === 'TEAM' && canManageNamespaceReviews(namespace.currentUserRole))
   const canReviewSkills = isSkillAdmin || managedNamespaces.length > 0
-  const profileMode = isUserAdmin && search.type === 'profile' && !search.transfer
-  const transferOnly = applied.reviewKind === 'SKILL_TRANSFER'
-  const showTransfers = transferOnly || applied.reviewKind === 'ALL'
+  const profileMode = isUserAdmin && search.type === 'profile' && !search.transfer && !search.namespaceTransfer
+  const skillTransferOnly = applied.reviewKind === 'SKILL_TRANSFER'
+  const namespaceTransferOnly = applied.reviewKind === 'NAMESPACE_TRANSFER'
+  const transferOnly = skillTransferOnly || namespaceTransferOnly
+  const showTransfers = skillTransferOnly || applied.reviewKind === 'ALL'
+  const showNamespaceTransfers = namespaceTransferOnly || applied.reviewKind === 'ALL'
   const scopes = useReviewScopes(canReviewSkills && !profileMode)
   const scope = scopes.data?.find((item) => item.slug === applied.namespace)
   const scopePending = !scopes.data || (applied.namespace !== 'ALL' && !scope)
@@ -135,10 +138,13 @@ export function ReviewsPage() {
       actions={isUserAdmin ? <Link to="/dashboard/reviews" search={profileMode ? {} : { type: 'profile' }} className={buttonVariants({ variant: 'outline' })}>{t(profileMode ? 'reviewCenter.skillQueue' : 'reviewCenter.profileQueue')}</Link> : null} />
     {profileMode ? <ProfileReviewTable /> : <div className="space-y-4 sm:space-y-6">
       <ReviewCenterFilterForm value={applied} namespaces={options} namespaceLoading={!options.length && (scopes.isLoading || namespacesQuery.isLoading)}
-        kinds={canReviewSkills ? undefined : ['ALL', 'SKILL_TRANSFER']} onChange={apply} onReset={() => apply({ ...DEFAULT_REVIEW_FILTERS })} />
+        kinds={canReviewSkills ? undefined : ['ALL', 'SKILL_TRANSFER', 'NAMESPACE_TRANSFER']} onChange={apply} onReset={() => apply({ ...DEFAULT_REVIEW_FILTERS })} />
       {(showTransfers || search.transfer) && <SkillTransferPanel view="INCOMING" selectedId={search.transfer}
         filters={{ q: applied.q, status: applied.status, namespace: applied.namespace }}
-        fallback={showSkillQueue ? undefined : <Card><EmptyState title={t('reviewCenter.empty')} /></Card>} />}
+        fallback={skillTransferOnly ? <Card><EmptyState title={t('reviewCenter.empty')} /></Card> : undefined} />}
+      {(showNamespaceTransfers || search.namespaceTransfer) && <SkillTransferPanel space view="INCOMING" selectedId={search.namespaceTransfer}
+        filters={{ q: applied.q, status: applied.status, namespace: applied.namespace }}
+        fallback={namespaceTransferOnly || !showSkillQueue ? <Card><EmptyState title={t('namespaceTransfer.empty')} /></Card> : undefined} />}
       {applied.reviewKind === 'ALL' && (applied.status === 'ALL' || applied.status === 'PENDING') &&
         <RegistryContributionWork q={applied.q} namespace={applied.namespace} />}
       {showSkillQueue && scopes.isError && <div role="alert" className="flex flex-wrap items-center gap-3 text-sm"><p className="text-destructive">{t('reviewCenter.scopeFailed')}</p><Button type="button" size="sm" variant="outline" onClick={() => void scopes.refetch()}>{t('reviewCenter.retry')}</Button></div>}

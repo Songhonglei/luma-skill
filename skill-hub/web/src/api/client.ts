@@ -1030,8 +1030,8 @@ export const namespaceApi = {
     })
   },
 
-  async transferOwnership(slug: string, newOwnerUserId: string): Promise<{ message: string }> {
-    return fetchJson<{ message: string }>(`${WEB_API_PREFIX}/namespaces/${normalizeNamespaceSlug(slug)}/transfer-ownership`, {
+  async transferOwnership(slug: string, newOwnerUserId: string) {
+    return fetchJson<components['schemas']['NamespaceTransferEntry']>(`${WEB_API_PREFIX}/namespaces/${normalizeNamespaceSlug(slug)}/transfer-ownership`, {
       method: 'POST',
       headers: await ensureCsrfHeaders({
         'Content-Type': 'application/json',

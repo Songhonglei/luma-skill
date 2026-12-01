@@ -171,6 +171,12 @@ jobs:
           export PLAYWRIGHT_PILOT_COMPOSE_ENV_FILE="$RUNNER_TEMP/restore.env"
           scripts/pilot-compose.sh luma-pilot-restore "$RUNNER_TEMP/restore.env" up -d --no-build --wait --wait-timeout 150
           pnpm -C web exec playwright test -c playwright.pilot.config.ts --grep "scanner timeout"
+      - name: Verify recipient-confirmed space ownership
+        env:
+          PLAYWRIGHT_BASE_URL: http://127.0.0.1:38180
+        run: |
+          export PLAYWRIGHT_PILOT_ENV_FILE="$RUNNER_TEMP/source.env"
+          pnpm -C web exec playwright test -c playwright.pilot.config.ts --grep "transfers space ownership"
       - name: Remove fixture containers and volumes
         if: always()
         run: |

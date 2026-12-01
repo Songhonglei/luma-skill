@@ -147,6 +147,10 @@ public class RegistryModeAppService {
         List<Long> reviewIds = downgrade ? ids("SELECT id FROM review_task WHERE status='PENDING' ORDER BY id") : List.of();
         List<Long> promotionIds = downgrade ? ids("SELECT id FROM promotion_request WHERE status='PENDING' ORDER BY id") : List.of();
         List<Long> joins = downgrade ? ids("SELECT id FROM registry_namespace_join_request WHERE status='PENDING' ORDER BY id") : List.of();
+        List<Long> spaceTransfers = downgrade ? ids("""
+                SELECT id FROM namespace_ownership_transfer WHERE status = 'PENDING'
+                AND expires_at > CURRENT_TIMESTAMP ORDER BY id
+                """) : List.of();
         List<String> invitationIds = downgrade ? jdbc.queryForList("""
                 SELECT history_id FROM namespace_invitation WHERE consumed_at IS NULL
                 AND expires_at > CURRENT_TIMESTAMP ORDER BY history_id
@@ -155,9 +159,9 @@ public class RegistryModeAppService {
                 SELECT operation_id FROM skill_suite_bundle_operation
                 WHERE status IN ('RUNNING','WAITING_FOR_MEMBERS','BLOCKED_RETRYABLE') ORDER BY operation_id
                 """, String.class) : List.of();
-        String fingerprint = digest(List.of(state, target, impact, conflicts, suites, reviewIds, promotionIds, joins,
+        String fingerprint = digest(List.of(state, target, impact, conflicts, suites, reviewIds, promotionIds, joins, spaceTransfers,
                 invitationIds, distributionIds).toString());
-        return new Preview(state, target, downgrade, single, reviewIds.size(), promotionIds.size(), joins.size(),
+        return new Preview(state, target, downgrade, single, reviewIds.size() + spaceTransfers.size(), promotionIds.size(), joins.size(),
                 invitationIds.size(), distributionIds.size(), impact, conflicts, suites, fingerprint);
     }
 
@@ -262,6 +266,8 @@ public class RegistryModeAppService {
                 SELECT submitted_by FROM review_task WHERE status='PENDING'
                 UNION SELECT submitted_by FROM promotion_request WHERE status='PENDING'
                 UNION SELECT applicant_id FROM registry_namespace_join_request WHERE status='PENDING'
+                UNION SELECT owner_id FROM namespace_ownership_transfer WHERE status='PENDING' AND expires_at > CURRENT_TIMESTAMP
+                UNION SELECT recipient_id FROM namespace_ownership_transfer WHERE status='PENDING' AND expires_at > CURRENT_TIMESTAMP
                 UNION SELECT actor_id FROM skill_suite_bundle_operation
                     WHERE status IN ('RUNNING','WAITING_FOR_MEMBERS','BLOCKED_RETRYABLE')
                 """, String.class);
@@ -309,6 +315,10 @@ public class RegistryModeAppService {
         jdbc.update("""
                 UPDATE skill_ownership_transfer SET status = 'CANCELLED', decided_at = CURRENT_TIMESTAMP
                 WHERE status IN ('AWAITING_OWNER', 'AWAITING_RECIPIENT') AND expires_at > CURRENT_TIMESTAMP
+                """);
+        jdbc.update("""
+                UPDATE namespace_ownership_transfer SET status = 'CANCELLED', decided_at = CURRENT_TIMESTAMP
+                WHERE status = 'PENDING' AND expires_at > CURRENT_TIMESTAMP
                 """);
         jdbc.update("""
                 WITH revoked AS (DELETE FROM namespace_invitation WHERE consumed_at IS NULL RETURNING history_id)

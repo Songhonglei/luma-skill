@@ -183,48 +183,4 @@ class NamespacePortalCommandAppServiceTest {
         assertThat(result.email()).isNull();
     }
 
-    @Test
-    void transferOwnership_success() {
-        Namespace ns = namespace(1L, "team-a");
-        when(namespaceRepository.findIdBySlug("team-a")).thenReturn(Optional.of(1L));
-
-        MessageResponse result = service.transferOwnership("team-a", "new-owner", "current-owner");
-
-        assertThat(result.message()).isEqualTo("Ownership transferred successfully");
-        verify(namespaceMemberService).transferOwnership(1L, "current-owner", "new-owner");
-    }
-
-    @Test
-    void transferOwnership_nonOwnerFails() {
-        Namespace ns = namespace(1L, "team-a");
-        when(namespaceRepository.findIdBySlug("team-a")).thenReturn(Optional.of(1L));
-        doThrow(new DomainBadRequestException("error.namespace.owner.current.invalid"))
-                .when(namespaceMemberService).transferOwnership(1L, "non-owner", "new-owner");
-
-        assertThrows(DomainBadRequestException.class,
-                () -> service.transferOwnership("team-a", "new-owner", "non-owner"));
-    }
-
-    @Test
-    void transferOwnership_targetNotFoundFails() {
-        Namespace ns = namespace(1L, "team-a");
-        when(namespaceRepository.findIdBySlug("team-a")).thenReturn(Optional.of(1L));
-        doThrow(new DomainBadRequestException("error.namespace.owner.new.notFound"))
-                .when(namespaceMemberService).transferOwnership(1L, "owner-1", "non-existent");
-
-        assertThrows(DomainBadRequestException.class,
-                () -> service.transferOwnership("team-a", "non-existent", "owner-1"));
-    }
-
-    @Test
-    void transferOwnership_frozenNamespaceFails() {
-        Namespace ns = namespace(1L, "team-a");
-        ns.setStatus(NamespaceStatus.FROZEN);
-        when(namespaceRepository.findIdBySlug("team-a")).thenReturn(Optional.of(1L));
-        doThrow(new DomainBadRequestException("error.namespace.readonly", "team-a"))
-                .when(namespaceMemberService).transferOwnership(1L, "owner-1", "new-owner");
-
-        assertThrows(DomainBadRequestException.class,
-                () -> service.transferOwnership("team-a", "new-owner", "owner-1"));
-    }
 }

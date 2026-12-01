@@ -11,7 +11,7 @@ This page covers pending-content inspection, decision submission and result veri
 | Review platform work | Use the same Review Center with the appropriate platform role |
 | Accept a skill transfer | Select Skill Transfer in Review Center. Senders track it in My Requests |
 
-The [operating mode](./operating-modes.html) controls the review chain for public publishing, contributions, and membership. A skill owner can request a transfer within the same space. The skill keeps its slug and versions. Pending work must finish first. Resolve any legacy linked copy before transferring the skill. Only acceptance changes the owner. Space owners transfer the space separately from its member settings.
+The [operating mode](./operating-modes.html) controls the review chain for public publishing, contributions, and membership. A skill owner can request a transfer within the same space. The skill keeps its slug and versions. Pending work must finish first. Resolve any legacy linked copy before transferring the skill. Only acceptance changes the owner. Space owners start a separate transfer on the Members page. The recipient accepts or declines it in Review Center. Senders follow or withdraw it in My Requests.
 
 ## Find review requests
 

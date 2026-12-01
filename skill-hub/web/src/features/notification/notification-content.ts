@@ -42,6 +42,9 @@ export function resolveNotificationDisplay(item: NotificationItem, language: str
   const version = body.version ?? ''
   const versionSuffix = version ? (zh ? `（${version}）` : ` (${version})`) : ''
 
+  if (item.eventType.startsWith('NAMESPACE_TRANSFER_')) {
+    return { title: t(`namespaceTransfer.notification.${item.eventType.slice('NAMESPACE_TRANSFER_'.length)}`), description: '' }
+  }
   if (item.eventType.startsWith('SKILL_TRANSFER_')) {
     return { title: t(`skillTransfer.notification.${item.eventType.slice('SKILL_TRANSFER_'.length)}`), description: '' }
   }

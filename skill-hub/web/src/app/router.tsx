@@ -601,20 +601,23 @@ const dashboardReviewProgressRoute = createRoute({
   beforeLoad: requireAuth,
   validateSearch: (search: Record<string, unknown>): {
     status?: 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED'
-    type?: 'SKILL_VERSION' | 'SUITE_VERSION' | 'SKILL_TRANSFER'
+    type?: 'SKILL_VERSION' | 'SUITE_VERSION' | 'SKILL_TRANSFER' | 'NAMESPACE_TRANSFER'
     q?: string
     page?: number
     transfer?: number
+    namespaceTransfer?: number
   } => ({
     status: search.status === 'PENDING' || search.status === 'APPROVED' || search.status === 'REJECTED' || search.status === 'CANCELLED'
       ? search.status
       : undefined,
-    type: search.type === 'SKILL_VERSION' || search.type === 'SUITE_VERSION' || search.type === 'SKILL_TRANSFER'
+    type: search.type === 'SKILL_VERSION' || search.type === 'SUITE_VERSION' || search.type === 'SKILL_TRANSFER' || search.type === 'NAMESPACE_TRANSFER'
       ? search.type
       : undefined,
     q: typeof search.q === 'string' && search.q.trim() ? search.q.trim() : undefined,
     page: typeof search.page === 'number' && search.page > 0 ? search.page : undefined,
     transfer: typeof search.transfer === 'number' && Number.isSafeInteger(search.transfer) && search.transfer > 0 ? search.transfer : undefined,
+    namespaceTransfer: typeof search.namespaceTransfer === 'number' && Number.isSafeInteger(search.namespaceTransfer)
+      && search.namespaceTransfer > 0 ? search.namespaceTransfer : undefined,
   }),
   component: ReviewProgressPage,
 })

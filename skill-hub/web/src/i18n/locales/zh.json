@@ -1,4 +1,25 @@
 {
+  "namespaceTransfer": {
+    "action": { "ACCEPT": "接受", "DECLINE": "拒绝", "CANCEL": "撤回" },
+    "requests": "空间负责人转交",
+    "empty": "暂无空间负责人转交",
+    "submit": "提交申请",
+    "submitDescription": "选择一位空间成员接任负责人。",
+    "submitWarning": "对方接受后成为负责人，你将转为管理员。",
+    "sent": "已提交，等待对方接受。",
+    "viewRequest": "查看我的申请",
+    "confirm": {
+      "ACCEPT": "接受后，你将成为「{{space}}」的负责人，原负责人转为管理员。",
+      "DECLINE": "拒绝「{{space}}」的转交申请？",
+      "CANCEL": "撤回「{{space}}」的转交申请？"
+    },
+    "notification": {
+      "PENDING": "收到空间负责人转交",
+      "ACCEPTED": "空间负责人转交已接受",
+      "DECLINED": "空间负责人转交已拒绝",
+      "CANCELLED": "空间负责人转交已取消"
+    }
+  },
   "skillTransfer": {
     "open": "转交技能",
     "recipient": "接收人",
@@ -4375,6 +4396,7 @@
       "VERSION_UPDATE": "版本更新",
       "SUITE_PUBLISH": "套装发布",
       "VISIBILITY_CHANGE": "扩大可见范围",
+      "NAMESPACE_TRANSFER": "空间负责人转交",
       "SKILL_TRANSFER": "技能转交",
       "AVATAR_CHANGE": "头像替换",
       "AVATAR_REMOVAL": "头像移除",
