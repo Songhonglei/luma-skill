@@ -34,9 +34,14 @@
       SSL_CERT_FILE="${SSL_CERT_FILE:-}" SSL_CERT_DIR="${SSL_CERT_DIR:-}" docker "$@"
   }
 
-  case "$mode" in ''|--resume|--ps|--logs) ;; *) fail "Usage: bash $installer [--resume|--ps|--logs]" ;; esac
-  if [ -n "$mode" ]; then
-    [ -f .env.release ] && [ -f compose.luma.yml ] ||
+  case "$mode" in ''|--prebuilt|--resume|--ps|--logs) ;; *) fail "Usage: bash $installer [--prebuilt|--resume|--ps|--logs]" ;; esac
+  if [ "$mode" = "--prebuilt" ]; then
+    [ -f compose.release.yml ] && [ -f compose.pinned.yml ] && [ -f .env.release.example ] ||
+      fail 'Open the unpacked Luma release directory before running --prebuilt.'
+    [ ! -e .env.release ] && [ ! -L .env.release ] ||
+      fail "Use bash $installer --resume to reuse the existing configuration."
+  elif [ -n "$mode" ]; then
+    [ -f .env.release ] && { [ -f compose.luma.yml ] || [ -f compose.pinned.yml ]; } ||
       fail 'Open the original luma-skill/skill-hub directory with its .env.release.'
     install_id=$(sed -n '1s/^COMPOSE_PROJECT_NAME=//p' .env.release)
     printf '%s\n' "$install_id" | grep -Eq '^luma-local-[a-f0-9]{12}$' ||
@@ -64,10 +69,13 @@
       fail "A luma-skill path already exists. For this installer’s checkout, enter luma-skill/skill-hub and run bash $installer --resume."
     fi
     stage=clone
-    install_id="luma-local-$(openssl rand -hex 6)"
     git clone --depth 1 https://github.com/Songhonglei/luma-skill.git || stop "$?"
     cd luma-skill/skill-hub
+  fi
 
+  if [ -z "$mode" ] || [ "$mode" = "--prebuilt" ]; then
+    command -v openssl >/dev/null || fail 'Install OpenSSL to generate local credentials.'
+    install_id="luma-local-$(openssl rand -hex 6)"
     stage=configuration
     db_password=$(openssl rand -hex 24)
     admin_password="Luma1-$(openssl rand -hex 18)"
@@ -78,7 +86,10 @@
         printf 'COMPOSE_PROJECT_NAME=%s\n' "$install_id"
         while IFS= read -r line || [ -n "$line" ]; do
           case "$line" in
-            SKILLHUB_VERSION=*) printf 'SKILLHUB_VERSION=%s\n' "$install_id" ;;
+            SKILLHUB_VERSION=*)
+              if [ -f compose.pinned.yml ]; then printf '%s\n' "$line"
+              else printf 'SKILLHUB_VERSION=%s\n' "$install_id"
+              fi ;;
             SKILLHUB_PUBLIC_BASE_URL=*) printf '%s\n' 'SKILLHUB_PUBLIC_BASE_URL=http://127.0.0.1:18080' ;;
             WEB_PORT=*) printf '%s\n' 'WEB_PORT=127.0.0.1:18080' ;;
             API_PORT=*) printf '%s\n' 'API_PORT=127.0.0.1:18081' ;;
@@ -96,8 +107,13 @@
     configured=true
   fi
 
+  compose_overlay=compose.luma.yml
+  if [ -f compose.pinned.yml ]; then
+    compose_overlay=compose.pinned.yml
+  fi
+
   luma_compose() {
-    local_docker compose -p "$install_id" --env-file .env.release -f compose.release.yml -f compose.luma.yml "$@"
+    local_docker compose -p "$install_id" --env-file .env.release -f compose.release.yml -f "$compose_overlay" "$@"
   }
 
   case "$mode" in
@@ -132,10 +148,17 @@ except (KeyError, TypeError, ValueError) as error:
     sys.exit(1)
 print(site)
 ') || stop "$?"
-  stage=build
-  luma_compose build server web || stop "$?"
-  stage=start
-  luma_compose up -d --wait --wait-timeout 300 || stop "$?"
+  if [ "$compose_overlay" = compose.pinned.yml ]; then
+    stage=pull
+    luma_compose pull --policy missing server web || stop "$?"
+    stage=start
+    luma_compose up -d --no-build --wait --wait-timeout 300 || stop "$?"
+  else
+    stage=build
+    luma_compose build server web || stop "$?"
+    stage=start
+    luma_compose up -d --wait --wait-timeout 300 || stop "$?"
+  fi
   printf '\nLuma Skill Hub: %s\n' "$site_url"
   printf '%s\n' 'First login: see BOOTSTRAP_ADMIN_USERNAME and BOOTSTRAP_ADMIN_PASSWORD in .env.release.'
 )

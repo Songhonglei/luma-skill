@@ -1,0 +1,125 @@
+name: Skill Hub fixed release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'New release tag, for example v1.5.1'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: skill-hub-fixed-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    permissions:
+      contents: write
+      packages: write
+    env:
+      RELEASE_TAG: ${{ inputs.version }}
+      IMAGE_ROOT: ghcr.io/songhonglei/luma-skill
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Validate release tag
+        run: |
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.-]+)?$ ]]
+          git check-ref-format "refs/tags/$RELEASE_TAG"
+          if git ls-remote --exit-code --refs origin "refs/tags/$RELEASE_TAG"; then
+            echo "Use a new release tag." >&2
+            exit 1
+          else
+            test "$?" -eq 2
+          fi
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version-file: skill-hub/.nvmrc
+      - name: Build and test the CLI archive
+        working-directory: skill-hub
+        run: |
+          npm install --global bun@1.3.13
+          make cli-install lint-cli typecheck-cli test-cli build-cli
+          mkdir -p "$RUNNER_TEMP/luma-dist"
+          cli_tarball=$(cd cli && npm pack --pack-destination "$RUNNER_TEMP" --silent)
+          cli_asset="$RUNNER_TEMP/luma-dist/luma-skillhub-cli-${RELEASE_TAG}.tgz"
+          mv "$RUNNER_TEMP/$cli_tarball" "$cli_asset"
+          mkdir "$RUNNER_TEMP/luma-cli"
+          npm install --prefix "$RUNNER_TEMP/luma-cli" "$cli_asset"
+          "$RUNNER_TEMP/luma-cli/node_modules/.bin/skillhub" version
+      - uses: docker/setup-qemu-action@c7c53464625b32c7a7e944ae62b3e17d2b600130 # v3.7.0
+        with:
+          platforms: arm64
+      - name: Build and push images at the source commit
+        working-directory: skill-hub
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          docker buildx create --name luma-release --driver docker-container --use
+          for service in server web; do
+            docker buildx build --platform linux/amd64,linux/arm64 --push \
+              --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+              --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+              --tag "$IMAGE_ROOT/skillhub-${service}:sha-$GITHUB_SHA" \
+              --metadata-file "$RUNNER_TEMP/$service.json" "$service"
+          done
+          docker logout ghcr.io
+      - name: Verify public images and assemble the installer
+        id: images
+        working-directory: skill-hub
+        run: |
+          ref() {
+            local service="$1" digest
+            digest=$(jq -er '."containerimage.digest"' "$RUNNER_TEMP/$service.json")
+            printf '%s/skillhub-%s@%s\n' "$IMAGE_ROOT" "$service" "$digest"
+          }
+          server=$(ref server)
+          web=$(ref web)
+          for ref in "$server" "$web"; do
+            docker buildx imagetools inspect "$ref" --raw | jq -e '
+              [.manifests[].platform | select(.os == "linux") | .architecture]
+              | index("amd64") != null and index("arm64") != null'
+          done
+          python3 scripts/build-pinned-release.py --version "$RELEASE_TAG" --revision "$GITHUB_SHA" \
+            --server-image "$server" --web-image "$web" --output-dir "$RUNNER_TEMP/luma-dist"
+          python3 scripts/tests/local-install-smoke.py "$RUNNER_TEMP/luma-dist/luma-skill-hub-$RELEASE_TAG.tar.gz"
+          printf 'server=%s\nweb=%s\n' "$server" "$web" >> "$GITHUB_OUTPUT"
+      - name: Publish verified installation files
+        working-directory: ${{ runner.temp }}/luma-dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SERVER_IMAGE: ${{ steps.images.outputs.server }}
+          WEB_IMAGE: ${{ steps.images.outputs.web }}
+        run: |
+          sha256sum *.tar.gz *.tgz > SHA256SUMS
+          notes="$RUNNER_TEMP/luma-release-notes.md"
+          {
+            printf '%s\n\n' 'The installation kit uses prebuilt Server and Web images pinned by digest.'
+            printf -- '- Source commit: `%s`\n' "$GITHUB_SHA"
+            printf -- '- Build: [GitHub Actions run](%s/%s/actions/runs/%s/attempts/%s)\n' \
+              "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT"
+            printf -- '- Server: `%s`\n- Web: `%s`\n' "$SERVER_IMAGE" "$WEB_IMAGE"
+          } > "$notes"
+          gh release create "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Luma Skill Hub $RELEASE_TAG" --notes-file "$notes" \
+            *.tar.gz *.tgz SHA256SUMS
+      - name: Read back the public release
+        run: |
+          destination="$RUNNER_TEMP/luma-readback"
+          mkdir "$destination"
+          for asset in "luma-skill-hub-$RELEASE_TAG.tar.gz" "luma-skillhub-cli-$RELEASE_TAG.tgz" SHA256SUMS; do
+            curl --fail --show-error --silent --location --retry 3 --retry-all-errors \
+              "https://github.com/$GITHUB_REPOSITORY/releases/download/$RELEASE_TAG/$asset" -o "$destination/$asset"
+          done
+          cd "$destination"
+          diff -u "$RUNNER_TEMP/luma-dist/SHA256SUMS" SHA256SUMS
+          sha256sum -c SHA256SUMS
