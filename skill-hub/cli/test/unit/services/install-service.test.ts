@@ -218,7 +218,7 @@ describe('installSkill', () => {
       await installSkill({ ...options, version: '1.0.0', force: true })
       const before = await new InventoryStore(home).read()
       expect(await readdir(skillDir)).toEqual(['SKILL.md'])
-      expect(before.items[0]?.targets[0]?.packageEvidence?.files).toHaveProperty('SKILL.md')
+      expect(before.items[0]?.targets[0]?.packageEvidence?.files['SKILL.md']).toBe(createHash('sha256').update('# Old').digest('hex'))
 
       globalThis.fetch = installFetch({ 'SKILL.md': '# New' })
       await expect(installSkill({ ...options, force: true, transactionObserver: {
