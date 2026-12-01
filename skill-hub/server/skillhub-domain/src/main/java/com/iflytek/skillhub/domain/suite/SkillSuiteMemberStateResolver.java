@@ -4,6 +4,7 @@ import com.iflytek.skillhub.domain.skill.Skill;
 import com.iflytek.skillhub.domain.skill.SkillRepository;
 import com.iflytek.skillhub.domain.skill.SkillVersion;
 import com.iflytek.skillhub.domain.skill.SkillVersionRepository;
+import com.iflytek.skillhub.domain.skill.SkillVisibility;
 import com.iflytek.skillhub.domain.skill.VisibilityChecker;
 import com.iflytek.skillhub.domain.namespace.Namespace;
 import com.iflytek.skillhub.domain.namespace.NamespaceRepository;
@@ -14,7 +15,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
-import java.util.function.Predicate;
+import java.util.function.BiPredicate;
+import java.util.stream.Stream;
 import java.util.stream.Collectors;
 
 /** Resolves live Skill state for immutable Suite member references without coordinate relinking. */
@@ -42,7 +44,7 @@ public class SkillSuiteMemberStateResolver {
     }
 
     public List<SkillSuiteMemberState> resolve(List<SkillSuiteVersionMember> members) {
-        return resolve(members, skill -> false);
+        return resolve(members, (skill, version) -> false);
     }
 
     /** Resolves live member state and applies the canonical Skill visibility policy for this viewer. */
@@ -52,13 +54,15 @@ public class SkillSuiteMemberStateResolver {
             Map<Long, NamespaceRole> namespaceRoles,
             Set<String> platformRoles
     ) {
-        return resolve(members, skill -> visibilityChecker.canAccess(
-                skill, userId, namespaceRoles, platformRoles));
+        return resolve(members, (skill, version) -> visibilityChecker.canAccess(
+                skill, userId, namespaceRoles, platformRoles)
+                && (version.getRestrictedToNamespaceId() == null
+                    || visibilityChecker.canReadVersion(skill, version, userId, namespaceRoles)));
     }
 
     private List<SkillSuiteMemberState> resolve(
             List<SkillSuiteVersionMember> members,
-            Predicate<Skill> viewerAccess
+            BiPredicate<Skill, SkillVersion> viewerAccess
     ) {
         List<Long> versionIds = members.stream()
                 .map(SkillSuiteVersionMember::getSkillVersionId)
@@ -75,8 +79,9 @@ public class SkillSuiteMemberStateResolver {
         Map<Long, Skill> skills = skillRepository.findByIdIn(skillIds).stream()
                 .collect(Collectors.toMap(Skill::getId, Function.identity()));
 
-        List<Long> namespaceIds = skills.values().stream()
-                .map(Skill::getNamespaceId)
+        List<Long> namespaceIds = Stream.concat(
+                skills.values().stream().map(Skill::getNamespaceId),
+                versions.values().stream().map(SkillVersion::getRestrictedToNamespaceId).filter(java.util.Objects::nonNull))
                 .distinct()
                 .toList();
         Map<Long, Namespace> namespaces = namespaceRepository.findByIdIn(namespaceIds).stream()
@@ -93,7 +98,7 @@ public class SkillSuiteMemberStateResolver {
             Map<Long, SkillVersion> versions,
             Map<Long, Skill> skills,
             Map<Long, Namespace> namespaces,
-            Predicate<Skill> viewerAccess,
+            BiPredicate<Skill, SkillVersion> viewerAccess,
             boolean singleSpace
     ) {
         SkillVersion version = versions.get(member.getSkillVersionId());
@@ -108,10 +113,18 @@ public class SkillSuiteMemberStateResolver {
         if (namespace == null || (singleSpace && namespace.getType() != com.iflytek.skillhub.domain.namespace.NamespaceType.GLOBAL)) {
             return SkillSuiteMemberState.deleted(member.getSkillId(), member.getSkillVersionId());
         }
+        Namespace audience = version.getRestrictedToNamespaceId() == null ? namespace
+                : namespaces.get(version.getRestrictedToNamespaceId());
+        if (audience == null) {
+            return SkillSuiteMemberState.deleted(member.getSkillId(), member.getSkillVersionId());
+        }
+        SkillVisibility visibility = version.getRestrictedToNamespaceId() != null
+                && skill.getVisibility() == SkillVisibility.PUBLIC ? SkillVisibility.NAMESPACE_ONLY : skill.getVisibility();
         return new SkillSuiteMemberState(
-                skill.getId(), version.getId(), skill.getNamespaceId(), skill.getDisplayName(), skill.getSummary(),
-                namespace.getStatus(), skill.getVisibility(),
+                skill.getId(), version.getId(), version.getRestrictedToNamespaceId() == null
+                        ? skill.getNamespaceId() : version.getRestrictedToNamespaceId(), skill.getDisplayName(), skill.getSummary(),
+                audience.getStatus(), visibility,
                 skill.getStatus(), skill.isHidden(), version.getStatus(), version.isDownloadReady(),
-                version.getYankedAt() != null, viewerAccess.test(skill));
+                version.getYankedAt() != null, viewerAccess.test(skill, version));
     }
 }
