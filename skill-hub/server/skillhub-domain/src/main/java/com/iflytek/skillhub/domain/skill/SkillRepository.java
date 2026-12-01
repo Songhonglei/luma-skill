@@ -14,6 +14,7 @@ public interface SkillRepository {
     Optional<Skill> findLockedById(Long id);
     List<Skill> findByIdIn(List<Long> ids);
     List<Skill> findAll();
+    Optional<Skill> findByOriginalNamespaceIdAndSlug(Long namespaceId, String slug);
     List<Skill> findByNamespaceIdAndSlug(Long namespaceId, String slug);
     List<Skill> findByNamespaceIdInAndSlugIn(List<Long> namespaceIds, List<String> slugs);
     Optional<Skill> findByNamespaceIdAndSlugAndOwnerId(Long namespaceId, String slug, String ownerId);

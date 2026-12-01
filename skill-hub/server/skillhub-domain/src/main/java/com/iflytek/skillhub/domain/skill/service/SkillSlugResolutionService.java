@@ -25,6 +25,11 @@ public class SkillSlugResolutionService {
         this.skillRepository = skillRepository;
     }
 
+    public Skill resolveForRead(Long namespaceId, String slug, String currentUserId, Preference preference) {
+        return skillRepository.findByOriginalNamespaceIdAndSlug(namespaceId, slug)
+                .orElseGet(() -> resolve(namespaceId, slug, currentUserId, preference));
+    }
+
     public Skill resolve(Long namespaceId, String slug, String currentUserId, Preference preference) {
         List<Skill> skills = skillRepository.findByNamespaceIdAndSlug(namespaceId, slug);
         if (skills.isEmpty()) {

@@ -24,6 +24,13 @@ import org.springframework.stereotype.Repository;
 public interface SkillVersionJpaRepository extends JpaRepository<SkillVersion, Long>, SkillVersionRepository {
 
     @Override
+    @Query(value = """
+            SELECT v.* FROM skill_version v JOIN skill_version_alias a ON a.canonical_version_id = v.id
+            WHERE a.legacy_version_id = :id
+            """, nativeQuery = true)
+    Optional<SkillVersion> findByLegacyId(@Param("id") Long id);
+
+    @Override
     @Query(value = "SELECT * FROM skill_version WHERE id = :id FOR UPDATE", nativeQuery = true)
     Optional<SkillVersion> findByIdForUpdate(@Param("id") Long id);
 

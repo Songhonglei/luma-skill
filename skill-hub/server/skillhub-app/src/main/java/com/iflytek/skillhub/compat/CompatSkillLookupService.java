@@ -93,7 +93,9 @@ public class CompatSkillLookupService {
         Namespace namespace = namespaceRepository.findBySlug(namespaceSlug)
                 .orElseThrow(() -> new DomainNotFoundException("error.namespace.notFound", namespaceSlug));
         Skill skill = resolveVisibleSkill(namespace.getId(), skillSlug, currentUserId);
-        if (!canAccess(skill, currentUserId, userNsRoles)) {
+        if ((skill.getOriginalNamespaceId() != null
+                && !visibilityChecker.canReadCoordinate(skill, namespace.getId(), currentUserId, userNsRoles))
+                || !canAccess(skill, currentUserId, userNsRoles)) {
             throw new DomainNotFoundException("error.skill.notFound", skillSlug);
         }
         return new CompatSkillContext(namespace, skill, findLatestVersion(skill));
@@ -110,7 +112,8 @@ public class CompatSkillLookupService {
         if (skill == null || skill.getLatestVersionId() == null) {
             return Optional.empty();
         }
-        return skillVersionRepository.findById(skill.getLatestVersionId());
+        return skillVersionRepository.findById(skill.getLatestVersionId())
+                .filter(version -> version.getRestrictedToNamespaceId() == null);
     }
 
     private static int legacySlugCandidateScore(Skill skill, Map<Long, Namespace> namespacesById) {
@@ -125,7 +128,7 @@ public class CompatSkillLookupService {
 
     private Skill resolveVisibleSkill(Long namespaceId, String slug, String currentUserId) {
         try {
-            return skillSlugResolutionService.resolve(
+            return skillSlugResolutionService.resolveForRead(
                     namespaceId,
                     slug,
                     currentUserId,

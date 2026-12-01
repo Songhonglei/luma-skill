@@ -111,7 +111,7 @@ class PromotionApprovalFlowIntegrationTest {
     }
 
     @Test
-    void approvePromotion_persistsTargetSkillAndReturnsSuccessForBootstrapAdmin() throws Exception {
+    void approvePromotion_movesStableSkillAndVersionForBootstrapAdmin() throws Exception {
         PromotionGraph graph = createPromotionGraph();
 
         mockMvc.perform(post("/api/web/promotions/" + graph.request().getId() + "/approve")
@@ -146,10 +146,12 @@ class PromotionApprovalFlowIntegrationTest {
                 .orElseThrow();
         assertThat(targetSkill.getNamespaceId()).isEqualTo(graph.globalNamespace().getId());
         assertThat(targetSkill.getSlug()).isEqualTo(graph.sourceSkill().getSlug());
-        assertThat(targetSkill.getSourceSkillId()).isEqualTo(graph.sourceSkill().getId());
-        assertThat(targetSkill.getDisplayName()).isEqualTo("Selected version title");
-        assertThat(targetSkill.getSummary()).isEqualTo("Selected version summary.");
-        assertThat(targetSkill.getLatestVersionId()).isNotNull();
+        assertThat(targetSkill.getId()).isEqualTo(graph.sourceSkill().getId());
+        assertThat(targetSkill.getSourceSkillId()).isNull();
+        assertThat(targetSkill.getOriginalNamespaceId()).isEqualTo(graph.sourceSkill().getNamespaceId());
+        assertThat(targetSkill.getDisplayName()).startsWith("Promote Skill");
+        assertThat(targetSkill.getSummary()).isEqualTo("Used to verify promotion approval flow.");
+        assertThat(targetSkill.getLatestVersionId()).isEqualTo(graph.sourceSkill().getLatestVersionId());
 
         List<SkillVersion> targetVersions = skillVersionRepository.findBySkillId(targetSkill.getId());
         assertThat(targetVersions).hasSize(1);
@@ -212,7 +214,7 @@ class PromotionApprovalFlowIntegrationTest {
     }
 
     @Test
-    void approvePromotion_rollsBackTargetCopyWhenAuditPersistenceFails() throws Exception {
+    void approvePromotion_rollsBackMoveWhenAuditPersistenceFails() throws Exception {
         PromotionGraph graph = createPromotionGraph();
         when(auditLogRepository.save(any()))
                 .thenThrow(new DataIntegrityViolationException("forced audit failure"));
@@ -329,6 +331,7 @@ class PromotionApprovalFlowIntegrationTest {
 
         SkillVersion sourceVersion = new SkillVersion(sourceSkill.getId(), "1.0.0", submitterId);
         sourceVersion.setStatus(SkillVersionStatus.PUBLISHED);
+        sourceVersion.setDownloadReady(true);
         sourceVersion.setPublishedAt(Instant.now());
         sourceVersion.setRequestedVisibility(SkillVisibility.PUBLIC);
         String metadataJson = """

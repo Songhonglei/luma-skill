@@ -62,12 +62,16 @@ class PromotionServiceTest {
     private static final Long NEW_SKILL_ID = 50L;
     private static final Long NEW_VERSION_ID = 60L;
 
+    @Mock
+    private com.iflytek.skillhub.domain.skill.GlobalSkillMoveService globalSkillMove;
+
     @BeforeEach
     void setUp() {
         promotionService = new PromotionService(org.mockito.Mockito.mock(com.iflytek.skillhub.domain.skill.SkillOwnerAccessPolicy.class), promotionRequestRepository, skillRepository, skillVersionRepository,
                 skillFileRepository, namespaceRepository, namespaceMemberRepository, permissionChecker,
-                eventPublisher, governanceNotificationService, entityManager, CLOCK, new ObjectMapper());
+                eventPublisher, governanceNotificationService, entityManager, CLOCK, new ObjectMapper(), globalSkillMove);
         lenient().when(namespaceRepository.findById(5L)).thenReturn(Optional.of(createSourceNamespace()));
+        lenient().when(namespaceRepository.findById(TARGET_NAMESPACE_ID)).thenReturn(Optional.of(createGlobalNamespace()));
     }
 
     private static void setField(Object target, String fieldName, Object value) {
@@ -85,6 +89,7 @@ class PromotionServiceTest {
         setField(skill, "id", SOURCE_SKILL_ID);
         skill.setDisplayName("My Skill");
         skill.setSummary("A test skill");
+        skill.setLatestVersionId(SOURCE_VERSION_ID);
         return skill;
     }
 
@@ -295,13 +300,6 @@ class PromotionServiceTest {
             approvedPromotion.setTargetSkillId(NEW_SKILL_ID);
             when(promotionRequestRepository.findActiveInitialBySourceSkillId(SOURCE_SKILL_ID))
                     .thenReturn(Optional.of(approvedPromotion));
-            Skill target = new Skill(TARGET_NAMESPACE_ID, sourceSkill.getSlug(), USER_ID, SkillVisibility.PUBLIC);
-            setField(target, "id", NEW_SKILL_ID);
-            target.setSourceSkillId(SOURCE_SKILL_ID);
-            when(skillRepository.findById(NEW_SKILL_ID)).thenReturn(Optional.of(target));
-            when(skillVersionRepository.findBySkillIdAndVersion(NEW_SKILL_ID, "1.0.0"))
-                    .thenReturn(Optional.of(createPublishedVersion()));
-
             assertThrows(DomainBadRequestException.class,
                     () -> promotionService.submitPromotion(SOURCE_SKILL_ID, SOURCE_VERSION_ID, TARGET_NAMESPACE_ID, USER_ID, Map.of()));
         }
@@ -393,11 +391,6 @@ class PromotionServiceTest {
             PromotionRequest approvedRequest = approvedPromotion(request, "ok");
             Skill sourceSkill = createSourceSkill();
             SkillVersion sourceVersion = createPublishedVersion();
-            Skill newSkill = new Skill(TARGET_NAMESPACE_ID, "my-skill", REVIEWER_ID, SkillVisibility.PUBLIC);
-            setField(newSkill, "id", NEW_SKILL_ID);
-            SkillVersion newVersion = new SkillVersion(NEW_SKILL_ID, sourceVersion.getVersion(), REVIEWER_ID);
-            setField(newVersion, "id", NEW_VERSION_ID);
-
             when(promotionRequestRepository.findById(PROMOTION_ID))
                     .thenReturn(Optional.of(request), Optional.of(approvedRequest));
             when(permissionChecker.canReviewPromotion(request, REVIEWER_ID, Set.of("SKILL_ADMIN"))).thenReturn(true);
@@ -406,9 +399,8 @@ class PromotionServiceTest {
                     .thenReturn(1);
             when(skillRepository.findById(SOURCE_SKILL_ID)).thenReturn(Optional.of(sourceSkill));
             when(skillVersionRepository.findById(SOURCE_VERSION_ID)).thenReturn(Optional.of(sourceVersion));
-            when(skillRepository.save(any(Skill.class))).thenReturn(newSkill);
-            when(skillVersionRepository.save(any(SkillVersion.class))).thenReturn(newVersion);
-            when(skillFileRepository.findByVersionId(SOURCE_VERSION_ID)).thenReturn(List.of());
+            when(globalSkillMove.move(eq(SOURCE_SKILL_ID), eq(SOURCE_VERSION_ID), any(), any(),
+                    eq(REVIEWER_ID), eq(PROMOTION_ID))).thenReturn(sourceSkill);
             when(promotionRequestRepository.save(approvedRequest)).thenReturn(approvedRequest);
 
             promotionService.approvePromotion(PROMOTION_ID, REVIEWER_ID, "ok", Set.of("SKILL_ADMIN"), Set.of());
@@ -439,11 +431,6 @@ class PromotionServiceTest {
             approvedRequest.setReviewedBy(USER_ID);
             Skill sourceSkill = createSourceSkill();
             SkillVersion sourceVersion = createPublishedVersion();
-            Skill newSkill = new Skill(TARGET_NAMESPACE_ID, "my-skill", USER_ID, SkillVisibility.PUBLIC);
-            setField(newSkill, "id", NEW_SKILL_ID);
-            SkillVersion newVersion = new SkillVersion(NEW_SKILL_ID, sourceVersion.getVersion(), USER_ID);
-            setField(newVersion, "id", NEW_VERSION_ID);
-
             when(promotionRequestRepository.findById(PROMOTION_ID))
                     .thenReturn(Optional.of(request), Optional.of(approvedRequest));
             when(permissionChecker.canReviewPromotion(request, USER_ID, Set.of("SUPER_ADMIN"))).thenReturn(true);
@@ -452,9 +439,8 @@ class PromotionServiceTest {
                     .thenReturn(1);
             when(skillRepository.findById(SOURCE_SKILL_ID)).thenReturn(Optional.of(sourceSkill));
             when(skillVersionRepository.findById(SOURCE_VERSION_ID)).thenReturn(Optional.of(sourceVersion));
-            when(skillRepository.save(any(Skill.class))).thenReturn(newSkill);
-            when(skillVersionRepository.save(any(SkillVersion.class))).thenReturn(newVersion);
-            when(skillFileRepository.findByVersionId(SOURCE_VERSION_ID)).thenReturn(List.of());
+            when(globalSkillMove.move(eq(SOURCE_SKILL_ID), eq(SOURCE_VERSION_ID), any(), any(),
+                    eq(USER_ID), eq(PROMOTION_ID))).thenReturn(sourceSkill);
             when(promotionRequestRepository.save(approvedRequest)).thenReturn(approvedRequest);
 
             promotionService.approvePromotion(PROMOTION_ID, USER_ID, "self approve", Set.of("SUPER_ADMIN"), Set.of());
@@ -516,95 +502,30 @@ class PromotionServiceTest {
 
         @Test
         void shouldApprovePromotionSuccessfully() {
-            PromotionRequest pr = createPendingPromotion();
-            PromotionRequest approvedRequest = approvedPromotion(pr, "LGTM");
-            Skill sourceSkill = createSourceSkill();
-            SkillVersion sourceVersion = createPublishedVersion();
-            List<SkillFile> sourceFiles = createSourceFiles();
-
-            when(promotionRequestRepository.findById(PROMOTION_ID))
-                    .thenReturn(Optional.of(pr), Optional.of(approvedRequest));
-            when(permissionChecker.canReviewPromotion(pr, REVIEWER_ID, Set.of("SKILL_ADMIN"))).thenReturn(true);
+            PromotionRequest pending = createPendingPromotion();
+            PromotionRequest approved = approvedPromotion(pending, "LGTM");
+            Skill moved = createSourceSkill();
+            SkillVersion published = createPublishedVersion();
+            when(promotionRequestRepository.findById(PROMOTION_ID)).thenReturn(Optional.of(pending), Optional.of(approved));
+            when(permissionChecker.canReviewPromotion(pending, REVIEWER_ID, Set.of("SKILL_ADMIN"))).thenReturn(true);
             when(promotionRequestRepository.updateStatusWithVersion(
-                    PROMOTION_ID, ReviewTaskStatus.APPROVED, REVIEWER_ID, "LGTM", null, pr.getVersion()))
-                    .thenReturn(1);
-            when(skillRepository.findById(SOURCE_SKILL_ID)).thenReturn(Optional.of(sourceSkill));
-            when(skillVersionRepository.findById(SOURCE_VERSION_ID)).thenReturn(Optional.of(sourceVersion));
-            when(skillRepository.save(any(Skill.class))).thenAnswer(inv -> {
-                Skill s = inv.getArgument(0);
-                setField(s, "id", NEW_SKILL_ID);
-                return s;
-            });
-            when(skillVersionRepository.save(any(SkillVersion.class))).thenAnswer(inv -> {
-                SkillVersion v = inv.getArgument(0);
-                setField(v, "id", NEW_VERSION_ID);
-                return v;
-            });
-            when(skillFileRepository.findByVersionId(SOURCE_VERSION_ID)).thenReturn(sourceFiles);
-            when(skillFileRepository.saveAll(anyList())).thenAnswer(inv -> inv.getArgument(0));
-            when(promotionRequestRepository.save(approvedRequest)).thenReturn(approvedRequest);
+                    PROMOTION_ID, ReviewTaskStatus.APPROVED, REVIEWER_ID, "LGTM", null, pending.getVersion())).thenReturn(1);
+            when(skillRepository.findById(SOURCE_SKILL_ID)).thenReturn(Optional.of(moved));
+            when(skillVersionRepository.findById(SOURCE_VERSION_ID)).thenReturn(Optional.of(published));
+            when(globalSkillMove.move(eq(SOURCE_SKILL_ID), eq(SOURCE_VERSION_ID), any(), any(),
+                    eq(REVIEWER_ID), eq(PROMOTION_ID))).thenReturn(moved);
+            when(promotionRequestRepository.save(approved)).thenReturn(approved);
 
             PromotionRequest result = promotionService.approvePromotion(
                     PROMOTION_ID, REVIEWER_ID, "LGTM", Set.of("SKILL_ADMIN"), Set.of());
 
-            assertNotNull(result);
             assertEquals(ReviewTaskStatus.APPROVED, result.getStatus());
-            assertEquals(REVIEWER_ID, result.getReviewedBy());
-            assertEquals("LGTM", result.getReviewComment());
-            assertEquals(Instant.now(CLOCK), result.getReviewedAt());
-
-            // Verify new skill created in global namespace
-            ArgumentCaptor<Skill> skillCaptor = ArgumentCaptor.forClass(Skill.class);
-            verify(skillRepository, times(2)).save(skillCaptor.capture());
-            List<Skill> savedSkills = skillCaptor.getAllValues();
-            Skill newSkill = savedSkills.get(0);
-            assertEquals(TARGET_NAMESPACE_ID, newSkill.getNamespaceId());
-            assertEquals("my-skill", newSkill.getSlug());
-            assertEquals(USER_ID, newSkill.getOwnerId());
-            assertEquals(SkillVisibility.PUBLIC, newSkill.getVisibility());
-            assertEquals(SOURCE_SKILL_ID, newSkill.getSourceSkillId());
-
-            // Verify new version created
-            ArgumentCaptor<SkillVersion> versionCaptor = ArgumentCaptor.forClass(SkillVersion.class);
-            verify(skillVersionRepository).save(versionCaptor.capture());
-            SkillVersion newVersion = versionCaptor.getValue();
-            assertEquals("1.0.0", newVersion.getVersion());
-            assertEquals(SkillVersionStatus.PUBLISHED, newVersion.getStatus());
-            assertEquals("Initial release", newVersion.getChangelog());
-            assertEquals("{\"name\":\"test\"}", newVersion.getParsedMetadataJson());
-            assertEquals("{\"version\":\"1.0.0\"}", newVersion.getManifestJson());
-            assertEquals(3, newVersion.getFileCount());
-            assertEquals(1024L, newVersion.getTotalSize());
-            assertEquals(Instant.now(CLOCK), newVersion.getPublishedAt());
-            assertTrue(newVersion.isBundleReady());
-            assertTrue(newVersion.isDownloadReady());
-
-            // Verify files copied
-            @SuppressWarnings("unchecked")
-            ArgumentCaptor<List<SkillFile>> filesCaptor = ArgumentCaptor.forClass(List.class);
-            verify(skillFileRepository).saveAll(filesCaptor.capture());
-            List<SkillFile> copiedFiles = filesCaptor.getValue();
-            assertEquals(2, copiedFiles.size());
-
-            // Verify event published
-            ArgumentCaptor<SkillPublishedEvent> eventCaptor = ArgumentCaptor.forClass(SkillPublishedEvent.class);
-            verify(eventPublisher).publishEvent(eventCaptor.capture());
-            SkillPublishedEvent event = eventCaptor.getValue();
-            assertEquals(NEW_SKILL_ID, event.skillId());
-            assertEquals(NEW_VERSION_ID, event.versionId());
-            assertEquals(REVIEWER_ID, event.publisherId());
-            assertEquals(TARGET_NAMESPACE_ID, event.snapshot().namespaceId());
-            assertEquals(REVIEWER_ID, event.snapshot().actorId());
-            assertEquals("promotion", event.snapshot().source());
-            ArgumentCaptor<com.iflytek.skillhub.domain.event.PromotionApprovedEvent> approved =
-                    ArgumentCaptor.forClass(com.iflytek.skillhub.domain.event.PromotionApprovedEvent.class);
-            verify(eventPublisher).publishEvent(approved.capture());
-            assertEquals(5L, approved.getValue().snapshot().namespaceId());
-            assertEquals(REVIEWER_ID, approved.getValue().snapshot().actorId());
-
-            // Verify targetSkillId updated on promotion request
-            verify(promotionRequestRepository).save(approvedRequest);
-            assertEquals(NEW_SKILL_ID, approvedRequest.getTargetSkillId());
+            assertEquals(SOURCE_SKILL_ID, result.getTargetSkillId());
+            assertEquals(SOURCE_VERSION_ID, result.getTargetVersionId());
+            verify(skillRepository, never()).save(any());
+            verify(skillVersionRepository, never()).save(any());
+            verify(skillFileRepository, never()).saveAll(anyList());
+            verify(eventPublisher).publishEvent(any(SkillPublishedEvent.class));
         }
 
         @Test
@@ -648,73 +569,7 @@ class PromotionServiceTest {
                     () -> promotionService.approvePromotion(PROMOTION_ID, REVIEWER_ID, "ok", Set.of("SKILL_ADMIN"), Set.of()));
         }
 
-        @Test
-        void shouldTranslateDuplicateTargetSkillIntoBadRequest() {
-            PromotionRequest pr = createPendingPromotion();
-            PromotionRequest approvedRequest = approvedPromotion(pr, "ok");
-            Skill sourceSkill = createSourceSkill();
-            SkillVersion sourceVersion = createPublishedVersion();
 
-            when(promotionRequestRepository.findById(PROMOTION_ID))
-                    .thenReturn(Optional.of(pr), Optional.of(approvedRequest));
-            when(permissionChecker.canReviewPromotion(pr, REVIEWER_ID, Set.of("SKILL_ADMIN"))).thenReturn(true);
-            when(promotionRequestRepository.updateStatusWithVersion(
-                    PROMOTION_ID, ReviewTaskStatus.APPROVED, REVIEWER_ID, "ok", null, pr.getVersion()))
-                    .thenReturn(1);
-            when(skillRepository.findById(SOURCE_SKILL_ID)).thenReturn(Optional.of(sourceSkill));
-            when(skillVersionRepository.findById(SOURCE_VERSION_ID)).thenReturn(Optional.of(sourceVersion));
-            when(skillRepository.save(any(Skill.class)))
-                    .thenThrow(new DataIntegrityViolationException("duplicate key value violates unique constraint"));
-
-            DomainBadRequestException ex = assertThrows(DomainBadRequestException.class,
-                    () -> promotionService.approvePromotion(PROMOTION_ID, REVIEWER_ID, "ok", Set.of("SKILL_ADMIN"), Set.of()));
-
-            assertEquals("promotion.target_skill_conflict", ex.messageCode());
-        }
-
-        @ParameterizedTest
-        @ValueSource(booleans = {true, false})
-        void shouldCopySelectedVersionMetadataToNewSkill(boolean hasDisplayName) {
-            PromotionRequest pr = createPendingPromotion();
-            PromotionRequest approvedRequest = approvedPromotion(pr, "ok");
-            Skill sourceSkill = createSourceSkill();
-            SkillVersion sourceVersion = createPublishedVersion();
-            sourceSkill.setLatestVersionId(999L);
-            sourceVersion.setParsedMetadataJson(selectedVersionMetadata(hasDisplayName)
-                    .replace("\"description\":\"Old version summary\"",
-                            "\"description\":\"Old version summary\",\"shortDescriptionOverride\":\"Selected custom summary\",\"overviewOverride\":\"# Selected overview\""));
-
-            when(promotionRequestRepository.findById(PROMOTION_ID))
-                    .thenReturn(Optional.of(pr), Optional.of(approvedRequest));
-            when(permissionChecker.canReviewPromotion(pr, REVIEWER_ID, Set.of("SKILL_ADMIN"))).thenReturn(true);
-            when(promotionRequestRepository.updateStatusWithVersion(any(), any(), any(), any(), any(), any())).thenReturn(1);
-            when(skillRepository.findById(SOURCE_SKILL_ID)).thenReturn(Optional.of(sourceSkill));
-            when(skillVersionRepository.findById(SOURCE_VERSION_ID)).thenReturn(Optional.of(sourceVersion));
-            when(skillRepository.save(any(Skill.class))).thenAnswer(inv -> {
-                Skill s = inv.getArgument(0);
-                setField(s, "id", NEW_SKILL_ID);
-                return s;
-            });
-            when(skillVersionRepository.save(any(SkillVersion.class))).thenAnswer(inv -> {
-                SkillVersion v = inv.getArgument(0);
-                setField(v, "id", NEW_VERSION_ID);
-                return v;
-            });
-            when(skillFileRepository.findByVersionId(SOURCE_VERSION_ID)).thenReturn(List.of());
-            when(skillFileRepository.saveAll(anyList())).thenReturn(List.of());
-
-            promotionService.approvePromotion(PROMOTION_ID, REVIEWER_ID, "ok", Set.of("SKILL_ADMIN"), Set.of());
-
-            ArgumentCaptor<Skill> skillCaptor = ArgumentCaptor.forClass(Skill.class);
-            verify(skillRepository, times(2)).save(skillCaptor.capture());
-            Skill newSkill = skillCaptor.getAllValues().get(0);
-            assertEquals(hasDisplayName ? "旧版标题" : "包内标题", newSkill.getDisplayName());
-            assertEquals("Selected custom summary", newSkill.getSummary());
-            ArgumentCaptor<SkillVersion> versionCaptor = ArgumentCaptor.forClass(SkillVersion.class);
-            verify(skillVersionRepository).save(versionCaptor.capture());
-            assertEquals(sourceVersion.getParsedMetadataJson(), versionCaptor.getValue().getParsedMetadataJson());
-            assertEquals(NEW_VERSION_ID, newSkill.getLatestVersionId());
-        }
 
     }
 
@@ -738,52 +593,7 @@ class PromotionServiceTest {
             return initial;
         }
 
-        @Test
-        void submitsUpdateToExistingGlobalSkill() {
-            Skill source = createSourceSkill();
-            SkillVersion version = createPublishedVersion();
-            when(skillRepository.findById(SOURCE_SKILL_ID)).thenReturn(Optional.of(source));
-            when(skillVersionRepository.findById(SOURCE_VERSION_ID)).thenReturn(Optional.of(version));
-            when(permissionChecker.canSubmitPromotion(source, USER_ID, Map.of())).thenReturn(true);
-            when(namespaceRepository.findById(TARGET_NAMESPACE_ID))
-                    .thenReturn(Optional.of(createGlobalNamespace()));
-            when(promotionRequestRepository.findActiveInitialBySourceSkillId(SOURCE_SKILL_ID))
-                    .thenReturn(Optional.of(initialLink()));
-            when(skillRepository.findById(NEW_SKILL_ID)).thenReturn(Optional.of(linkedTarget()));
-            when(promotionRequestRepository.save(any(PromotionRequest.class)))
-                    .thenAnswer(inv -> inv.getArgument(0));
 
-            PromotionRequest result = promotionService.submitPromotion(
-                    SOURCE_SKILL_ID, SOURCE_VERSION_ID, TARGET_NAMESPACE_ID, USER_ID, Map.of());
-
-            assertEquals(PromotionRequestKind.UPDATE, result.getRequestKind());
-            assertEquals(NEW_SKILL_ID, result.getTargetSkillId());
-        }
-
-        @Test
-        void rejectsUpdateWhenGlobalAlreadyHasTheSourceVersionNumber() {
-            Skill source = createSourceSkill();
-            SkillVersion version = createPublishedVersion();
-            when(skillRepository.findById(SOURCE_SKILL_ID)).thenReturn(Optional.of(source));
-            when(skillVersionRepository.findById(SOURCE_VERSION_ID)).thenReturn(Optional.of(version));
-            when(permissionChecker.canSubmitPromotion(source, USER_ID, Map.of())).thenReturn(true);
-            when(namespaceRepository.findById(TARGET_NAMESPACE_ID))
-                    .thenReturn(Optional.of(createGlobalNamespace()));
-            when(promotionRequestRepository.findActiveInitialBySourceSkillId(SOURCE_SKILL_ID))
-                    .thenReturn(Optional.of(initialLink()));
-            when(skillRepository.findById(NEW_SKILL_ID)).thenReturn(Optional.of(linkedTarget()));
-            SkillVersion occupied = new SkillVersion(NEW_SKILL_ID, version.getVersion(), USER_ID);
-            when(skillVersionRepository.findBySkillIdAndVersion(NEW_SKILL_ID, version.getVersion()))
-                    .thenReturn(Optional.of(occupied));
-
-            for (SkillVersionStatus status : List.of(SkillVersionStatus.DRAFT,
-                    SkillVersionStatus.PENDING_REVIEW, SkillVersionStatus.PUBLISHED)) {
-                occupied.setStatus(status);
-                assertThrows(DomainBadRequestException.class, () -> promotionService.submitPromotion(
-                        SOURCE_SKILL_ID, SOURCE_VERSION_ID, TARGET_NAMESPACE_ID, USER_ID, Map.of()));
-            }
-            verify(promotionRequestRepository, never()).save(any(PromotionRequest.class));
-        }
 
         @Test
         void sourceStateKeepsLinkedTargetVisibleWhenArchivedAndHidden() {
@@ -917,8 +727,6 @@ class PromotionServiceTest {
         when(skillVersionRepository.findById(SOURCE_VERSION_ID)).thenReturn(Optional.of(createPublishedVersion()));
         when(skillRepository.findByNamespaceIdAndSlug(TARGET_NAMESPACE_ID, "my-skill"))
                 .thenReturn(List.of(occupied));
-        when(skillVersionRepository.findBySkillIdAndStatus(99L, SkillVersionStatus.PUBLISHED))
-                .thenReturn(List.of(new SkillVersion(99L, "1.0.0", "another-owner")));
 
         DomainBadRequestException ex = assertThrows(DomainBadRequestException.class,
                 () -> promotionService.approvePromotion(

@@ -116,7 +116,7 @@ public class SkillLifecycleProjectionService {
         Map<Long, SkillVersion> publishedBySkillId = new java.util.HashMap<>();
         for (Skill skill : skills) {
             SkillVersion latestVersion = latestVersionsById.get(skill.getLatestVersionId());
-            if (SkillInstallability.isInstallableVersion(latestVersion)) {
+            if (SkillInstallability.isInstallableVersion(latestVersion) && latestVersion.getRestrictedToNamespaceId() == null) {
                 publishedBySkillId.put(skill.getId(), latestVersion);
             }
         }
@@ -131,11 +131,13 @@ public class SkillLifecycleProjectionService {
     private SkillVersion resolvePublishedVersion(Skill skill) {
         if (skill.getLatestVersionId() != null) {
             SkillVersion latest = skillVersionRepository.findById(skill.getLatestVersionId()).orElse(null);
-            if (latest != null && latest.getStatus() == SkillVersionStatus.PUBLISHED) {
+            if (latest != null && latest.getStatus() == SkillVersionStatus.PUBLISHED
+                    && latest.getRestrictedToNamespaceId() == null) {
                 return latest;
             }
         }
         return skillVersionRepository.findBySkillIdAndStatus(skill.getId(), SkillVersionStatus.PUBLISHED).stream()
+                .filter(version -> version.getRestrictedToNamespaceId() == null)
                 .max(versionComparator())
                 .orElse(null);
     }

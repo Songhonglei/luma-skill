@@ -33,6 +33,24 @@ public class VisibilityChecker {
         };
     }
 
+    public boolean canReadCoordinate(Skill skill, Long namespaceId, String userId,
+                                     Map<Long, NamespaceRole> roles) {
+        if (java.util.Objects.equals(skill.getNamespaceId(), namespaceId)) {
+            return true;
+        }
+        return java.util.Objects.equals(skill.getOriginalNamespaceId(), namespaceId)
+                && (skill.getOriginalVisibility() == SkillVisibility.PUBLIC
+                    || isOwner(skill, userId)
+                    || (userId != null && roles != null && roles.containsKey(namespaceId)));
+    }
+
+    public boolean canReadVersion(Skill skill, SkillVersion version, String userId,
+                                  Map<Long, NamespaceRole> roles) {
+        Long namespaceId = version.getRestrictedToNamespaceId();
+        return namespaceId == null || isOwner(skill, userId)
+                || (userId != null && roles != null && roles.containsKey(namespaceId));
+    }
+
     private boolean isOwner(Skill skill, String currentUserId) {
         return currentUserId != null && skill.getOwnerId().equals(currentUserId);
     }

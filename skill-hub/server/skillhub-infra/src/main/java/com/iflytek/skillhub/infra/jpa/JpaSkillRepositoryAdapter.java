@@ -48,6 +48,11 @@ public class JpaSkillRepositoryAdapter implements SkillRepository {
     }
 
     @Override
+    public Optional<Skill> findByOriginalNamespaceIdAndSlug(Long namespaceId, String slug) {
+        return delegate.findByOriginalNamespaceIdAndSlug(namespaceId, slug);
+    }
+
+    @Override
     public List<Skill> findByNamespaceIdAndSlug(Long namespaceId, String slug) {
         return delegate.findByNamespaceIdAndSlug(namespaceId, slug);
     }

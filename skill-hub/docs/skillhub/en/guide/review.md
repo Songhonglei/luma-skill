@@ -135,7 +135,9 @@ After ordinary version approval, the task is `APPROVED` and the target version i
 
 ## Global Revocation and Governance Boundaries
 
-If deletion of a promoted Skill is blocked, request revocation from Promote to Global on its source Skill. A platform Skill administrator or super administrator handles it under Revocation Pending Review at `/dashboard/promotions`; own submissions follow the self-review restrictions above. After the revocation record is `APPROVED`, verify that the active relation is removed before deleting the source Skill with the required permission. Hiding, archiving or withdrawing ordinary review does not substitute for revocation.
+New promotions move the existing Skill to the global namespace. Manage its visibility, versions and archive status from its global page.
+
+If a legacy linked copy blocks deletion, request revocation from Promote to Global on its source Skill. A platform Skill administrator or super administrator handles it under Revocation Pending Review at `/dashboard/promotions`; own submissions follow the self-review restrictions above. After the revocation record is `APPROVED`, verify that the active relation is removed before deleting the source Skill with the required permission. Hiding, archiving or withdrawing ordinary review does not substitute for revocation.
 
 When no revocation request is pending, an authorized platform operator can revoke directly from details with a retained record. An existing pending request must be handled in the queue. Approved revocation deletes the entire global Skill, its versions, reviews and statistics, while retaining the source Skill. Client files cannot be retrieved, and the old address can be reused. If deletion remains blocked after approval, check for another promotion and record object IDs, request ID, deployed version and failed response. Do not modify database relations directly. Source: [revocation service](https://github.com/iflytek/skillhub/blob/main/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/review/PromotionRevocationService.java).
 

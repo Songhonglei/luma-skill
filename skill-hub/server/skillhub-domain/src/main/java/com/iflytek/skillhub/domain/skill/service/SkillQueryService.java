@@ -166,6 +166,10 @@ public class SkillQueryService {
         }
     }
 
+    public Optional<String> findCanonicalNamespaceSlug(Long namespaceId) {
+        return namespaceRepository.findById(namespaceId).map(Namespace::getSlug);
+    }
+
     public record SkillVersionDetailDTO(
             Long id,
             String version,
@@ -252,13 +256,10 @@ public class SkillQueryService {
             String currentUserId,
             Map<Long, NamespaceRole> userNsRoles,
             Set<String> platformRoles) {
-        Namespace namespace = findNamespace(namespaceSlug);
+        Namespace namespace = lookupNamespace(namespaceSlug);
         Skill skill = resolveVisibleSkill(namespace.getId(), skillSlug, currentUserId);
 
-        if (namespace.getStatus() == com.iflytek.skillhub.domain.namespace.NamespaceStatus.ARCHIVED
-                && !isNamespaceMember(namespace.getId(), currentUserId, userNsRoles)) {
-            throw new DomainForbiddenException("error.namespace.archived", namespaceSlug);
-        }
+        assertCoordinateAccessible(namespace, skill, currentUserId, userNsRoles);
 
         if (!visibilityChecker.canAccess(skill, currentUserId, userNsRoles)) {
             throw new DomainForbiddenException("error.skill.access.denied", skillSlug);
@@ -293,7 +294,8 @@ public class SkillQueryService {
                 skill.getNamespaceId(),
                 skill.getCreatedAt(),
                 skill.getUpdatedAt(),
-                canManageRestrictedSkill(skill, currentUserId, userNsRoles)
+                Objects.equals(namespace.getId(), skill.getNamespaceId())
+                        && canManageRestrictedSkill(skill, currentUserId, userNsRoles)
                         && !ownerAccess.isReadOnly(skill, currentUserId, platformRoles),
                 canSubmitPromotion(namespace, skill, publishedVersion, currentUserId, userNsRoles, platformRoles),
                 skill.getStatus() == SkillStatus.ACTIVE
@@ -396,7 +398,7 @@ public class SkillQueryService {
             String version,
             String currentUserId,
             Map<Long, NamespaceRole> userNsRoles) {
-        Namespace namespace = findNamespace(namespaceSlug);
+        Namespace namespace = lookupNamespace(namespaceSlug);
         Skill skill = resolveVisibleSkill(namespace.getId(), skillSlug, currentUserId);
         assertPublishedAccessible(namespace, skill, currentUserId, userNsRoles);
         SkillVersion skillVersion = findVersion(skill, version);
@@ -426,7 +428,7 @@ public class SkillQueryService {
             throw new DomainBadRequestException("error.skill.version.compare.same");
         }
 
-        Namespace namespace = findNamespace(namespaceSlug);
+        Namespace namespace = lookupNamespace(namespaceSlug);
         Skill skill = resolveVisibleSkill(namespace.getId(), skillSlug, currentUserId);
         assertPublishedAccessible(namespace, skill, currentUserId, userNsRoles);
 
@@ -485,7 +487,7 @@ public class SkillQueryService {
             String version,
             String currentUserId,
             Map<Long, NamespaceRole> userNsRoles) {
-        Namespace namespace = findNamespace(namespaceSlug);
+        Namespace namespace = lookupNamespace(namespaceSlug);
         Skill skill = resolveVisibleSkill(namespace.getId(), skillSlug, currentUserId);
         assertPublishedAccessible(namespace, skill, currentUserId, userNsRoles);
 
@@ -501,10 +503,10 @@ public class SkillQueryService {
             String tagName,
             String currentUserId,
             Map<Long, NamespaceRole> userNsRoles) {
-        Namespace namespace = findNamespace(namespaceSlug);
+        Namespace namespace = lookupNamespace(namespaceSlug);
         Skill skill = resolveVisibleSkill(namespace.getId(), skillSlug, currentUserId);
         assertPublishedAccessible(namespace, skill, currentUserId, userNsRoles);
-        SkillVersion skillVersion = resolveVersionEntity(skill, null, tagName, null);
+        SkillVersion skillVersion = resolveVersionEntity(skill, null, tagName, null, currentUserId, userNsRoles);
         return availableFiles(skillVersion.getId());
     }
 
@@ -519,7 +521,7 @@ public class SkillQueryService {
             String filePath,
             String currentUserId,
             Map<Long, NamespaceRole> userNsRoles) {
-        Namespace namespace = findNamespace(namespaceSlug);
+        Namespace namespace = lookupNamespace(namespaceSlug);
         Skill skill = resolveVisibleSkill(namespace.getId(), skillSlug, currentUserId);
         assertPublishedAccessible(namespace, skill, currentUserId, userNsRoles);
 
@@ -538,10 +540,10 @@ public class SkillQueryService {
             String filePath,
             String currentUserId,
             Map<Long, NamespaceRole> userNsRoles) {
-        Namespace namespace = findNamespace(namespaceSlug);
+        Namespace namespace = lookupNamespace(namespaceSlug);
         Skill skill = resolveVisibleSkill(namespace.getId(), skillSlug, currentUserId);
         assertPublishedAccessible(namespace, skill, currentUserId, userNsRoles);
-        SkillVersion skillVersion = resolveVersionEntity(skill, null, tagName, null);
+        SkillVersion skillVersion = resolveVersionEntity(skill, null, tagName, null, currentUserId, userNsRoles);
         SkillFile file = findFile(skillVersion, filePath);
         return readFileContent(file);
     }
@@ -560,7 +562,7 @@ public class SkillQueryService {
                                            Map<Long, NamespaceRole> userNsRoles,
                                            Pageable pageable,
                                            boolean downloadableOnly) {
-        Namespace namespace = findNamespace(namespaceSlug);
+        Namespace namespace = lookupNamespace(namespaceSlug);
         Skill skill = resolveVisibleSkill(namespace.getId(), skillSlug, currentUserId);
         assertPublishedAccessible(namespace, skill, currentUserId, userNsRoles);
         Comparator<SkillVersion> newestFirst = Comparator
@@ -570,6 +572,8 @@ public class SkillQueryService {
         List<SkillVersion> visibleVersions;
         if (canManageRestrictedSkill(skill, currentUserId, userNsRoles) && !downloadableOnly) {
             visibleVersions = skillVersionRepository.findBySkillId(skill.getId()).stream()
+                    .filter(version -> version.getRestrictedToNamespaceId() == null
+                            || visibilityChecker.canReadVersion(skill, version, currentUserId, userNsRoles))
                     .filter(version -> version.getStatus() == SkillVersionStatus.PUBLISHED
                             || version.getStatus() == SkillVersionStatus.PENDING_REVIEW
                             || version.getStatus() == SkillVersionStatus.UPLOADED
@@ -589,6 +593,8 @@ public class SkillQueryService {
         } else {
             visibleVersions = skillVersionRepository.findBySkillIdAndStatus(
                     skill.getId(), SkillVersionStatus.PUBLISHED).stream()
+                    .filter(version -> version.getRestrictedToNamespaceId() == null
+                            || visibilityChecker.canReadVersion(skill, version, currentUserId, userNsRoles))
                     .filter(version -> !downloadableOnly || isDownloadAvailable(version))
                     .sorted(newestFirst)
                     .toList();
@@ -702,10 +708,10 @@ public class SkillQueryService {
             throw new DomainBadRequestException("error.skill.resolve.versionTag.conflict");
         }
 
-        Namespace namespace = findNamespace(namespaceSlug);
+        Namespace namespace = lookupNamespace(namespaceSlug);
         Skill skill = resolveVisibleSkill(namespace.getId(), skillSlug, currentUserId);
         assertPublishedAccessible(namespace, skill, currentUserId, userNsRoles);
-        SkillVersion resolved = resolveVersionEntity(skill, version, tag, hash);
+        SkillVersion resolved = resolveVersionEntity(skill, version, tag, hash, currentUserId, userNsRoles);
         assertInstallableVersion(resolved, resolved.getVersion());
         String fingerprint = computeFingerprint(resolved);
         Boolean matched = hash == null || hash.isBlank() ? null : Objects.equals(hash, fingerprint);
@@ -734,6 +740,7 @@ public class SkillQueryService {
             Set<String> platformRoles
     ) {
         SkillVersion version = skillVersionRepository.findById(versionId)
+                .or(() -> skillVersionRepository.findByLegacyId(versionId))
                 .orElseThrow(() -> new DomainBadRequestException("error.skill.version.notFound", versionId));
         Skill skill = skillRepository.findById(version.getSkillId())
                 .orElseThrow(() -> new DomainBadRequestException("error.skill.notFound", version.getSkillId()));
@@ -741,6 +748,7 @@ public class SkillQueryService {
                 .orElseThrow(() -> new DomainBadRequestException(
                         "error.namespace.id.notFound", skill.getNamespaceId()));
         assertPublishedAccessible(namespace, skill, currentUserId, userNsRoles, platformRoles);
+        assertVersionAudience(skill, version, currentUserId, userNsRoles);
         assertInstallableVersion(version, version.getVersion());
         String fingerprint = computeFingerprint(version);
         return new ResolvedVersionDTO(
@@ -755,19 +763,18 @@ public class SkillQueryService {
     }
 
     private Namespace findNamespace(String slug) {
-        Namespace namespace = namespaceRepository.findBySlug(slug)
-                .orElseThrow(() -> new DomainBadRequestException("error.namespace.slug.notFound", slug));
+        Namespace namespace = lookupNamespace(slug);
         if (registryMode != null) { registryMode.requireDistribution(namespace.getType()); }
         return namespace;
     }
 
-    private Skill findSkill(String namespaceSlug, String skillSlug, String currentUserId) {
-        Namespace namespace = findNamespace(namespaceSlug);
-        return resolveVisibleSkill(namespace.getId(), skillSlug, currentUserId);
+    private Namespace lookupNamespace(String slug) {
+        return namespaceRepository.findBySlug(slug)
+                .orElseThrow(() -> new DomainBadRequestException("error.namespace.slug.notFound", slug));
     }
 
     private Skill resolveVisibleSkill(Long namespaceId, String slug, String currentUserId) {
-        return skillSlugResolutionService.resolve(
+        return skillSlugResolutionService.resolveForRead(
                 namespaceId,
                 slug,
                 currentUserId,
@@ -944,9 +951,11 @@ public class SkillQueryService {
         return null;
     }
 
-    private SkillVersion resolveVersionEntity(Skill skill, String version, String tag, String hash) {
+    private SkillVersion resolveVersionEntity(Skill skill, String version, String tag, String hash,
+                                              String userId, Map<Long, NamespaceRole> roles) {
         if (version != null && !version.isBlank()) {
             SkillVersion exactVersion = findVersion(skill, version);
+            assertVersionAudience(skill, exactVersion, userId, roles);
             assertPublishedVersion(exactVersion, version);
             return exactVersion;
         }
@@ -962,6 +971,7 @@ public class SkillQueryService {
             }
             SkillVersion taggedVersion = skillVersionRepository.findById(skillTag.getVersionId())
                     .orElseThrow(() -> new DomainBadRequestException("error.skill.tag.version.notFound", tag));
+            assertVersionAudience(skill, taggedVersion, userId, roles);
             assertPublishedVersion(taggedVersion, taggedVersion.getVersion());
             return taggedVersion;
         }
@@ -974,6 +984,8 @@ public class SkillQueryService {
 
         if (hash != null && !hash.isBlank()) {
             Optional<SkillVersion> matchedVersion = publishedVersions.stream()
+                    .filter(candidate -> candidate.getRestrictedToNamespaceId() == null
+                            || visibilityChecker.canReadVersion(skill, candidate, userId, roles))
                     .filter(candidate -> Objects.equals(hash, computeFingerprint(candidate)))
                     .findFirst();
             if (matchedVersion.isPresent()) {
@@ -990,6 +1002,9 @@ public class SkillQueryService {
         }
         SkillVersion latestVersion = skillVersionRepository.findById(skill.getLatestVersionId())
                 .orElseThrow(() -> new DomainBadRequestException("error.skill.version.latest.notFound"));
+        if (latestVersion.getRestrictedToNamespaceId() != null) {
+            throw new DomainBadRequestException("error.skill.version.latest.unavailable", skill.getSlug());
+        }
         assertPublishedVersion(latestVersion, latestVersion.getVersion());
         return latestVersion;
     }
@@ -1028,10 +1043,7 @@ public class SkillQueryService {
             String currentUserId,
             Map<Long, NamespaceRole> userNsRoles,
             Set<String> platformRoles) {
-        if (registryMode != null) { registryMode.requireDistribution(namespace.getType()); }
-        if (namespace.getStatus() == NamespaceStatus.ARCHIVED && !isNamespaceMember(skill.getNamespaceId(), currentUserId, userNsRoles)) {
-            throw new DomainForbiddenException("error.namespace.archived", namespace.getSlug());
-        }
+        assertCoordinateAccessible(namespace, skill, currentUserId, userNsRoles);
         if (skill.getStatus() != SkillStatus.ACTIVE && !canManageRestrictedSkill(skill, currentUserId, userNsRoles)) {
             throw new DomainForbiddenException("error.skill.access.denied", skill.getSlug());
         }
@@ -1039,6 +1051,26 @@ public class SkillQueryService {
             throw new DomainForbiddenException("error.skill.access.denied", skill.getSlug());
         }
         if (!visibilityChecker.canAccess(skill, currentUserId, userNsRoles, platformRoles)) {
+            throw new DomainForbiddenException("error.skill.access.denied", skill.getSlug());
+        }
+    }
+
+    private void assertCoordinateAccessible(Namespace namespace, Skill skill, String userId,
+                                            Map<Long, NamespaceRole> roles) {
+        if (registryMode != null && Objects.equals(skill.getNamespaceId(), namespace.getId())) {
+            registryMode.requireDistribution(namespace.getType());
+        }
+        if (skill.getOriginalNamespaceId() != null && !visibilityChecker.canReadCoordinate(skill, namespace.getId(), userId, roles)) {
+            throw new DomainForbiddenException("error.skill.access.denied", skill.getSlug());
+        }
+        if (namespace.getStatus() == NamespaceStatus.ARCHIVED && !isNamespaceMember(namespace.getId(), userId, roles)) {
+            throw new DomainForbiddenException("error.namespace.archived", namespace.getSlug());
+        }
+    }
+
+    private void assertVersionAudience(Skill skill, SkillVersion version, String userId,
+                                       Map<Long, NamespaceRole> roles) {
+        if (version.getRestrictedToNamespaceId() != null && !visibilityChecker.canReadVersion(skill, version, userId, roles)) {
             throw new DomainForbiddenException("error.skill.access.denied", skill.getSlug());
         }
     }
@@ -1060,8 +1092,8 @@ public class SkillQueryService {
             String currentUserId,
             Map<Long, NamespaceRole> userNsRoles,
             Set<String> platformRoles) {
-        if (namespace.getType() != NamespaceType.TEAM) {
-
+        if (namespace.getType() != NamespaceType.TEAM || !Objects.equals(namespace.getId(), skill.getNamespaceId())
+                || skill.getVisibility() == SkillVisibility.PRIVATE) {
             return false;
         }
         if (namespace.getStatus() != NamespaceStatus.ACTIVE || skill.getStatus() != SkillStatus.ACTIVE) {
@@ -1143,6 +1175,7 @@ public class SkillQueryService {
      */
     private void assertPreviewAccessible(Skill skill, SkillVersion version, String versionStr,
                                           String currentUserId, Map<Long, NamespaceRole> userNsRoles) {
+        assertVersionAudience(skill, version, currentUserId, userNsRoles);
         if (version.getStatus() == SkillVersionStatus.PUBLISHED) {
             return;
         }

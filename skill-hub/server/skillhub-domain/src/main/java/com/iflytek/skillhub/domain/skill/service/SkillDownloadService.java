@@ -292,7 +292,6 @@ public class SkillDownloadService {
     private Namespace findNamespace(String slug) {
         Namespace namespace = namespaceRepository.findBySlug(slug)
                 .orElseThrow(() -> new DomainBadRequestException("error.namespace.slug.notFound", slug));
-        if (registryMode != null) { registryMode.requireDistribution(namespace.getType()); }
         return namespace;
     }
 
@@ -300,6 +299,12 @@ public class SkillDownloadService {
                                    Skill skill,
                                    String currentUserId,
                                    Map<Long, NamespaceRole> userNsRoles) {
+        if (registryMode != null && java.util.Objects.equals(skill.getNamespaceId(), namespace.getId())) {
+            registryMode.requireDistribution(namespace.getType());
+        }
+        if (skill.getOriginalNamespaceId() != null && !visibilityChecker.canReadCoordinate(skill, namespace.getId(), currentUserId, userNsRoles)) {
+            throw new DomainForbiddenException("error.skill.access.denied", skill.getSlug());
+        }
         if (currentUserId == null && !isAnonymousDownloadAllowed(skill)) {
             throw new DomainForbiddenException("error.skill.access.denied", skill.getSlug());
         }
@@ -321,7 +326,7 @@ public class SkillDownloadService {
     }
 
     private Skill resolveVisibleSkill(Long namespaceId, String slug, String currentUserId) {
-        return skillSlugResolutionService.resolve(
+        return skillSlugResolutionService.resolveForRead(
                 namespaceId,
                 slug,
                 currentUserId,
@@ -343,6 +348,9 @@ public class SkillDownloadService {
                                            SkillVersion version,
                                            String currentUserId,
                                            Map<Long, NamespaceRole> userNsRoles) {
+        if (version.getRestrictedToNamespaceId() != null && !visibilityChecker.canReadVersion(skill, version, currentUserId, userNsRoles)) {
+            throw new DomainForbiddenException("error.skill.access.denied", skill.getSlug());
+        }
         switch (version.getStatus()) {
             case PUBLISHED -> {
                 if (!SkillInstallability.isInstallableVersion(version)) {

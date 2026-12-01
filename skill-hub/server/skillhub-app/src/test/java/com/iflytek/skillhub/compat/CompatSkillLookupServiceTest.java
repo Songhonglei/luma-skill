@@ -81,7 +81,7 @@ class CompatSkillLookupServiceTest {
         privateSkill.setLatestVersionId(70L);
 
         when(namespaceRepository.findBySlug("team-a")).thenReturn(Optional.of(namespace));
-        when(skillSlugResolutionService.resolve(1L, "priv", null, SkillSlugResolutionService.Preference.PUBLISHED))
+        when(skillSlugResolutionService.resolveForRead(1L, "priv", null, SkillSlugResolutionService.Preference.PUBLISHED))
                 .thenReturn(privateSkill);
         when(visibilityChecker.canAccess(privateSkill, null, Map.of())).thenReturn(false);
 
@@ -98,7 +98,7 @@ class CompatSkillLookupServiceTest {
         privateSkill.setLatestVersionId(70L);
 
         when(namespaceRepository.findBySlug("team-a")).thenReturn(Optional.of(namespace));
-        when(skillSlugResolutionService.resolve(1L, "priv", "admin-1", SkillSlugResolutionService.Preference.PUBLISHED))
+        when(skillSlugResolutionService.resolveForRead(1L, "priv", "admin-1", SkillSlugResolutionService.Preference.PUBLISHED))
                 .thenReturn(privateSkill);
         when(visibilityChecker.canAccess(privateSkill, "admin-1", Map.of(1L, NamespaceRole.ADMIN))).thenReturn(true);
 

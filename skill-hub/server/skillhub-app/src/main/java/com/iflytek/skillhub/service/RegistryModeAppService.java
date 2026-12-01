@@ -3,7 +3,9 @@ package com.iflytek.skillhub.service;
 import com.iflytek.skillhub.domain.audit.AuditDetail;
 import com.iflytek.skillhub.domain.audit.AuditLogService;
 import com.iflytek.skillhub.domain.event.SkillPublishedEvent;
+import com.iflytek.skillhub.domain.namespace.Namespace;
 import com.iflytek.skillhub.domain.namespace.NamespaceRepository;
+import com.iflytek.skillhub.domain.skill.GlobalSkillMoveService;
 import com.iflytek.skillhub.domain.registry.RegistryMode;
 import com.iflytek.skillhub.domain.shared.exception.DomainConflictException;
 import com.iflytek.skillhub.domain.skill.Skill;
@@ -18,7 +20,6 @@ import com.iflytek.skillhub.storage.ObjectStorageService;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.time.Instant;
 import java.util.HexFormat;
 import java.util.HashMap;
 import java.util.ArrayList;
@@ -45,6 +46,7 @@ public class RegistryModeAppService {
     private final JdbcTemplate jdbc;
     private final NamespaceRepository namespaces;
     private final SkillRepository skills;
+    private final GlobalSkillMoveService globalSkillMove;
     private final SkillVersionRepository versions;
     private final SkillFileRepository files;
     private final ObjectStorageService storage;
@@ -54,11 +56,13 @@ public class RegistryModeAppService {
 
     public RegistryModeAppService(JdbcTemplate jdbc, NamespaceRepository namespaces, SkillRepository skills,
                                   SkillVersionRepository versions, SkillFileRepository files, ObjectStorageService storage,
+                                  GlobalSkillMoveService globalSkillMove,
                                   AuditLogService audit, ApplicationEventPublisher events,
                                   com.iflytek.skillhub.domain.governance.GovernanceNotificationService notifications) {
         this.jdbc = jdbc;
         this.namespaces = namespaces;
         this.skills = skills;
+        this.globalSkillMove = globalSkillMove;
         this.versions = versions;
         this.files = files;
         this.storage = storage;
@@ -161,6 +165,9 @@ public class RegistryModeAppService {
         return jdbc.query("""
                 SELECT s.id, v.id AS version_id, n.slug AS namespace, s.slug, v.version,
                     CASE WHEN s.visibility = 'PRIVATE' THEN 'PRIVATE'
+                         WHEN n.status <> 'ACTIVE' OR n.type = 'CATALOG' OR s.github_sync_managed THEN 'UNAVAILABLE'
+                         WHEN s.source_skill_id IS NOT NULL OR EXISTS (
+                            SELECT 1 FROM skill linked WHERE linked.source_skill_id=s.id) THEN 'LEGACY_LINKED'
                          WHEN s.slug LIKE '%--%' THEN 'INVALID_SLUG'
                          WHEN NOT v.download_ready THEN 'PACKAGE_UNAVAILABLE'
                          WHEN a.verdict IS DISTINCT FROM 'SAFE' OR a.is_safe IS DISTINCT FROM TRUE OR a.scanned_at IS NULL OR a.failure_reason IS NOT NULL
@@ -218,6 +225,9 @@ public class RegistryModeAppService {
             throw new DomainConflictException("error.registry.mode.previewChanged");
         }
         List<Long> published = new ArrayList<>();
+        if (preview.downgrade()) {
+            cancelInFlight();
+        }
         if (preview.singleSpaceTransition() && content == SpaceContent.PUBLISH_GLOBAL) {
             if (!preview.conflicts().isEmpty()) {
                 throw new DomainConflictException("error.registry.mode.slugConflict");
@@ -225,15 +235,12 @@ public class RegistryModeAppService {
             if (preview.skills().stream().noneMatch(SkillImpact::eligible)) {
                 throw new DomainConflictException("error.registry.mode.noEligibleSkills");
             }
-            long globalId = namespaces.findIdBySlug("global").orElseThrow();
+            Namespace global = namespaces.findBySlug("global").orElseThrow();
             for (SkillImpact impact : preview.skills()) {
                 if (impact.eligible()) {
-                    published.add(publishGlobal(impact, globalId, actor));
+                    published.add(publishGlobal(impact, global, actor));
                 }
             }
-        }
-        if (preview.downgrade()) {
-            cancelInFlight();
         }
         jdbc.update("""
                 UPDATE registry_operating_mode SET mode=?, revision=revision+1, changed_at=CURRENT_TIMESTAMP, changed_by=?
@@ -324,7 +331,7 @@ public class RegistryModeAppService {
         }
     }
 
-    private long publishGlobal(SkillImpact impact, long globalId, String actor) {
+    private long publishGlobal(SkillImpact impact, Namespace global, String actor) {
         Skill source = skills.findLockedById(impact.skillId()).orElseThrow();
         SkillVersion sourceVersion = versions.findByIdForUpdate(impact.versionId()).orElseThrow();
         if (!java.util.Objects.equals(source.getLatestVersionId(), sourceVersion.getId()) || source.isHidden()
@@ -338,32 +345,10 @@ public class RegistryModeAppService {
                 || sourceFiles.stream().anyMatch(file -> !storage.exists(file.getStorageKey()))) {
             throw new DomainConflictException("error.registry.mode.packageUnavailable", impact.slug());
         }
-        Skill target = new Skill(globalId, source.getSlug(), source.getOwnerId(), SkillVisibility.PUBLIC);
-        target.setDisplayName(source.getDisplayName());
-        target.setSummary(source.getSummary());
-        target.setSourceSkillId(source.getId());
-        target.setCreatedBy(actor);
-        target.setUpdatedBy(actor);
-        skills.save(target);
-
-        SkillVersion copy = new SkillVersion(target.getId(), sourceVersion.getVersion(), sourceVersion.getCreatedBy());
-        copy.setStatus(SkillVersionStatus.PUBLISHED);
-        copy.setPublishedAt(Instant.now());
-        copy.setRequestedVisibility(SkillVisibility.PUBLIC);
-        copy.setParsedMetadataJson(sourceVersion.getParsedMetadataJson());
-        copy.setManifestJson(sourceVersion.getManifestJson());
-        copy.setChangelog(sourceVersion.getChangelog());
-        copy.setTotalSize(sourceVersion.getTotalSize());
-        copy.setFileCount(sourceVersion.getFileCount());
-        copy.setDownloadReady(true);
-        versions.save(copy);
-        files.saveAll(sourceFiles.stream()
-                .map(file -> new SkillFile(copy.getId(), file.getFilePath(), file.getFileSize(),
-                        file.getContentType(), file.getSha256(), file.getStorageKey())).toList());
-        target.setLatestVersionId(copy.getId());
-        skills.save(target);
-        events.publishEvent(new SkillPublishedEvent(target.getId(), copy.getId(), actor));
-        return target.getId();
+        Namespace original = namespaces.findById(source.getNamespaceId()).orElseThrow();
+        Skill moved = globalSkillMove.move(source.getId(), sourceVersion.getId(), original, global, actor, null);
+        events.publishEvent(new SkillPublishedEvent(moved.getId(), sourceVersion.getId(), actor));
+        return moved.getId();
     }
 
     private List<Long> ids(String sql) {

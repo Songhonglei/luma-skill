@@ -462,7 +462,7 @@ describe('SkillDetailPage', () => {
     expect(screen.queryByRole('button', { name: 'skillAvatar.manage' })).toBeNull()
   })
 
-  it('uses the current published team version even while browsing an older version', async () => {
+  it('uses the current published team version even while browsing an older version', () => {
     routeParams.namespace = 'team-ai'
     searchMock.value.version = '0.9.0'
     useSkillVersionsMock.mockReturnValue({
@@ -490,10 +490,8 @@ describe('SkillDetailPage', () => {
     expect(usePromotionSourceStateMock).toHaveBeenCalledWith(1, true)
     expect(screen.getByText('skillDetail.globalEnabled')).toBeTruthy()
     expect(screen.getByRole('switch', { name: 'skillDetail.promoteToGlobal', checked: true })).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'skillDetail.submitGlobalUpdate' }))
-    const dialog = screen.getByRole('dialog', { name: 'skillDetail.globalUpdateConfirmTitle' })
-    fireEvent.click(within(dialog).getByRole('button', { name: 'dialog.confirm' }))
-    await waitFor(() => expect(submitPromotionMock).toHaveBeenCalledWith({ sourceSkillId: 1, sourceVersionId: 10 }))
+    expect(screen.queryByRole('button', { name: 'skillDetail.submitGlobalUpdate' })).toBeNull()
+    expect(submitPromotionMock).not.toHaveBeenCalled()
   })
 
   it('shows pending approval without switching on before global publication', async () => {

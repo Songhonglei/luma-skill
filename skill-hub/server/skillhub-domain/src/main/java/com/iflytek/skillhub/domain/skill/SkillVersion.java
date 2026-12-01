@@ -15,6 +15,9 @@ public class SkillVersion {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(name = "restricted_to_namespace_id")
+    private Long restrictedToNamespaceId;
+
     @Column(name = "skill_id", nullable = false)
     private Long skillId;
 
@@ -94,6 +97,14 @@ public class SkillVersion {
     // Getters
     public Long getId() {
         return id;
+    }
+
+    public Long getRestrictedToNamespaceId() {
+        return restrictedToNamespaceId;
+    }
+
+    void restrictToNamespace(Long namespaceId) {
+        restrictedToNamespaceId = namespaceId;
     }
 
     public Long getSkillId() {
