@@ -32,15 +32,15 @@ const copy = computed(() => english.value ? {
   previous: 'Previous screenshot',
   next: 'Next screenshot',
   slides: [
-    { title: 'Skill hub', description: 'See popular downloads and recent releases.' },
-    { title: 'Discovery', description: 'Search skills and narrow results by tag.' },
-    { title: 'Publishing', description: 'Upload a package, set visibility, and submit it.' },
-    { title: 'Skill review', description: 'See pending releases in the review queue.' },
+    { title: 'Library', description: 'See popular downloads and recent releases.' },
+    { title: 'Search', description: 'Search skills and narrow results by tag.' },
+    { title: 'Publish', description: 'Upload a package, set visibility, and submit it.' },
+    { title: 'Review', description: 'See pending releases in the review queue.' },
     { title: 'Version diff', description: 'See which lines were added or removed in each file.' },
     { title: 'Console', description: 'Manage your published skills, suites, and applications.' },
     { title: 'Spaces', description: 'Create team spaces and see your role in each one.' },
-    { title: 'Platform admin', description: 'Manage sign-in, user access, and platform policies.' },
-    { title: 'Operating modes', description: 'Set the review and access rules for your team.' },
+    { title: 'Admin', description: 'Manage sign-in, user access, and platform policies.' },
+    { title: 'Modes', description: 'Set the review and access rules for your team.' },
   ],
   featuresTitle: 'Core features',
   features: [
@@ -253,6 +253,7 @@ onBeforeUnmount(() => {
         <section class="hub-gallery" :aria-roledescription="copy.carousel" :aria-label="copy.gallery">
           <div class="hub-gallery-controls">
             <span class="hub-slide-count" aria-hidden="true">{{ active + 1 }} / {{ slides.length }}</span>
+            <p class="hub-caption">{{ slides[active]!.description }}</p>
             <div class="hub-arrows">
               <button type="button" :aria-label="copy.previous" @click="moveSlide(-1)">←</button>
               <button type="button" :aria-label="copy.next" @click="moveSlide(1)">→</button>
@@ -270,16 +271,16 @@ onBeforeUnmount(() => {
               >
             </figure>
           </div>
-          <div class="hub-caption">
-            <strong>{{ slides[active]!.title }}</strong>
-            <p>{{ slides[active]!.description }}</p>
-          </div>
           <div class="hub-markers" role="group" :aria-label="copy.gallery">
             <button
               v-for="(slide, index) in slides" :key="slide.file"
               type="button" :aria-label="slideLabel(index)" :aria-current="index === active ? 'true' : undefined"
+              :title="slide.title"
               @click="showSlide(index)"
-            >{{ slide.title }}</button>
+            >
+              <span class="hub-marker-label">{{ slide.title }}</span>
+              <span class="hub-marker-number" aria-hidden="true">{{ index + 1 }}</span>
+            </button>
           </div>
           <p class="hub-sr-only" role="status">{{ announcement }}</p>
         </section>
@@ -357,10 +358,14 @@ onBeforeUnmount(() => {
 
 .hub-hero-grid {
   display: grid;
-  grid-template-columns: minmax(15rem, .9fr) minmax(0, 1.6fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
   align-items: center;
-  gap: clamp(1.5rem, 4vw, 4rem);
+  gap: clamp(1.5rem, 3vw, 3rem);
   padding-block: clamp(2.5rem, 5vw, 5rem);
+}
+
+.hub-intro {
+  text-align: center;
 }
 
 .hub-intro h1 {
@@ -375,13 +380,16 @@ onBeforeUnmount(() => {
 .hub-intro p {
   max-width: 36ch;
   margin-block: 1rem 1.5rem;
+  margin-inline: auto;
   color: var(--hub-ice);
   line-height: 1.75;
+  text-wrap: balance;
 }
 
 .hub-actions {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: .625rem;
 }
 
@@ -412,6 +420,7 @@ onBeforeUnmount(() => {
 }
 
 .hub-gallery {
+  container: hub-gallery / inline-size;
   min-width: 0;
   overflow: hidden;
   border: 1px solid var(--hub-line);
@@ -430,6 +439,7 @@ onBeforeUnmount(() => {
 }
 
 .hub-slide-count {
+  flex: none;
   color: var(--hub-ice);
   font-variant-numeric: tabular-nums;
   font-size: .8125rem;
@@ -437,6 +447,7 @@ onBeforeUnmount(() => {
 
 .hub-arrows {
   display: flex;
+  flex: none;
   gap: .375rem;
 }
 
@@ -446,7 +457,8 @@ onBeforeUnmount(() => {
 }
 
 .hub-arrows button {
-  min-width: 2.5rem;
+  min-width: 2rem;
+  min-height: 2rem;
   line-height: 1;
 }
 
@@ -494,36 +506,46 @@ onBeforeUnmount(() => {
 }
 
 .hub-caption {
-  display: grid;
-  justify-items: center;
-  gap: .2rem;
-  padding: .75rem .875rem .5rem;
+  flex: 1;
+  min-width: 0;
+  margin: 0;
   text-align: center;
-  color: var(--hub-white);
-  line-height: 1.4;
-  font-size: .875rem;
-}
-
-.hub-caption p {
   color: var(--hub-ice);
+  line-height: 1.4;
+  font-size: .8125rem;
+  text-wrap: pretty;
 }
 
 .hub-markers {
   display: flex;
-  flex-wrap: wrap;
   justify-content: center;
-  gap: .375rem;
-  padding: 0 .875rem .875rem;
+  gap: .25rem;
+  padding: .5rem .625rem;
 }
 
 .hub-markers button {
-  min-height: 2rem;
-  padding: .25rem .75rem;
+  flex: none;
+  min-width: 1.5rem;
+  min-height: 1.875rem;
+  padding: .125rem .3125rem;
   border-color: transparent;
-  border-radius: 999px;
-  background: var(--hub-panel);
+  border-radius: .375rem;
   color: var(--hub-ice);
-  font-size: .8125rem;
+  font-size: .75rem;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.hub-marker-label { display: none; }
+
+@container hub-gallery (min-width: 36rem) {
+  .hub-marker-label { display: inline; }
+  .hub-marker-number { display: none; }
+}
+
+@media (pointer: coarse) {
+  .hub-gallery button { min-height: 2.75rem; }
+  .hub-arrows button { min-width: 2.75rem; }
 }
 
 .hub-markers button:hover {
@@ -704,11 +726,13 @@ onBeforeUnmount(() => {
   .hub-feature-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
+@media (max-width: 50rem) {
+  .hub-hero-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
 @media (max-width: 45rem) {
   .hub-shell { width: calc(100% - 2rem); }
-  .hub-hero-grid,
   .hub-install { grid-template-columns: minmax(0, 1fr); }
-  .hub-markers button { min-height: 2.25rem; }
 }
 
 @media (max-width: 30rem) {
