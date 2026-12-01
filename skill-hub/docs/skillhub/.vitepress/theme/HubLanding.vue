@@ -72,6 +72,7 @@ const copy = computed(() => english.value ? {
       copy: 'Copy for agent',
     },
   },
+  copying: 'Copying…',
   copied: 'Copied',
   copyFailed: 'Select the script and copy it manually.',
   source: 'Source and license',
@@ -126,6 +127,7 @@ const copy = computed(() => english.value ? {
       copy: '复制给 Agent',
     },
   },
+  copying: '复制中…',
   copied: '已复制',
   copyFailed: '请选中脚本手动复制。',
   source: '源码与许可证',
@@ -180,6 +182,7 @@ const installText = computed(() => ({
   agent: (english.value ? agentPromptEn : agentPromptZh).trim(),
 }))
 const copyStatus = ref('')
+const copyInProgress = ref(false)
 let copyTimer: ReturnType<typeof setTimeout> | undefined
 let copyAttempt = 0
 
@@ -211,13 +214,17 @@ function navigateInstallTabs(event: KeyboardEvent) {
 }
 
 async function copyInstallText() {
+  if (copyInProgress.value) return
   const attempt = resetCopyStatus()
+  copyInProgress.value = true
   let message: string
   try {
     await navigator.clipboard.writeText(installText.value[installMode.value])
     message = copy.value.copied
   } catch {
     message = copy.value.copyFailed
+  } finally {
+    copyInProgress.value = false
   }
   if (attempt !== copyAttempt) return
   copyStatus.value = message
@@ -307,7 +314,7 @@ onBeforeUnmount(() => {
               @click="selectInstallMode(mode)"
             >{{ copy.install[mode].title }}</button>
           </div>
-          <button type="button" @click="copyInstallText">{{ copy.install[installMode].copy }}</button>
+          <button type="button" :disabled="copyInProgress" @click="copyInstallText">{{ copy.install[installMode].copy }}</button>
         </div>
         <div
           v-for="mode in installModes" :id="'hub-install-panel-' + mode" :key="mode"
@@ -315,7 +322,7 @@ onBeforeUnmount(() => {
         >
           <pre :class="{ 'hub-agent-text': mode === 'agent' }" tabindex="0" :aria-label="copy.install[mode].title"><code v-text="installText[mode]" /></pre>
         </div>
-        <p class="hub-copy-status" role="status">{{ copyStatus }}</p>
+        <p class="hub-copy-status" role="status">{{ copyInProgress ? copy.copying : copyStatus }}</p>
       </div>
     </section>
     <footer class="hub-shell hub-footer">

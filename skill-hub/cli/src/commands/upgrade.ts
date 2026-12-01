@@ -21,9 +21,12 @@ export interface UpgradeCommandOptions {
 }
 
 export async function upgradeCommand(coordinates: string[], options: UpgradeCommandOptions): Promise<string> {
+  if (options.token && !options.registry?.trim()) {
+    throw new CliError('Pass --registry with --token to limit the upgrade to one instance.', EXIT.usage)
+  }
   const credentials = new CredentialsStore()
   const tokenForRegistry = async (registry: string): Promise<string | undefined> =>
-    resolveToken(options, process.env, await credentials.getToken(registry))
+    resolveToken(options, process.env, registry, await credentials.getToken(registry))
 
   const plan = await planSkillUpgrades({
     coordinates,

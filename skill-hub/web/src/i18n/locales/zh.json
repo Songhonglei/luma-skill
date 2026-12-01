@@ -2574,7 +2574,7 @@
     "searchEmptyMemberHint": "如果该用户已在本空间，此处不会显示——请到成员列表确认。",
     "transferOwnership": "转交所有权",
     "transferDialogTitle": "转交空间所有权",
-    "transferDialogDescription": "将所有权转交给其他成员。转交后，你将成为管理员。",
+    "transferDialogDescription": "确认后立即生效。选中的成员将成为负责人，原负责人将成为管理员。",
     "transferWarning": "此操作不可撤销。转交后，新所有者将接管空间。",
     "transferNewOwnerLabel": "新所有者",
     "transferSelectPlaceholder": "选择一位成员",

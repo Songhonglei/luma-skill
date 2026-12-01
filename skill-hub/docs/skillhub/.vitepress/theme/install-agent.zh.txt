@@ -4,7 +4,7 @@
 
 1. 问清缺少的信息：Luma 实例地址、技能、目标 Agent、项目级或用户级。已有技能坐标时直接使用。
 2. 用 skillhub onboard --help 检查 CLI 是否可用。需要安装时，从 https://github.com/Songhonglei/luma-skill 获取源码，在 skill-hub 目录按 cli/RELEASE.md 构建并安装。
-3. 搜索、登录、安装和核对时都用 --registry 指定同一个实例。使用最终访问地址，包含站点子路径。只有我需要保存默认地址时，才运行 skillhub onboard --registry。继承的 SKILLHUB_TOKEN 只有确认属于该实例时才使用，否则在这次命令的环境中移除。
+3. 搜索、登录、安装和核对时都用 --registry 指定同一个实例。使用最终访问地址，包含站点子路径。只有我需要保存默认地址时，才运行 skillhub onboard --registry。环境 Token 要和 SKILLHUB_REGISTRY 成对设置，地址须与目标实例一致。使用旧版 CLI 时，在本次命令环境移除不属于目标实例的 Token。
 4. 缺少坐标时用 skillhub search 查找。需要登录时，先说明 skillhub login 会保存实例地址，有其他默认实例时先确认，再请我在浏览器授权。授权过期时在同一实例重新发起登录。环境 Token 失效时从本次命令的环境中移除。已保存的凭证失效时，用 skillhub logout --registry 清除该实例的凭证后重登。登录后仍无权访问时，说明需要的权限。
 5. 从目标项目根目录安装，例如：
    skillhub install @global/example-skill --registry https://skills.example.com --scope project --agent codex

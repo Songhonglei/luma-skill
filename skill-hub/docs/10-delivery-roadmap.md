@@ -4,7 +4,7 @@
 
 - **运营与审核**。敏捷、普通、高级三档，支持模式切换预览、技能贡献、成员准入、技能与空间负责人转交。主链路已在隔离环境验收。见[运营模式](./skillhub/guide/operating-modes.md)。
 - **归属与版本**。发布到全局沿用原技能和版本 ID，旧坐标及团队历史版本保留访问规则。历史副本可先盘点，具备同内容和同引用条件的副本可按手册归并。见[全局技能归属](./global-skill-ownership.md)。
-- **安装与接入**。落地页提供本机 Docker 安装脚本和 Agent 引导。CLI 可保存 Luma 实例地址，DSH 需要配置实例。Python 客户端 [0.1.0](https://pypi.org/project/luma-skill-hub-client/0.1.0/) 可通过 PyPI 安装。
+- **安装与接入**。落地页提供本机 Docker 安装脚本和 Agent 引导。CLI 可保存 Luma 实例地址，DSH 需要配置实例。Python 客户端可通过 [PyPI](https://pypi.org/project/luma-skill-hub-client/) 安装。
 - **试点证据**。隔离环境已验证扫描、发布审核、历史包读回、迁移失败回滚和恢复后继续发布。测试 OIDC 和 QQ SMTP 验邮已验证。目标企业的 IdP、业务邮件、客户端和恢复耗时需在目标环境验证。见[试点手册](./luma-pilot-delivery.md)。
 
 ## 下一阶段

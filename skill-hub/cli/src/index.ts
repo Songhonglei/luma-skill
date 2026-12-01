@@ -330,7 +330,7 @@ cli
   .option('--agent <profile>', 'Filter installed targets by Agent (repeatable)')
   .option('--dir <path>', 'Filter installed targets by directory')
   .option('--registry <url>', 'Filter by installation source registry')
-  .option('--token <token>', 'API token override')
+  .option('--token <token>', 'API token override (requires --registry)')
   .option('--check', 'Show the exact plan without writing')
   .option('--force', 'Replace local changes from the same source')
   .option('--json', 'Output JSON')

@@ -30,7 +30,7 @@ export async function publishCommand(path: string, options: PublishCommandOption
   const configStore = new ConfigStore()
   const credentialsStore = new CredentialsStore()
   const registry = resolveRegistry(options, process.env, await configStore.read())
-  const token = resolveToken(options, process.env, await credentialsStore.getToken(registry))
+  const token = resolveToken(options, process.env, registry, await credentialsStore.getToken(registry))
   const namespace = options.namespace ?? 'global'
   const visibility = options.visibility ?? 'public'
 

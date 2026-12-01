@@ -34,7 +34,7 @@ export async function suiteCommand(
   const configStore = new ConfigStore()
   const credentialsStore = new CredentialsStore()
   const registry = resolveRegistry(options, process.env, await configStore.read())
-  const token = resolveToken(options, process.env, await credentialsStore.getToken(registry))
+  const token = resolveToken(options, process.env, registry, await credentialsStore.getToken(registry))
   const { namespace, slug } = resolveSkillName(coordinate)
   const common = { registry, token, namespace, slug }
 

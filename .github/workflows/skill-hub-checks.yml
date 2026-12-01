@@ -118,8 +118,8 @@ jobs:
       - name: Build images and start a fresh installation
         run: |
           python3 scripts/pilot-env.py "$RUNNER_TEMP/source.env"
-          python3 scripts/pilot-env.py "$RUNNER_TEMP/restore.env" --port 38180
-          python3 scripts/pilot-env.py "$RUNNER_TEMP/migration-fault.env" --port 38280
+          python3 scripts/pilot-env.py "$RUNNER_TEMP/restore.env" --port 38180 --restore
+          python3 scripts/pilot-env.py "$RUNNER_TEMP/migration-fault.env" --port 38280 --restore
           scripts/pilot-compose.sh luma-pilot-restore "$RUNNER_TEMP/restore.env" build server web
           export LUMA_SKILL_HUB_SERVER_IMAGE="$PILOT_BASELINE_SERVER_IMAGE"
           export LUMA_SKILL_HUB_WEB_IMAGE="$PILOT_BASELINE_WEB_IMAGE"

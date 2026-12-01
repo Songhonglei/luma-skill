@@ -68,9 +68,14 @@ export async function validateRegistryConnection(registry: string): Promise<void
 export function resolveToken(
   args: { token?: string | undefined },
   env: NodeJS.ProcessEnv,
+  registry: string,
   storedToken?: string | undefined
 ): string | undefined {
-  return args.token || env.SKILLHUB_TOKEN || storedToken
+  const environmentRegistry = normalizeRegistry(env.SKILLHUB_REGISTRY?.trim() ?? '')
+  const environmentToken = environmentRegistry && environmentRegistry === normalizeRegistry(registry)
+    ? env.SKILLHUB_TOKEN
+    : undefined
+  return args.token || environmentToken || storedToken
 }
 
 function normalizeRegistry(registry: string): string {

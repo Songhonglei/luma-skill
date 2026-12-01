@@ -90,8 +90,10 @@ retain that prefix when following application-relative download URLs.
 explicit token-based login and all other authenticated commands is:
 
 1. `--token <token>` command-line argument
-2. `SKILLHUB_TOKEN` environment variable
+2. `SKILLHUB_TOKEN` when its `SKILLHUB_REGISTRY` matches the selected registry
 3. Token stored in `~/.skillhub/credentials.json` (per registry)
+
+Set `SKILLHUB_REGISTRY` alongside `SKILLHUB_TOKEN` in CI or scripts. Include any site path prefix. Use the destination’s credentials when switching instances. Pass `--registry` when using `upgrade --token`.
 
 ### Login
 
@@ -490,7 +492,7 @@ Update the Luma checkout and run `make cli-install build-cli` again.
 | Variable | Description | Priority |
 |----------|-------------|----------|
 | `SKILLHUB_REGISTRY` | Default registry URL | Lower than `--registry` parameter |
-| `SKILLHUB_TOKEN` | API token | Lower than `--token` parameter, higher than stored token |
+| `SKILLHUB_TOKEN` | API token | Requires a matching `SKILLHUB_REGISTRY`; takes precedence over saved credentials for that registry |
 
 ## 📂 Local File Structure
 

@@ -14,7 +14,7 @@ export async function searchCommand(query: string, options: SearchCommandOptions
   const configStore = new ConfigStore()
   const credentialsStore = new CredentialsStore()
   const registry = resolveRegistry(options, process.env, await configStore.read())
-  const token = resolveToken(options, process.env, await credentialsStore.getToken(registry))
+  const token = resolveToken(options, process.env, registry, await credentialsStore.getToken(registry))
   const client = new SkillHubClient(registry, token)
   const result = await client.search(query ?? '', options.limit ?? 20)
   if (options.json) {

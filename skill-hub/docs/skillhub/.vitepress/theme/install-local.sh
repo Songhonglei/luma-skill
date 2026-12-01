@@ -10,7 +10,7 @@
 
   fail() {
     printf '%s\n' "$*" >&2
-    exit 1
+    stop 1
   }
 
   stop() {
@@ -46,14 +46,16 @@
 
   command -v docker >/dev/null || fail 'Install Docker Engine and the Docker Compose v2 plugin first.'
   command -v python3 >/dev/null || fail 'Install Python 3 to check the resolved loopback bindings.'
-  local_docker compose version >/dev/null || stop "$?"
+  local_docker compose version >/dev/null ||
+    fail 'Install the Docker Compose v2 plugin and check that docker compose version works.'
   if [ -n "${DOCKER_HOST:-}" ] && [ -z "${DOCKER_CONTEXT:-}" ]; then
     endpoint=$DOCKER_HOST
   else
     endpoint=$(local_docker context inspect --format '{{.Endpoints.docker.Host}}') || stop "$?"
   fi
   case "$endpoint" in unix:///*) ;; *) fail 'Select a local Docker context with a Unix socket.' ;; esac
-  local_docker info >/dev/null || stop "$?"
+  local_docker info >/dev/null ||
+    fail 'Start the local Docker engine and check that docker info works in this context.'
 
   if [ -z "$mode" ]; then
     command -v git >/dev/null && command -v openssl >/dev/null ||

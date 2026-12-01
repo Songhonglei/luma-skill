@@ -9,7 +9,7 @@ Luma Skill Hub 的主部署入口见 [Docker Compose 部署](skillhub/guide/depl
 ### CLI 设备授权地址
 
 `skillhub login --no-open --registry https://skills.example.com` 先按 `--token`、
-`SKILLHUB_TOKEN`、该 registry 已保存凭据的顺序解析 Token。仅在未解析到 Token 时
+与目标 `SKILLHUB_REGISTRY` 配对的 `SKILLHUB_TOKEN`、该 registry 已保存凭据的顺序解析 Token。仅在未解析到 Token 时
 进入设备码授权；已解析的 Token 若验证失败，不会自动回退到设备码流程。`--no-open`
 只禁止自动打开浏览器，不会跳过 Token 解析。
 

@@ -10,6 +10,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
     parser.add_argument("--port", type=int, default=38080, help="First of four loopback ports")
+    parser.add_argument("--restore", action="store_true", help="Use existing accounts from the database snapshot")
     args = parser.parse_args()
     if not 1024 <= args.port <= 65532:
         parser.error("--port must be between 1024 and 65532")
@@ -32,9 +33,9 @@ def main():
         SKILLHUB_VERSION="v0.2.28",
         SKILLHUB_DOWNLOAD_ANON_COOKIE_SECRET=secrets.token_hex(32),
         POSTGRES_PASSWORD=secrets.token_hex(24),
-        BOOTSTRAP_ADMIN_ENABLED="true",
+        BOOTSTRAP_ADMIN_ENABLED="false" if args.restore else "true",
         BOOTSTRAP_ADMIN_USERNAME="pilot-admin",
-        BOOTSTRAP_ADMIN_PASSWORD="Luma!" + secrets.token_hex(16),
+        BOOTSTRAP_ADMIN_PASSWORD="" if args.restore else "Luma!" + secrets.token_hex(16),
         SKILLHUB_SECURITY_SCANNER_ENABLED="true",
     )
     fd = os.open(args.output, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)

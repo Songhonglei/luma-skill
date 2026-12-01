@@ -11,7 +11,7 @@ export LUMA_SKILL_HUB_SERVER_IMAGE="luma-pilot-server:$pilot_commit"
 export LUMA_SKILL_HUB_WEB_IMAGE="luma-pilot-web:$pilot_commit"
 export SKILLHUB_SERVICE_VERSION="$pilot_commit"
 python3 scripts/pilot-env.py "$pilot_dir/source.env"
-python3 scripts/pilot-env.py "$pilot_dir/restore.env" --port 38180
+python3 scripts/pilot-env.py "$pilot_dir/restore.env" --port 38180 --restore
 scripts/pilot-compose.sh luma-pilot-source "$pilot_dir/source.env" build server web
 scripts/pilot-compose.sh luma-pilot-source "$pilot_dir/source.env" up -d --no-build --wait
 
@@ -42,6 +42,8 @@ PLAYWRIGHT_BASE_URL=http://127.0.0.1:38180 PLAYWRIGHT_PILOT_VERIFY_ONLY=1 \
   pnpm -C web exec playwright test -c playwright.pilot.config.ts --grep "reads back restored"
 ```
 
+恢复项目使用 `pilot-env.py --restore` 关闭首登管理员初始化。若从已有 `.env.release` 手动准备恢复配置，启动 Server 前设置 `BOOTSTRAP_ADMIN_ENABLED=false`。数据库已保存原账号、角色和密码记录，恢复后使用原账号登录。若部署要求保持初始化开启，`BOOTSTRAP_ADMIN_USER_ID` 和 `BOOTSTRAP_ADMIN_USERNAME` 须与源库的同一本地账号匹配。容器配置中的新密码不会替换库内已有凭据。
+
 恢复脚本校验快照，并要求独立项目、空数据库和空文件卷。读回用恢复前的账号验证两个版本的 ZIP 校验值、审核审计记录、六条评价和非成员拒绝访问。配置文件单独保存，恢复会话时需重新登录。
 
 ## 跨数据库版本恢复
@@ -50,7 +52,7 @@ CI 使用 V127 之前的应用镜像在 V125 空库启动，并通过发布和�
 
 ```sh
 # 使用上述方式生成一份 V125 快照。下面的故障项目必须是新项目。
-python3 scripts/pilot-env.py "$pilot_dir/migration-fault.env" --port 38280
+python3 scripts/pilot-env.py "$pilot_dir/migration-fault.env" --port 38280 --restore
 scripts/pilot-migration.sh luma-pilot-migration-fault "$pilot_dir/migration-fault.env" "$pilot_dir/snapshot"
 ```
 
