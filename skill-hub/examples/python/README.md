@@ -2,12 +2,17 @@
 
 A small Python client for a running [Luma Skill Hub registry](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/README.md). It can search, inspect, resolve, download and submit skill packages. The registry server and Web UI are deployed separately with Docker Compose.
 
-## Install from source
+## Install
 
-From the `skill-hub/examples/python` directory, use Python 3.10 or later.
+Use Python 3.10 or later. Install the [published 0.1.0 release](https://pypi.org/project/luma-skill-hub-client/0.1.0/):
 
 ```sh
-python3 -m pip install .
+python3 -m pip install luma-skill-hub-client==0.1.0
+```
+
+To try the current source, run `python3 -m pip install .` from the `skill-hub/examples/python` directory. For either installation, configure your registry:
+
+```sh
 export SKILLHUB_URL=https://skills.example.com
 ```
 
@@ -27,7 +32,7 @@ Use `client.publish("./my-skill.zip", "global")` with an authorized `skill:submi
 
 ## Prepare a PyPI release
 
-The distribution candidate is `luma-skill-hub-client`. The import remains `skillhub_client`. Build and validate a source distribution and wheel from this directory.
+The distribution is `luma-skill-hub-client` and the import is `skillhub_client`. For a future release, build and validate a source distribution and wheel from this directory.
 
 ```sh
 python3 -m pip install build twine
@@ -35,6 +40,6 @@ python3 -m build
 python3 -m twine check --strict dist/*
 ```
 
-Install the wheel in a fresh virtual environment and repeat the read workflow against a test registry. Before a first upload, confirm control of the distribution name and configure a dedicated publisher. Configure TestPyPI separately if using it to rehearse the upload. [PyPI Trusted Publishing](https://docs.pypi.org/trusted-publishers/)
+Install the wheel in a fresh virtual environment and repeat the read workflow against a test registry. Before uploading a new version, use a dedicated publisher for this distribution. Configure TestPyPI separately if using it to rehearse the upload. [PyPI Trusted Publishing](https://docs.pypi.org/trusted-publishers/)
 
 The client derives from the upstream Python example documented in the [source attribution](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/UPSTREAM.md). Its Apache-2.0 license is included in the source distribution and wheel.

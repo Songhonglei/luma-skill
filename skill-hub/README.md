@@ -31,33 +31,9 @@
 
 ## 本地运行
 
-在本目录执行。需要 Docker Engine 和 Compose v2。新实例先从示例创建配置，设置管理员口令。下列命令把端口限定在本机，Server 和 Web 从当前检出构建。示例将上游扫描器固定到 `v0.2.28`，PostgreSQL 和 Redis 使用模板中的镜像。
+准备 Git、OpenSSL、Python 3 和指向本机的 Docker Engine 与 Compose v2。在空目录打开 Bash 或 Zsh，从[落地页的「Docker 安装」](https://songhonglei.github.io/luma-skill/skill-hub/#local-install)复制并执行脚本。脚本从当前 `main` 源码构建 Server 和 Web，生成权限为 `600` 的 `.env.release`。Web 默认在 `http://127.0.0.1:18080`，管理员账号和随机密码在配置文件中。
 
-```sh
-cp .env.release.example .env.release
-chmod 600 .env.release
-```
-
-在 `.env.release` 内修改以下配置。将示例中的管理员、数据库等默认口令更换为自己的值。复用既有实例时，继续使用原配置和 Compose 项目名。
-
-```dotenv
-SKILLHUB_VERSION=v0.2.28
-WEB_PORT=127.0.0.1:18080
-API_PORT=127.0.0.1:18081
-POSTGRES_BIND_ADDRESS=127.0.0.1
-POSTGRES_PORT=15432
-REDIS_BIND_ADDRESS=127.0.0.1
-REDIS_PORT=16379
-SKILLHUB_PUBLIC_BASE_URL=http://127.0.0.1:18080
-```
-
-```sh
-make validate-release-config
-docker compose --env-file .env.release -f compose.release.yml -f compose.luma.yml build server web
-docker compose --env-file .env.release -f compose.release.yml -f compose.luma.yml up -d --wait
-```
-
-入口为 [http://127.0.0.1:18080](http://127.0.0.1:18080)。升级时沿用原 Compose 项目名、配置和数据卷，同时更新 Server 和 Web。升级前按[备份与恢复](#备份与恢复)保存数据库、技能文件和配置，并记录当前镜像。应用镜像和数据库迁移分别验证后再决定回退方案。
+安装中断时，在原 `luma-skill/skill-hub` 目录按[部署指南](docs/skillhub/guide/deployment.md#安装失败后继续)检查并续跑。正式部署及升级同样从[部署指南](docs/skillhub/guide/deployment.md)开始，并按[备份与恢复](#备份与恢复)保留数据。
 
 ## 发布技能
 
@@ -89,7 +65,7 @@ skillhub search calendar
 
 ## Python 客户端
 
-[Python 客户端](examples/python/README.md)可从源码安装，用于搜索、下载固定版本与提交技能包。自托管服务仍使用 Docker Compose。
+[Python 客户端](examples/python/README.md)用于搜索、下载固定版本与提交技能包。可安装 [PyPI 0.1.0](https://pypi.org/project/luma-skill-hub-client/0.1.0/) 或从源码安装。自托管服务仍使用 Docker Compose。
 
 ## 开发与检查
 

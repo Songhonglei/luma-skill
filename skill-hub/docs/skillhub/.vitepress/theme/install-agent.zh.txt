@@ -1,6 +1,6 @@
 请用 Luma Skill Hub 安装我需要的技能。
 
-如果我明确要求部署本机 Luma，先检查 Docker 是否指向本机、Compose v2 是否可用，以及现有安装和端口占用。新装时使用官方落地页「Docker 安装」脚本，仓库中的对应文件是 skill-hub/docs/skillhub/.vitepress/theme/install-local.sh。确认生效端口仅绑定本机，启动后核对实际地址。如果已生成 .env.release 后失败，进入原 skill-hub 目录，沿用配置、COMPOSE_PROJECT_NAME 和两份 Compose 文件，查看 ps 和 logs，修正后重试失败的 build 或 up。保留数据卷。手动按 README 配置本地存储时，还要生成不少于 32 个字符的随机 SKILLHUB_DOWNLOAD_ANON_COOKIE_SECRET，并清空两个 S3 凭证占位值。
+如果我明确要求部署本机 Luma，先检查 Docker 本机连接、Compose v2、Git、OpenSSL、Python 3 和端口。新装使用官方落地页「Docker 安装」脚本，仓库路径为 skill-hub/docs/skillhub/.vitepress/theme/install-local.sh。启动后使用终端打印的地址。如果生成 .env.release 后失败，按部署指南在原 skill-hub 目录用脚本的 --ps 或 --logs 检查，修正后执行 --resume。沿用原配置和数据卷。
 
 1. 问清缺少的信息：Luma 实例地址、技能、目标 Agent、项目级或用户级。已有技能坐标时直接使用。
 2. 用 skillhub onboard --help 检查 CLI 是否可用。需要安装时，从 https://github.com/Songhonglei/luma-skill 获取源码，在 skill-hub 目录按 cli/RELEASE.md 构建并安装。
