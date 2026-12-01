@@ -638,8 +638,8 @@ export function MySkillsPage() {
 
       <ConfirmDialog
         onCloseAutoFocus={restoreMoreFocus}
-        confirmAnalyticsId={skillPage?.items.find((skill) => skill.id === promotionTarget?.skillId)?.managementState?.promotionRole === 'TEAM_SOURCE' ? 'skill.promotion.update.confirm' : 'skill.promotion.create.confirm'}
-        cancelAnalyticsId={skillPage?.items.find((skill) => skill.id === promotionTarget?.skillId)?.managementState?.promotionRole === 'TEAM_SOURCE' ? 'skill.promotion.update.cancel' : 'skill.promotion.create.cancel'}
+        confirmAnalyticsId="skill.promotion.create.confirm"
+        cancelAnalyticsId="skill.promotion.create.cancel"
         open={!!promotionTarget}
         onOpenChange={(open) => {
           if (!open) {

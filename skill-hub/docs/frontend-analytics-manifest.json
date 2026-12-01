@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "description": "Source declarations, not runtime DOM counts, pageviews, successful outcomes or a closed runtime enum. Forwarding sites require explicit callers. See frontend-analytics.md for gaps and event policy.",
-  "counts": {"routes":58,"uniqueIds":683,"literalJsxSites":671,"literalJsxValues":811,"navigationDefinitions":28,"forwardingSites":34},
+  "counts": {"routes":58,"uniqueIds":681,"literalJsxSites":671,"literalJsxValues":809,"navigationDefinitions":28,"forwardingSites":34},
   "routes": [
     {"name":"landingRoute","path":"/","declaration":{"file":"web/src/app/router.tsx","line":252},"implementation":{"file":"web/src/pages/landing.tsx","line":66,"export":"LandingPage"},"guarded":false,"roleProtected":false},
     {"name":"skillsRoute","path":"skills","declaration":{"file":"web/src/app/router.tsx","line":258},"implementation":{"file":"web/src/pages/home.tsx","line":14,"export":"HomePage"},"guarded":false,"roleProtected":false},
@@ -465,8 +465,8 @@
     {"file":"web/src/pages/dashboard/my-skills.tsx","line":605,"host":"Button","prop":"data-analytics-id","event":"click","ids":["skill.owned.clear"]},
     {"file":"web/src/pages/dashboard/my-skills.tsx","line":627,"host":"ConfirmDialog","prop":"confirmAnalyticsId","event":"click","ids":["skill.restore.confirm"]},
     {"file":"web/src/pages/dashboard/my-skills.tsx","line":627,"host":"ConfirmDialog","prop":"cancelAnalyticsId","event":"click","ids":["skill.restore.cancel"]},
-    {"file":"web/src/pages/dashboard/my-skills.tsx","line":639,"host":"ConfirmDialog","prop":"confirmAnalyticsId","event":"click","ids":["skill.promotion.create.confirm","skill.promotion.update.confirm"],"conditional":true},
-    {"file":"web/src/pages/dashboard/my-skills.tsx","line":639,"host":"ConfirmDialog","prop":"cancelAnalyticsId","event":"click","ids":["skill.promotion.create.cancel","skill.promotion.update.cancel"],"conditional":true},
+    {"file":"web/src/pages/dashboard/my-skills.tsx","line":639,"host":"ConfirmDialog","prop":"confirmAnalyticsId","event":"click","ids":["skill.promotion.create.confirm"]},
+    {"file":"web/src/pages/dashboard/my-skills.tsx","line":639,"host":"ConfirmDialog","prop":"cancelAnalyticsId","event":"click","ids":["skill.promotion.create.cancel"]},
     {"file":"web/src/pages/dashboard/my-skills.tsx","line":654,"host":"ConfirmDialog","prop":"confirmAnalyticsId","event":"click","ids":["skill.archive.confirm"]},
     {"file":"web/src/pages/dashboard/my-skills.tsx","line":654,"host":"ConfirmDialog","prop":"cancelAnalyticsId","event":"click","ids":["skill.archive.cancel"]},
     {"file":"web/src/pages/dashboard/my-skills.tsx","line":666,"host":"ConfirmDialog","prop":"confirmAnalyticsId","event":"click","ids":["skill.unarchive.confirm"]},
