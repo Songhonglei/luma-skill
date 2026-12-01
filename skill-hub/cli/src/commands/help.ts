@@ -13,6 +13,11 @@ export const commands = {
     usage: 'skillhub version [--json]',
     examples: ['skillhub version', 'skillhub version --json', 'skillhub --version', 'skillhub -v']
   },
+  onboard: {
+    summary: 'Connect to a Luma Skill Hub instance',
+    usage: 'skillhub onboard [--registry <url>] [--json]',
+    examples: ['skillhub onboard', 'skillhub onboard --registry http://127.0.0.1:18080', 'skillhub onboard --registry https://skills.example.com --json']
+  },
   login: {
     summary: 'Log in with OAuth Device Flow or an API token',
     usage: 'skillhub login [--token <token>] [--no-open] [--registry <url>] [--json]',

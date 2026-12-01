@@ -230,6 +230,10 @@ validate_port() {
   if [ -z "$var_value" ]; then
     return 0
   fi
+  # API and Web accept the documented localhost:port binding in release Compose.
+  case "$var_name" in
+    API_PORT|WEB_PORT) var_value=${var_value#127.0.0.1:} ;;
+  esac
   case "$var_value" in
     *[!0-9]*|"") error "$var_name must be numeric" ;;
     *)

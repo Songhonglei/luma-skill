@@ -81,10 +81,11 @@ GitHub 仓库归档下载上限为 20 MiB，技能包还受解压大小及文件
 ```sh
 make cli-install build-cli
 npm install --global "$PWD/cli"
-skillhub search calendar --registry http://127.0.0.1:18080
+skillhub onboard --registry http://127.0.0.1:18080
+skillhub search calendar
 ```
 
-远程实例可设置 `SKILLHUB_REGISTRY`。DSH 插件也需配置实例地址，见[接入说明](plugins/dsh/README.md)。
+也可以运行 `skillhub onboard`，按提示输入远程实例地址。DSH 插件也需配置实例地址，见[接入说明](plugins/dsh/README.md)。
 
 ## Python 客户端
 

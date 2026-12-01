@@ -13,7 +13,7 @@ Run commands in a terminal and first change to the project root that the target 
 | Item | Requirement or value | Check and activation |
 | --- | --- | --- |
 | Node.js | 18 or newer, with npm available | Run `node --version` and `npm --version`; reopen the terminal after changing the runtime environment |
-| Registry | Your Luma instance URL | Priority is the command flag, `SKILLHUB_REGISTRY`, then the saved login configuration |
+| Registry | Your Luma instance URL | Priority is the command flag, `SKILLHUB_REGISTRY`, then the saved instance address |
 | Installation scope | `project` or `user` | This page selects project scope explicitly; user scope is under the home directory and does not imply automatic discovery by every Agent |
 | Target Agent | This page uses `codex` | Use `claude-code` for Claude Code; the selection must match the Agent opening the project |
 
@@ -30,19 +30,13 @@ skillhub version
 
 The version command should display `SkillHub CLI` followed by the installed version. If the command is unavailable, check that the npm global executable directory is on the current terminal's `PATH` before attempting skill installation.
 
-The default instance needs no address setting. For self-hosting, set the actual address in the current terminal and retain the same source for subsequent commands:
+Run `skillhub onboard` and enter your Luma instance URL, including any path prefix. To supply an address directly:
 
 ```bash
-export SKILLHUB_REGISTRY=https://skillhub.example.com
+skillhub onboard --registry https://skillhub.example.com
 ```
 
-The PowerShell equivalent is:
-
-```powershell
-$env:SKILLHUB_REGISTRY="https://skillhub.example.com"
-```
-
-A single command can instead specify `--registry https://skillhub.example.com`. Identically named skills on different instances have different sources. Changing the source does not relocate installed files.
+The CLI checks the instance without sending credentials and saves the address in `~/.skillhub/config.json`. Later commands use that address. A command's `--registry` flag or the `SKILLHUB_REGISTRY` environment variable can override it. Installed skills remain associated with their original source.
 
 ## 2. Search and verify identity
 

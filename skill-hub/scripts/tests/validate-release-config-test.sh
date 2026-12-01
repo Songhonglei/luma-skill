@@ -71,6 +71,13 @@ write_env "$valid_env" "release-download-secret-32-bytes-minimum"
 printf '%s\n' "SKILLHUB_STORAGE_S3_DISABLE_CHUNKED_ENCODING=true" >>"$valid_env"
 "$SCRIPT" "$valid_env" >/dev/null
 
+local_ports_env="$tmp/local-ports.env"
+cp "$valid_env" "$local_ports_env"
+printf '%s\n' 'API_PORT=127.0.0.1:18081' 'WEB_PORT=127.0.0.1:18080' >>"$local_ports_env"
+"$SCRIPT" "$local_ports_env" >/dev/null
+printf '%s\n' 'WEB_PORT=127.0.0.1:65536' >>"$local_ports_env"
+expect_fail "$local_ports_env" "WEB_PORT must be between 1 and 65535"
+
 # The S3 client supports the default credential chain when both static keys are absent.
 iam_env="$tmp/iam.env"
 write_env "$iam_env" "release-download-secret-32-bytes-minimum"
@@ -383,7 +390,8 @@ OAUTH2_FEISHU_CLIENT_SECRET=release-feishu-secret
 EOF
 "$SCRIPT" "$valid_oauth_env" >/dev/null
 
-draft_env="$tmp/draft.env"
+# A fresh checkout must reject the example database password.
+example_env="$tmp/example.env"
 while IFS= read -r line || [[ -n "$line" ]]; do
   case "$line" in
     SKILLHUB_DOWNLOAD_ANON_COOKIE_SECRET=*)
@@ -393,8 +401,8 @@ while IFS= read -r line || [[ -n "$line" ]]; do
       printf '%s\n' "$line"
       ;;
   esac
-done <"$REPO_ROOT/.env.release.draft" >"$draft_env"
-expect_fail "$draft_env" "POSTGRES_PASSWORD"
+done <"$REPO_ROOT/.env.release.example" >"$example_env"
+expect_fail "$example_env" "POSTGRES_PASSWORD"
 
 invalid_chunked_env="$tmp/invalid-chunked.env"
 write_env "$invalid_chunked_env" "release-download-secret-32-bytes-minimum"

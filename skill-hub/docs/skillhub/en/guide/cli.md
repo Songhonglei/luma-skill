@@ -36,6 +36,8 @@ skillhub version
 ## Quick Start
 
 ```bash
+skillhub onboard --registry https://skills.example.com
+
 # Login
 skillhub login
 
@@ -59,7 +61,8 @@ The active registry is resolved in the following priority order:
 1. `--registry <url>` command-line argument
 2. `SKILLHUB_REGISTRY` environment variable
 3. `registry` in `~/.skillhub/config.json`
-Provide your Luma instance URL if no registry is configured.
+
+Run `skillhub onboard` to enter the instance URL in an interactive terminal. Scripts use `skillhub onboard --registry <url> --json`. The check sends no token and saves the address after the instance responds. Use the final HTTPS URL if your site redirects HTTP, and include any deployment path. Run `skillhub login` when a command requires authentication.
 
 ```bash
 # Temporarily use another registry
@@ -516,6 +519,14 @@ skillhub version --json
 ```
 
 Display CLI version.
+
+### onboard
+
+```bash
+skillhub onboard [--registry <url>] [--json]
+```
+
+Check and save the default instance address. Run onboard again to switch instances.
 
 ### login
 

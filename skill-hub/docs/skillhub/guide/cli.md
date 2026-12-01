@@ -36,7 +36,7 @@ skillhub version
 ## 快速开始
 
 ```bash
-export SKILLHUB_REGISTRY=https://skills.example.com
+skillhub onboard --registry https://skills.example.com
 
 # 登录
 skillhub login
@@ -61,7 +61,8 @@ skillhub publish ./my-skill --namespace myspace
 1. `--registry <url>` 命令行参数
 2. `SKILLHUB_REGISTRY` 环境变量
 3. 用户配置文件 `~/.skillhub/config.json` 中的 `registry` 字段
-未配置地址时需指定 Luma 实例地址。
+
+运行 `skillhub onboard`，按提示输入实例地址。自动化可用 `skillhub onboard --registry <url> --json`。CLI 匿名检查实例，成功后保存地址。站点有 HTTP 跳转时请填最终 HTTPS 地址，有子路径时一并填入。需要身份验证时再执行 `skillhub login`。
 
 ```bash
 # 临时使用其他 registry
@@ -483,6 +484,14 @@ skillhub version --json
 ```
 
 显示 CLI 版本。
+
+### onboard
+
+```bash
+skillhub onboard [--registry <url>] [--json]
+```
+
+检查并保存默认实例地址。切换实例时可再次运行。
 
 ### login
 

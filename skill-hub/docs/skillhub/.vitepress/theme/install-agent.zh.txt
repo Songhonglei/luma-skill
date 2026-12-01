@@ -1,0 +1,10 @@
+请用 Luma Skill Hub 安装我需要的技能。
+
+如果我明确要求部署本机 Luma，请先检查 Docker Compose v2、现有配置和端口，再按 Luma 源码下 skill-hub/README.md 的「本地运行」步骤启动。部署成功后，把本机地址用于接下来的安装。
+
+1. 如果还缺信息，先问我 Luma 实例地址、要装的技能和目标 Agent。准备安装时，再确认项目级或用户级。已有技能坐标时直接使用。
+2. 检查是否已安装 Luma CLI（skillhub onboard --help）。如需安装，从 https://github.com/Songhonglei/luma-skill 获取源码，在 skill-hub 目录按 cli/RELEASE.md 构建并安装 CLI。
+3. 用 skillhub onboard --registry <Luma 实例地址> 验证并保存地址。还没有坐标时，用 skillhub search "<关键词>" 查找。优先使用我指定的版本。只有访问受限时才用 skillhub login，请我在浏览器完成授权。
+4. 切到目标项目根目录。按确认的范围安装，例如：
+   skillhub install @<空间>/<技能> --version <版本> --scope <project|user> --agent <Agent 标识>
+5. 用 skillhub list 核对安装结果，确认目标目录内有 SKILL.md，然后告诉我技能坐标、版本、安装路径和如何在目标 Agent 中加载。安装完成即可，无需自动运行技能。
