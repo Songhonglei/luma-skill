@@ -4,10 +4,10 @@ A small Python client for a running [Luma Skill Hub registry](https://github.com
 
 ## Install
 
-Use Python 3.10 or later. Install the [published 0.1.0 release](https://pypi.org/project/luma-skill-hub-client/0.1.0/):
+Use Python 3.10 or later. Install from [PyPI](https://pypi.org/project/luma-skill-hub-client/).
 
 ```sh
-python3 -m pip install luma-skill-hub-client==0.1.0
+python3 -m pip install --upgrade luma-skill-hub-client
 ```
 
 To try the current source, run `python3 -m pip install .` from the `skill-hub/examples/python` directory. For either installation, configure your registry:
@@ -16,7 +16,7 @@ To try the current source, run `python3 -m pip install .` from the `skill-hub/ex
 export SKILLHUB_URL=https://skills.example.com
 ```
 
-Point `SKILLHUB_URL` to your actual instance. Set `SKILLHUB_TOKEN` for authenticated calls. Create tokens from the console and select the capabilities required for your task.
+Point `SKILLHUB_URL` to your instance and set `SKILLHUB_TOKEN` for authenticated calls. The client uses the environment token only for the configured URL, including its path prefix. For another instance, pass its own `base_url` and `token` to `SkillHubClient`. Create tokens in the console with the capabilities your task requires.
 
 ```python
 from skillhub_client import SkillHubClient

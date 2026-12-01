@@ -35,13 +35,16 @@ class SkillHubClient:
         timeout: int = 30,
         session: Optional[requests.Session] = None,
     ):
-        base_url = base_url or os.environ.get("SKILLHUB_URL")
+        configured_url = (os.environ.get("SKILLHUB_URL") or "").strip().rstrip("/")
+        base_url = (base_url or configured_url).strip().rstrip("/")
         if not base_url:
             raise ValueError(
                 "base_url is required (pass it explicitly or set SKILLHUB_URL)"
             )
-        self.base_url = base_url.rstrip("/")
-        self.token = token or os.environ.get("SKILLHUB_TOKEN")
+        self.base_url = base_url
+        self.token = token
+        if not self.token and self.base_url == configured_url:
+            self.token = os.environ.get("SKILLHUB_TOKEN")
         self.timeout = timeout
         self.session = session or requests.Session()
 

@@ -36,7 +36,7 @@ export async function removeCommand(skillNameArg: string, options: RemoveCommand
   const { namespace, slug } = resolveSkillName(skillNameArg, options.namespace)
 
   if (options.remote) {
-    const token = resolveToken(options, process.env, await credentialsStore.getToken(registry))
+    const token = resolveToken(options, process.env, registry, await credentialsStore.getToken(registry))
 
     if (!options.hard && process.stdout.isTTY) {
       const prompts = await import('prompts')

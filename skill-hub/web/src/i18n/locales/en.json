@@ -2575,7 +2575,7 @@
     "searchEmptyMemberHint": "If the user is already in this namespace, they won't appear here — check the member list to confirm.",
     "transferOwnership": "Transfer Ownership",
     "transferDialogTitle": "Transfer Namespace Ownership",
-    "transferDialogDescription": "Transfer ownership to another member. You will become an ADMIN.",
+    "transferDialogDescription": "The transfer takes effect immediately. The selected member becomes the owner, and the previous owner becomes an administrator.",
     "transferWarning": "This action cannot be undone. After transfer, you will no longer be the owner.",
     "transferNewOwnerLabel": "New owner",
     "transferSelectPlaceholder": "Select a member",

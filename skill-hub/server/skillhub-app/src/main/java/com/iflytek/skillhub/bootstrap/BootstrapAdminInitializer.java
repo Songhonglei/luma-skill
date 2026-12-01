@@ -78,6 +78,12 @@ public class BootstrapAdminInitializer implements ApplicationRunner {
         // any existing profile fields managed elsewhere.
         UserAccount admin = userAccountRepository.findLockedFreshById(bootstrapAdminProperties.getUserId())
                 .orElse(null);
+        if (existingCredential == null && admin != null
+                && localCredentialRepository.findByUserId(admin.getId()).isPresent()) {
+            log.warn("Bootstrap admin user ID already has a local login with a different username. "
+                    + "Use the existing login or disable bootstrap for this database.");
+            return;
+        }
         if (admin == null) {
             admin = userAccountRepository.save(new UserAccount(
                     bootstrapAdminProperties.getUserId(),

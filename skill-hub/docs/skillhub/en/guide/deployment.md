@@ -15,7 +15,7 @@ bash docs/skillhub/.vitepress/theme/install-local.sh --ps
 bash docs/skillhub/.vitepress/theme/install-local.sh --logs
 ```
 
-For a port conflict, resolve the conflict or choose an available port in `.env.release`. When changing `WEB_PORT`, update `SKILLHUB_PUBLIC_BASE_URL` as well. For example, `WEB_PORT=127.0.0.1:28080` uses `http://127.0.0.1:28080`. You can also change the local API, PostgreSQL, and Redis ports. Keep the original project name, image tag, and credentials. If dependency downloads failed, restore network access or wait for rate limits to clear.
+For a port conflict, resolve the conflict or choose an available port in `.env.release`. When changing `WEB_PORT`, update `SKILLHUB_PUBLIC_BASE_URL` as well. For example, `WEB_PORT=127.0.0.1:28080` uses `http://127.0.0.1:28080`. You can also change the local API, PostgreSQL, and Redis ports. Keep the original project name, image tag, and credentials. For EOF, 502, or DNS errors, check the failed step. Image pulls use the Docker engine’s network. Maven and npm downloads inside the build depend on build-container DNS and proxy settings. Resume from the original directory once access is restored.
 
 ```sh
 bash docs/skillhub/.vitepress/theme/install-local.sh --resume
@@ -48,6 +48,8 @@ Sign in as the administrator and open **Administration → System Configuration*
 ## Upgrade and restore
 
 Record the images and configuration. Back up the database and package files in the same write-free window. Keep the project name, environment file, volumes, and the order of both Compose files. Rebuild Server and Web, run `up -d --wait`, inspect migrations, then read back historical ZIP files, permissions, and review records. Recreate affected containers after environment changes.
+
+Set `BOOTSTRAP_ADMIN_ENABLED=false` in the recovery configuration before starting the server on a restored database. Sign in with an existing account from the source instance. If bootstrap must remain enabled, use the matching user ID and username from the source database.
 
 Check Flyway compatibility before rolling back an application image. Run the [isolated restore exercise](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/docs/luma-pilot-delivery.md) against an empty database and new storage. For S3, back up and restore objects from the same window.
 

@@ -60,7 +60,7 @@ History displays the creator, creation and expiration times, status, and accepte
 
 In `TEAM` namespaces the member table also shows the Team-only automatic publication grant state. Owners and Admins can grant or revoke it for ordinary members from a browser session; API tokens cannot. See [Team-only Automatic Publication](./team-auto-publication.html) for scope, revocation effects and troubleshooting.
 
-To change a role, select the member-row role edit action and save from the actions column, then re-read the role. Member removal and namespace ownership transfer require separate confirmation. Transferring a namespace does not transfer its Skills. Sources: [invitation service](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/namespace/NamespaceInvitationService.java) and [history presentation](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/web/src/features/namespace/invitation-history.tsx).
+To change a role, select the member-row role edit action and save from the actions column, then re-read the role. Member removal and namespace ownership transfer require separate confirmation. The new namespace owner takes over immediately after confirmation, and the previous owner becomes an administrator. Skill ownership stays with the individual skill owners. Sources: [invitation service](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/namespace/NamespaceInvitationService.java) and [history presentation](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/web/src/features/namespace/invitation-history.tsx).
 
 ## Lifecycle Governance
 

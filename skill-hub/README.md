@@ -47,8 +47,8 @@ GitHub 仓库归档下载上限为 20 MiB，技能包还受解压大小及文件
 
 1. 在维护窗口暂停发布、审核及其他写入，等待正在处理的任务进入终态。保存受限的 `.env.release` 和 Server、Web 镜像标识。
 2. 从同一实例用 `pg_dump -Fc` 导出 PostgreSQL，再将 Server 的 `/var/lib/skillhub/storage` 数据卷归档，保留文件路径和权限。用 `docker inspect` 核对实际挂载和卷名，将数据库备份及文件归档保存到同一批次。
-3. 用独立的 Compose 项目名、端口和新数据卷启动恢复实例。先启动 PostgreSQL，用 `pg_restore --exit-on-error --no-owner --no-privileges` 恢复到空库，再恢复技能文件至目标卷。先把该实例的邮件指向测试收件环境，再启动 Server 和 Web。
-4. 登录恢复实例，核对版本清单、批准和审计记录，下载历史 ZIP 比对内容，并用有权账号和无权账号分别验证访问。会话和临时缓存由新实例重新建立，用户重新登录。
+3. 用独立的 Compose 项目名、端口和新数据卷启动恢复实例。先启动 PostgreSQL，用 `pg_restore --exit-on-error --no-owner --no-privileges` 恢复到空库，再恢复技能文件至目标卷。先把该实例的邮件指向测试收件环境，将 `BOOTSTRAP_ADMIN_ENABLED` 设为 `false` 后再启动 Server 和 Web。
+4. 使用源实例已有账号登录恢复实例，核对版本清单、批准和审计记录，下载历史 ZIP 比对内容，并用有权账号和无权账号分别验证访问。会话和临时缓存由新实例重新建立，用户重新登录。
 
 ## CLI
 
@@ -65,7 +65,7 @@ skillhub search calendar
 
 ## Python 客户端
 
-[Python 客户端](examples/python/README.md)用于搜索、下载固定版本与提交技能包。可安装 [PyPI 0.1.0](https://pypi.org/project/luma-skill-hub-client/0.1.0/) 或从源码安装。自托管服务仍使用 Docker Compose。
+[Python 客户端](examples/python/README.md)用于搜索、下载固定版本与提交技能包。可安装 [PyPI](https://pypi.org/project/luma-skill-hub-client/) 或从源码安装。自托管服务仍使用 Docker Compose。
 
 ## 开发与检查
 

@@ -89,8 +89,10 @@ set SKILLHUB_REGISTRY=https://skillhub.example.com
 Token 按以下优先级解析：
 
 1. `--token <token>` 命令行参数
-2. `SKILLHUB_TOKEN` 环境变量
+2. `SKILLHUB_TOKEN`（仅当同时设置的 `SKILLHUB_REGISTRY` 与当前实例一致）
 3. `~/.skillhub/credentials.json` 中存储的 token（按 registry 区分）
+
+在 CI 或脚本中，成对设置 `SKILLHUB_REGISTRY` 和 `SKILLHUB_TOKEN`。地址需包含站点子路径。切换实例时请使用新实例的凭据。使用 `upgrade --token` 时须同时指定 `--registry`。
 
 ### 登录
 
@@ -382,7 +384,7 @@ skillhub publish ./my-skill --namespace myspace --visibility private
 | 变量 | 说明 | 优先级 |
 |------|------|--------|
 | `SKILLHUB_REGISTRY` | 默认 registry URL | 低于 `--registry` 参数 |
-| `SKILLHUB_TOKEN` | API token | 低于 `--token` 参数，高于存储的 token |
+| `SKILLHUB_TOKEN` | API token | 须设置匹配的 `SKILLHUB_REGISTRY`，优先于该实例已保存的凭据 |
 
 ## 本地文件结构
 

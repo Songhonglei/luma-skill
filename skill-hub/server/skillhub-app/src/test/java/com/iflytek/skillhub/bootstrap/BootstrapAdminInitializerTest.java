@@ -122,6 +122,23 @@ class BootstrapAdminInitializerTest {
     }
 
     @Test
+    void shouldPreserveRestoredLocalLoginWhenConfiguredUsernameDiffers() {
+        bootstrapAdminProperties.setEnabled(true);
+        UserAccount restored = new UserAccount("docker-admin", "Restored admin", "admin@example.test", null);
+        LocalCredential credential = new LocalCredential("docker-admin", "original-admin", "existing-hash");
+        when(localCredentialRepository.findByUsernameIgnoreCase("admin")).thenReturn(Optional.empty());
+        when(userAccountRepository.findLockedFreshById("docker-admin")).thenReturn(Optional.of(restored));
+        when(localCredentialRepository.findByUserId("docker-admin")).thenReturn(Optional.of(credential));
+
+        initializer.run(new DefaultApplicationArguments(new String[0]));
+
+        verify(userAccountRepository, never()).save(any(UserAccount.class));
+        verify(localCredentialRepository, never()).save(any(LocalCredential.class));
+        verify(userRoleBindingRepository, never()).save(any(UserRoleBinding.class));
+        verify(namespaceMemberRepository, never()).save(any(NamespaceMember.class));
+    }
+
+    @Test
     void shouldStillEnsureRoleAndMembershipWhenBootstrapCredentialExistsForConfiguredUser() throws Exception {
         bootstrapAdminProperties.setEnabled(true);
         Namespace global = new Namespace("global", "Global", "system");

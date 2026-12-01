@@ -55,7 +55,7 @@ describe('auth resolution — token priority', () => {
 
     const result = await runCli(
       ['whoami', '--registry', registry.url, '--token', 'sk_from_flag'],
-      { HOME: env.home, USERPROFILE: env.home, SKILLHUB_TOKEN: 'sk_wrong_from_env' }
+      { HOME: env.home, USERPROFILE: env.home, SKILLHUB_TOKEN: 'sk_wrong_from_env', SKILLHUB_REGISTRY: registry.url }
     )
     expect(result.exitCode).toBe(0)
     expect(result.stdout).toContain('flag-user')
@@ -71,10 +71,37 @@ describe('auth resolution — token priority', () => {
 
     const result = await runCli(
       ['whoami', '--registry', registry.url],
-      { HOME: env.home, USERPROFILE: env.home, SKILLHUB_TOKEN: 'sk_from_env' }
+      { HOME: env.home, USERPROFILE: env.home, SKILLHUB_TOKEN: 'sk_from_env', SKILLHUB_REGISTRY: registry.url }
     )
     expect(result.exitCode).toBe(0)
     expect(result.stdout).toContain('env-user')
+  })
+
+  test.each([true, false])('uses the selected registry credentials with a mismatched or unbound environment token (%s)', async bound => {
+    const env = await createTempHome()
+    registry = await startFakeRegistry({ token: 'sk_a' })
+    registryB = await startFakeRegistry({
+      token: 'sk_b',
+      user: { handle: 'registry-b', displayName: 'B' }
+    })
+    await seedCredentials(env.home, registryB.url, 'sk_b')
+    const result = await runCli(
+      ['whoami', '--registry', registryB.url],
+      { HOME: env.home, USERPROFILE: env.home, SKILLHUB_TOKEN: 'sk_a',
+        ...(bound ? { SKILLHUB_REGISTRY: registry.url } : {}) }
+    )
+    expect(result.exitCode).toBe(0)
+    expect(result.stdout).toContain('registry-b')
+  })
+
+  test('upgrade requires a registry for an explicit token', async () => {
+    const env = await createTempHome()
+    const result = await runCli(
+      ['upgrade', '@global/example', '--token', 'sk_fixture', '--json'],
+      { HOME: env.home, USERPROFILE: env.home }
+    )
+    expect(result.exitCode).toBe(5)
+    expect(JSON.parse(result.stderr).message).toContain('Pass --registry with --token')
   })
 
   test('stored token used when neither --token nor env is set', async () => {

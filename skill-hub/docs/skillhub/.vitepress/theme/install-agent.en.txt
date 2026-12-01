@@ -4,7 +4,7 @@ If I explicitly ask for a local Luma deployment, check the local Docker connecti
 
 1. Ask for any missing details: the Luma instance URL, skill, target agent, and project or user scope. Use the skill coordinate if I provided one.
 2. Check the CLI with skillhub onboard --help. If needed, get the source from https://github.com/Songhonglei/luma-skill and follow cli/RELEASE.md inside skill-hub to build and install it.
-3. Pass the same --registry to search, login, install, and list. Use the final URL, including any path prefix. Run skillhub onboard --registry only when I want to save a default address. Use an inherited SKILLHUB_TOKEN only if it belongs to this instance. Otherwise remove it from the command's environment.
+3. Pass the same --registry to search, login, install, and list. Use the final URL, including any path prefix. Run skillhub onboard --registry only when I want to save a default address. Pair an environment token with a matching SKILLHUB_REGISTRY. If using an older CLI, remove tokens for other registries from the command environment.
 4. Use skillhub search if you need the coordinate. If login is required, tell me that skillhub login saves the instance URL, confirm if this changes an existing default, and ask me to authorize in the browser. If authorization expires, restart login on the same instance. If the environment token is invalid, remove it from the command's environment. If the saved credential is invalid, clear it with skillhub logout --registry and sign in again. If access is still denied, explain the permission needed.
 5. From the target project root, install with the confirmed settings, for example:
    skillhub install @global/example-skill --registry https://skills.example.com --scope project --agent codex

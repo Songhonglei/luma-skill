@@ -12,8 +12,12 @@ describe('registry-service', () => {
   })
 
   test('resolves token by cli arg, env, credentials order', () => {
-    expect(resolveToken({ token: 'arg' }, {}, 'stored')).toBe('arg')
-    expect(resolveToken({}, { SKILLHUB_TOKEN: 'env' }, 'stored')).toBe('env')
-    expect(resolveToken({}, {}, 'stored')).toBe('stored')
+    const registry = 'https://skills.example.com/team'
+    const env = { SKILLHUB_TOKEN: 'env', SKILLHUB_REGISTRY: registry + '/' }
+    expect(resolveToken({ token: 'arg' }, env, registry, 'stored')).toBe('arg')
+    expect(resolveToken({}, env, registry, 'stored')).toBe('env')
+    expect(resolveToken({}, {}, registry, 'stored')).toBe('stored')
+    expect(resolveToken({}, env, 'https://skills.example.com/other', 'stored')).toBe('stored')
+    expect(resolveToken({}, { SKILLHUB_TOKEN: 'unbound' }, registry)).toBeUndefined()
   })
 })

@@ -15,7 +15,7 @@ bash docs/skillhub/.vitepress/theme/install-local.sh --ps
 bash docs/skillhub/.vitepress/theme/install-local.sh --logs
 ```
 
-如果端口被占用，确认占用方后释放端口，或修改 `.env.release`。调整 `WEB_PORT` 时同时修改 `SKILLHUB_PUBLIC_BASE_URL`，例如 `WEB_PORT=127.0.0.1:28080` 对应 `http://127.0.0.1:28080`。API、PostgreSQL 和 Redis 也可换成未占用的本机端口。保存原项目名、镜像标签和密钥。构建时遇到仓库限流或网络中断，等依赖恢复可达后续跑。
+如果端口被占用，确认占用方后释放端口，或修改 `.env.release`。调整 `WEB_PORT` 时同时修改 `SKILLHUB_PUBLIC_BASE_URL`，例如 `WEB_PORT=127.0.0.1:28080` 对应 `http://127.0.0.1:28080`。API、PostgreSQL 和 Redis 也可换成未占用的本机端口。保存原项目名、镜像标签和密钥。构建出现 EOF、502 或 DNS 错误时，先看失败步骤。拉取镜像失败要检查 Docker Engine 到镜像仓库的网络。容器内下载 Maven 或 npm 依赖失败要检查构建容器的 DNS 和代理。网络恢复后沿用原目录续跑。
 
 ```sh
 bash docs/skillhub/.vitepress/theme/install-local.sh --resume
@@ -48,6 +48,8 @@ docker compose --env-file .env.release -f compose.release.yml -f compose.luma.ym
 ## 升级与恢复
 
 先记录镜像和配置，在同一个停写窗口备份数据库及文件存储。升级保留 Compose 项目名、配置、数据卷和两份 Compose 文件的顺序。重新构建 Server 和 Web 后用 `up -d --wait` 启动，检查迁移日志并读回历史 ZIP、权限及审核记录。修改环境变量同样需要重建受影响的容器。
+
+从快照恢复数据库前，在恢复实例的配置里设置 `BOOTSTRAP_ADMIN_ENABLED=false`，启动后使用源实例的既有账号登录。需保留初始化时，管理员用户 ID 和用户名须对应源库中的同一账号。
 
 应用镜像回退时需要单独检查 Flyway 迁移兼容性。按 [独立恢复演练](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/docs/luma-pilot-delivery.md) 先在空库和新卷读回。使用 S3 时备份及恢复同一时间窗口的对象。
 

@@ -15,7 +15,7 @@ export async function loginCommand(options: LoginCommandOptions): Promise<string
   const configStore = new ConfigStore()
   const credentialsStore = new CredentialsStore()
   const registry = resolveRegistry(options, process.env, await configStore.read())
-  const token = resolveToken(options, process.env, await credentialsStore.getToken(registry))
+  const token = resolveToken(options, process.env, registry, await credentialsStore.getToken(registry))
   const authService = new AuthService(configStore, credentialsStore)
   const result = token
     ? await authService.login(registry, token)
