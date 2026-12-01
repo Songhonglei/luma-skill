@@ -13,7 +13,7 @@
 | 订阅 | 当前账号与技能的更新订阅关系 | 接收符合投递条件的版本事件 | 收藏状态不代表已订阅。 |
 | 通知 | 发送给当前账号的事件记录 | 跟踪发布、审核、提升或举报 | 已读不代表关联业务已处理。 |
 
-权限依据：[收藏与评分入口](https://github.com/iflytek/skillhub/blob/main/server/skillhub-app/src/main/java/com/iflytek/skillhub/service/SkillSocialAppService.java)、[文字评价规则](https://github.com/iflytek/skillhub/blob/main/server/skillhub-app/src/main/java/com/iflytek/skillhub/service/SkillReviewAppService.java)。
+权限依据：[收藏与评分入口](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/server/skillhub-app/src/main/java/com/iflytek/skillhub/service/SkillSocialAppService.java)、[文字评价规则](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/server/skillhub-app/src/main/java/com/iflytek/skillhub/service/SkillReviewAppService.java)。
 
 ## 收藏与提交使用反馈
 
@@ -35,7 +35,7 @@ GET /api/v1/skills/{skillId}/rating
 
 文字评价的读取、提交、清空分别使用 `GET`、`PUT`、`DELETE /api/v1/skills/{skillId}/reviews/me`；公开列表使用 `GET /api/v1/skills/{skillId}/reviews`。清空只移除文字，平台隐藏与恢复由对应角色在管理入口操作。
 
-第一条接口的 `data` 为布尔值；上述 JSON 仅展示评分接口的 `data` 节选，不代表完整响应。写入接口返回空 `data`，不能据此读取评分时间。接口依据：[收藏](https://github.com/iflytek/skillhub/blob/main/server/skillhub-app/src/main/java/com/iflytek/skillhub/controller/portal/SkillStarController.java)与[评分](https://github.com/iflytek/skillhub/blob/main/server/skillhub-app/src/main/java/com/iflytek/skillhub/controller/portal/SkillRatingController.java)。
+第一条接口的 `data` 为布尔值；上述 JSON 仅展示评分接口的 `data` 节选，不代表完整响应。写入接口返回空 `data`，不能据此读取评分时间。接口依据：[收藏](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/server/skillhub-app/src/main/java/com/iflytek/skillhub/controller/portal/SkillStarController.java)与[评分](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/server/skillhub-app/src/main/java/com/iflytek/skillhub/controller/portal/SkillRatingController.java)。
 
 ## 接收与处理站内通知
 
@@ -55,7 +55,7 @@ GET /api/v1/skills/{skillId}/rating
 | 提升（PROMOTION） | 提升申请及批准、拒绝 | 平台技能审核接收人或申请提交者 | 通知不自动建立全局技能访问权。 |
 | 举报（REPORT） | 举报提交与处理完成 | 平台技能审核接收人或举报人 | 历史记录不保证目标技能仍可查看。 |
 
-上述为本页涉及的分类与代表事件，具体触发/接收条件以[事件监听器](https://github.com/iflytek/skillhub/blob/main/server/skillhub-app/src/main/java/com/iflytek/skillhub/listener/NotificationEventListener.java)及[订阅接收条件](https://github.com/iflytek/skillhub/blob/main/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/social/SubscriptionRecipientEligibility.java)为准。接收人列表会在相应事件内去重，但通知服务不提供所有事件严格一次投递的全局保证。
+上述为本页涉及的分类与代表事件，具体触发/接收条件以[事件监听器](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/server/skillhub-app/src/main/java/com/iflytek/skillhub/listener/NotificationEventListener.java)及[订阅接收条件](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/social/SubscriptionRecipientEligibility.java)为准。接收人列表会在相应事件内去重，但通知服务不提供所有事件严格一次投递的全局保证。
 
 ## 数量、刷新与保留规则
 
@@ -69,7 +69,7 @@ GET /api/v1/skills/{skillId}/rating
 | 未读记录保留 | `skillhub.notification.cleanup.unread-retention-days=90` | 部署配置变更后重建或滚动注册中心 | 从 `createdAt` 计算，不是永久保存。 |
 | 清理调度 | 每日02:00 | 注册中心调度器执行 | 代码未固定时区，按实例调度时区；到期后由后续清理运行删除，不承诺精确到期时刻。 |
 
-来源：[评价输入](https://github.com/iflytek/skillhub/blob/main/server/skillhub-app/src/main/java/com/iflytek/skillhub/dto/SkillReviewRequest.java)、[通知接口](https://github.com/iflytek/skillhub/blob/main/server/skillhub-app/src/main/java/com/iflytek/skillhub/controller/portal/NotificationController.java)、[偏好服务](https://github.com/iflytek/skillhub/blob/main/server/skillhub-notification/src/main/java/com/iflytek/skillhub/notification/service/NotificationPreferenceService.java)、[轮询](https://github.com/iflytek/skillhub/blob/main/web/src/features/notification/use-notifications.ts)及[清理任务](https://github.com/iflytek/skillhub/blob/main/server/skillhub-notification/src/main/java/com/iflytek/skillhub/notification/service/NotificationCleanupTask.java)。
+来源：[评价输入](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/server/skillhub-app/src/main/java/com/iflytek/skillhub/dto/SkillReviewRequest.java)、[通知接口](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/server/skillhub-app/src/main/java/com/iflytek/skillhub/controller/portal/NotificationController.java)、[偏好服务](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/server/skillhub-notification/src/main/java/com/iflytek/skillhub/notification/service/NotificationPreferenceService.java)、[轮询](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/web/src/features/notification/use-notifications.ts)及[清理任务](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/server/skillhub-notification/src/main/java/com/iflytek/skillhub/notification/service/NotificationCleanupTask.java)。
 
 ## 完成标准与失败处置
 

@@ -7,3 +7,7 @@ Skill 管理、评测与运营相关项目合集。各项目在独立子目录�
 - [Luma Skill Manage](skill-manage/)：自托管的 Skill 管理工作台，包含注册、审计、授权修复与版本管理。
 - [Luma Skill Eval](skill-eval/)：自托管的 Skill 评测工作台，当前为开发候选。
 - [Luma Skill Hub](./skill-hub/README.md)：自托管企业技能库，支持空间权限、发布审核、版本分发与审计。
+
+[Skill Hub 落地页](https://songhonglei.github.io/luma-skill/skill-hub/)
+
+[![Luma Skill Hub 首页](skill-hub/docs/skillhub/public/screenshots/luma-home.png)](skill-hub/README.md)

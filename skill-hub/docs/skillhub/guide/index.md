@@ -27,6 +27,8 @@
 
 ## 团队与治理
 
+- [运营模式](./operating-modes.html)：敏捷、普通、高级，以及账号生效和审核范围。
+
 - [管理命名空间](./namespace.html)：成员、角色和资源可见范围。
 - [审核技能与套装](./review.html)：处理技能与套装申请。
 - [安全扫描与报告](./scanner.html)：扫描服务接入及结果解读。
@@ -44,4 +46,4 @@
 ## 开发与集成
 
 - [Runtime 集成](./runtime-integration.html)：外部运行时使用注册中心的接口契约。
-- [源码开发手册](https://github.com/iflytek/skillhub/blob/main/docs/dev-workflow.md)：本地开发环境和仓库检查命令。
+- [源码开发手册](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/docs/dev-workflow.md)：本地开发环境和仓库检查命令。

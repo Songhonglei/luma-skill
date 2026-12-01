@@ -17,7 +17,7 @@
 | 安装范围 | `project` 或 `user` | 本页显式使用项目级；用户级位于主目录，不等于所有 Agent 都会自动加载 |
 | 目标 Agent | 本页使用 `codex` | Claude Code 改用 `claude-code`；必须与实际打开项目的 Agent 一致 |
 
-`skillhub.example.com` 与 `@team/example-skill` 均为占位示例，不保证存在。必须分别替换为实际实例地址及搜索结果中的技能坐标。最低运行版本与参数来源见 [CLI 清单](https://github.com/iflytek/skillhub/blob/main/cli/package.json)及[命令定义](https://github.com/iflytek/skillhub/blob/main/cli/src/index.ts)。
+`skillhub.example.com` 与 `@team/example-skill` 均为占位示例，不保证存在。必须分别替换为实际实例地址及搜索结果中的技能坐标。最低运行版本与参数来源见 [CLI 清单](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/cli/package.json)及[命令定义](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/cli/src/index.ts)。
 
 ## 1. 安装 CLI 并选择注册中心
 
@@ -28,7 +28,7 @@ skillhub version
 
 版本命令应输出 `SkillHub CLI` 及实际安装版本。出现命令不存在时，应先检查 npm 全局可执行目录是否位于当前终端的 `PATH`，不要继续执行安装技能命令。
 
-使用默认实例时无需设置地址。自托管实例在当前终端设置实际地址，随后所有命令保持同一来源：
+在当前终端设置你的 Luma Skill Hub 地址。兼容 CLI 省略注册中心时可能连接上游站点：
 
 ```bash
 export SKILLHUB_REGISTRY=https://skillhub.example.com
@@ -85,7 +85,7 @@ Installed team/example-skill -> /work/project/.codex/skills/example-skill (codex
 
 核对坐标、Agent 与 `installDir`，并打开该目录的 `SKILL.md`。状态 `ok` 仅表示目录存在，不代表内容已执行；`missing` 表示记录对应目录缺失。列表按当前注册中心过滤，但并非仅列当前项目，必须同时核对路径。Claude Code 项目级目录为 `.claude/skills/<slug>/`。使用 `--scope user` 时目录位于主目录，对应文件发现规则由 Agent 决定。
 
-输出依据见[安装命令](https://github.com/iflytek/skillhub/blob/main/cli/src/commands/install.ts)与[安装清单命令](https://github.com/iflytek/skillhub/blob/main/cli/src/commands/list.ts)。
+输出依据见[安装命令](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/cli/src/commands/install.ts)与[安装清单命令](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/cli/src/commands/list.ts)。
 
 ## 4. 验证 Agent 发现并执行任务
 
@@ -113,7 +113,7 @@ skillhub install @team/example-skill --scope invalid --agent codex
 Error: --scope must be "user" or "project"
 ```
 
-改回 `--scope project`，并替换真实坐标后再执行。不要用 `--force` 处理参数错误。该示例的错误消息与执行顺序见[安装参数校验](https://github.com/iflytek/skillhub/blob/main/cli/src/commands/install.ts)。
+改回 `--scope project`，并替换真实坐标后再执行。不要用 `--force` 处理参数错误。该示例的错误消息与执行顺序见[安装参数校验](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/cli/src/commands/install.ts)。
 
 ## 失败定位与处置
 

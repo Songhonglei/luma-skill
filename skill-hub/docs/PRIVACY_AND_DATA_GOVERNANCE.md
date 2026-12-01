@@ -16,11 +16,9 @@ that environment and is responsible for publishing an instance-specific privacy
 notice, selecting lawful processing grounds, handling data-subject requests, and
 complying with applicable law.
 
-The public SkillHub service also publishes an in-product
-[privacy notice](https://skill.xfyun.cn/privacy). This project document supplements
-that notice for source-code reviewers and self-hosted operators. It is not legal
-advice and does not certify that every deployment is automatically compliant with
-any law.
+This guide describes source-level controls for self-hosted operators.
+Use the privacy notice provided by the operator of your instance for its
+specific handling of personal data.
 
 ## Applicable law
 
@@ -157,12 +155,9 @@ version compatibility, and any PII excluded from an export.
 
 ## Security and incident handling
 
-Security vulnerabilities in the upstream project must be reported under the public
-[iFLYTEK organization security policy](https://github.com/iflytek/.github/blob/main/SECURITY.md)
-and its detailed
-[community security policy](https://github.com/iflytek/community/blob/master/SECURITY.md).
-Send vulnerability details privately to
-[security@iflytek.com](mailto:security@iflytek.com), not in a public issue.
+Report vulnerabilities privately to the Luma Skill maintainers or to the
+affected instance operator. For upstream code, use the
+[iFlytek security policy](https://github.com/iflytek/.github/blob/main/SECURITY.md).
 
 Instance operators remain responsible for monitoring their environments,
 maintaining an incident-response plan, preserving proportionate evidence, rotating
@@ -171,11 +166,8 @@ required.
 
 ## Project and instance contacts
 
-- Report an upstream security vulnerability privately to
-  [security@iflytek.com](mailto:security@iflytek.com).
-- Send questions about this project policy to
-  [ifly_opensource@iflytek.com](mailto:ifly_opensource@iflytek.com). Do not include
-  personal data or confidential incident details in a public GitHub issue.
+- Ask general project questions in the repository. Keep personal or confidential
+  incident details in the relevant private channel.
 - Contact the operator named in an instance's privacy notice for data-subject
   requests or incidents involving that instance.
 

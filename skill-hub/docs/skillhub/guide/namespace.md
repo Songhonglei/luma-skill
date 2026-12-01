@@ -13,7 +13,7 @@
 | 发布技能 | 成员（Member）及具备发布权限的操作者 | 在发布页选择命名空间；仍受扫描、审核和技能维护权限约束 |
 | 查看成员 | 已加入的成员 | 详情页“成员”页签；查看权限不包含成员修改权限 |
 
-权限依据：[创建服务](https://github.com/iflytek/skillhub/blob/main/server/skillhub-app/src/main/java/com/iflytek/skillhub/service/NamespacePortalCommandAppService.java)与[命名空间策略](https://github.com/iflytek/skillhub/blob/main/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/namespace/NamespaceAccessPolicy.java)。
+权限依据：[创建服务](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/server/skillhub-app/src/main/java/com/iflytek/skillhub/service/NamespacePortalCommandAppService.java)与[命名空间策略](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/namespace/NamespaceAccessPolicy.java)。
 
 ## 创建并组织协作
 
@@ -60,7 +60,7 @@ Content-Type: application/json
 
 `TEAM` 命名空间的成员表还显示“团队内自动发布”授权状态；所有者或空间管理员可在网页会话中为普通成员授权或撤销，API Token 不能操作。范围、撤销效果和排障见[团队内自动发布](./team-auto-publication.html)。
 
-角色调整时，在成员行选择修改角色，再使用操作栏保存；保存后重新核对角色。移除成员和转让命名空间所有权须分别确认，后者不转让其技能。邀请实现见[邀请服务](https://github.com/iflytek/skillhub/blob/main/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/namespace/NamespaceInvitationService.java)及[历史展示](https://github.com/iflytek/skillhub/blob/main/web/src/features/namespace/invitation-history.tsx)。
+角色调整时，在成员行选择修改角色，再使用操作栏保存；保存后重新核对角色。移除成员和转让命名空间所有权须分别确认，后者不转让其技能。邀请实现见[邀请服务](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/namespace/NamespaceInvitationService.java)及[历史展示](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/web/src/features/namespace/invitation-history.tsx)。
 
 ## 生命周期治理
 
@@ -86,7 +86,7 @@ Content-Type: application/json
 
 冻结用于暂停写入，不撤回客户端已安装文件；已有版本仍按访问规则读取。归档使命名空间退出搜索，并保留已有技能访问。永久删除仅由所有者发起，须没有技能、审核任务、指向该命名空间的提升申请及创作草稿；归档不会清除依赖。
 
-依据：[命名空间服务](https://github.com/iflytek/skillhub/blob/main/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/namespace/NamespaceService.java)与[平台治理入口](https://github.com/iflytek/skillhub/blob/main/server/skillhub-app/src/main/java/com/iflytek/skillhub/controller/admin/AdminNamespaceController.java)。
+依据：[命名空间服务](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/namespace/NamespaceService.java)与[平台治理入口](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/server/skillhub-app/src/main/java/com/iflytek/skillhub/controller/admin/AdminNamespaceController.java)。
 
 ## 完成标准与失败处理
 
@@ -104,7 +104,7 @@ Content-Type: application/json
 
 移除成员不会删除、迁移或转让其技能，已发布内容继续按原可见范围提供。账号正常的当前技能所有者仍可在“我的技能”查看和下载自己的内容，包括私有内容、未发布版本和历史版本；页面显示只读提示。仅凭该所有者身份不能上传、重新发布、改头像或可见范围、撤回、归档或删除；其他成员的受限内容不因该例外开放。
 
-重新加入且仍为所有者时，按原规则恢复维护；停用账号不可操作，重新启用不恢复已移除的成员关系。已提交申请继续正常审核，不自动批准或撤回；移除成员会撤销其团队内自动发布授权，待自动批准的任务转入普通审核。空间及平台治理权限保持原规则，本版不提供技能转让、自助退出或永久注销功能；[所有者访问策略](https://github.com/iflytek/skillhub/blob/main/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/skill/SkillOwnerAccessPolicy.java)不替代其他管理权限。
+重新加入且仍为所有者时，按原规则恢复维护；停用账号不可操作，重新启用不恢复已移除的成员关系。已提交申请继续正常审核，不自动批准或撤回；移除成员会撤销其团队内自动发布授权，待自动批准的任务转入普通审核。空间及平台治理权限保持原规则，本版不提供技能转让、自助退出或永久注销功能；[所有者访问策略](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/skill/SkillOwnerAccessPolicy.java)不替代其他管理权限。
 
 ## 延伸阅读
 

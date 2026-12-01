@@ -16,6 +16,9 @@ Use the documentation site for user workflows, repository guides for engineering
 
 ## Operators
 
+- [Operating modes](skillhub/en/guide/operating-modes.md) / [运营模式](skillhub/guide/operating-modes.md)
+- [Third-party dependencies and external services](dependencies.md)
+
 - [Docker deployment and upgrades](skillhub/en/guide/deployment.md) / [中文](skillhub/guide/deployment.md)
 - [Kubernetes](skillhub/en/guide/kubernetes.md) / [中文](skillhub/guide/kubernetes.md)
 - [Optional frontend analytics](skillhub/en/guide/frontend-analytics.md) / [前端动作统计](skillhub/guide/frontend-analytics.md)
@@ -30,6 +33,9 @@ Use the documentation site for user workflows, repository guides for engineering
 - [Runtime integration](skillhub/en/guide/runtime-integration.md), [OpenClaw](openclaw-integration-en.md), [Hermes](hermes-integration-en.md), [DeepSeek Harness](dsh-integration-en.md)
 
 ## Plans and historical evidence
+
+- [Luma web redesign record](luma-enterprise-plan.md) and [isolated acceptance and upgrade checks](luma-pilot-delivery.md)
+- [Python client and PyPI preparation](../examples/python/README.md)
 
 Roadmaps, files titled `plan`, dated design proposals, research under `research/`, and test reports record decisions or evidence at a point in time. Check their implementation status against current code before treating them as supported features. Examples include the [delivery roadmap](10-delivery-roadmap.md), [starter skills plan](21-official-starter-skills-plan.md), and [observability construction plan](2026-07-31-observability-construction-plan.md).
 

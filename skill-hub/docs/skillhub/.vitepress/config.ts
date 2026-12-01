@@ -1,12 +1,12 @@
 import { defineConfig } from 'vitepress'
 
 export default defineConfig({
-  title: 'SkillHub',
+  title: 'Luma Skill Hub',
   description: 'Enterprise Self-hosted Agent Skill Registry',
-  base: '/skillhub/',
+  base: process.env.LUMA_DOCS_BASE || '/',
   ignoreDeadLinks: [/^http:\/\/localhost/],
 
-  head: [],
+  head: [['link', { rel: 'icon', href: (process.env.LUMA_DOCS_BASE || '/') + 'lumaskill-mark.svg' }]],
   vite: {
     build: {
       target: 'es2020',
@@ -24,7 +24,6 @@ export default defineConfig({
           { text: '首页', link: '/' },
           { text: '快速开始', link: '/quickstart' },
           { text: '文档导航', link: '/guide/' },
-          { text: '开源周报', link: 'https://iflytek.github.io/skillhub/weekly/' },
           { text: 'FAQ', link: '/faq' },
         ],
         sidebar: [
@@ -42,7 +41,7 @@ export default defineConfig({
             text: '使用技能',
             items: [
               { text: '搜索与安装技能', link: '/guide/skill-discovery' },
-              { text: '管理技能套装', link: '/guide/skill-suites' },
+              { text: '管理套件', link: '/guide/skill-suites' },
               { text: 'CLI 使用参考', link: '/guide/cli' },
               { text: '收藏、评分与通知', link: '/guide/social' },
             ],
@@ -59,8 +58,9 @@ export default defineConfig({
             text: '团队与治理',
             collapsed: false,
             items: [
-              { text: '管理命名空间', link: '/guide/namespace' },
-              { text: '审核技能与套装', link: '/guide/review' },
+              { text: '运营模式', link: '/guide/operating-modes' },
+              { text: '管理空间', link: '/guide/namespace' },
+              { text: '审核与转交', link: '/guide/review' },
               { text: '团队内自动发布', link: '/guide/team-auto-publication' },
               { text: '安全扫描与报告', link: '/guide/scanner' },
               { text: '技能头像与审核', link: '/guide/skill-avatars' },
@@ -82,14 +82,14 @@ export default defineConfig({
             collapsed: false,
             items: [
               { text: 'Runtime 集成参考', link: '/guide/runtime-integration' },
-              { text: '源码开发手册', link: 'https://github.com/iflytek/skillhub/blob/main/docs/dev-workflow.md' },
+              { text: '源码开发手册', link: 'https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/docs/dev-workflow.md' },
             ],
           },
         ],
         outline: { label: '页面导航', level: [2, 3] },
         lastUpdated: { text: '最后更新' },
         docFooter: { prev: '上一页', next: '下一页' },
-        footer: { message: '版权所有 © 科大讯飞股份有限公司' },
+        footer: { message: 'Luma Skill Hub · Apache-2.0' },
       },
     },
     en: {
@@ -102,7 +102,6 @@ export default defineConfig({
           { text: 'Home', link: '/en/' },
           { text: 'Quick Start', link: '/en/quickstart' },
           { text: 'Guides', link: '/en/guide/' },
-          { text: 'Weekly Reports', link: 'https://iflytek.github.io/skillhub/weekly/' },
           { text: 'FAQ', link: '/en/faq' },
         ],
         sidebar: [
@@ -137,6 +136,7 @@ export default defineConfig({
             text: 'Team governance',
             collapsed: false,
             items: [
+              { text: 'Operating modes', link: '/en/guide/operating-modes' },
               { text: 'Manage namespaces', link: '/en/guide/namespace' },
               { text: 'Review submissions', link: '/en/guide/review' },
               { text: 'Team-only automatic publication', link: '/en/guide/team-auto-publication' },
@@ -160,21 +160,22 @@ export default defineConfig({
             collapsed: false,
             items: [
               { text: 'Integrate a runtime', link: '/en/guide/runtime-integration' },
-            { text: 'Development handbook', link: 'https://github.com/iflytek/skillhub/blob/main/docs/dev-workflow.md' },
+            { text: 'Development handbook', link: 'https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/docs/dev-workflow.md' },
             ],
           },
         ],
         outline: { label: 'On this page', level: [2, 3] },
         lastUpdated: { text: 'Last updated' },
         docFooter: { prev: 'Previous', next: 'Next' },
-        footer: { message: 'Copyright © iFlytek Co., Ltd.' },
+        footer: { message: 'Luma Skill Hub · Apache-2.0' },
       },
     },
   },
 
   themeConfig: {
+    logo: '/lumaskill-mark.svg',
     socialLinks: [
-      { icon: 'github', link: 'https://github.com/iflytek/skillhub' },
+      { icon: 'github', link: 'https://github.com/Songhonglei/luma-skill' },
     ],
 
     search: {

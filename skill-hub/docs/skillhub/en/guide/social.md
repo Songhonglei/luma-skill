@@ -13,7 +13,7 @@ Confirm the current account and target Skill on the same registry. Favorites and
 | Subscription | An update subscription relationship | Receive eligible version events | A favorite does not imply a subscription. |
 | Notification | An event record addressed to the account | Track publication, review, promotion, or reports | Read status does not mean the associated task is complete. |
 
-Sources: [favorite and rating authorization](https://github.com/iflytek/skillhub/blob/main/server/skillhub-app/src/main/java/com/iflytek/skillhub/service/SkillSocialAppService.java) and [written review rules](https://github.com/iflytek/skillhub/blob/main/server/skillhub-app/src/main/java/com/iflytek/skillhub/service/SkillReviewAppService.java).
+Sources: [favorite and rating authorization](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/server/skillhub-app/src/main/java/com/iflytek/skillhub/service/SkillSocialAppService.java) and [written review rules](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/server/skillhub-app/src/main/java/com/iflytek/skillhub/service/SkillReviewAppService.java).
 
 ## Save a Skill and Submit Feedback
 
@@ -35,7 +35,7 @@ GET /api/v1/skills/{skillId}/rating
 
 Reading, submitting, and clearing personal text use `GET`, `PUT`, and `DELETE /api/v1/skills/{skillId}/reviews/me`; the public list uses `GET /api/v1/skills/{skillId}/reviews`. Clearing removes text only. Authorized platform roles handle hiding and restoration through the management entry.
 
-The first request returns a boolean `data`. The JSON above is only an excerpt for the rating request, not a complete response. Mutation responses have empty `data` and do not return a rating timestamp. Sources: [favorites](https://github.com/iflytek/skillhub/blob/main/server/skillhub-app/src/main/java/com/iflytek/skillhub/controller/portal/SkillStarController.java) and [ratings](https://github.com/iflytek/skillhub/blob/main/server/skillhub-app/src/main/java/com/iflytek/skillhub/controller/portal/SkillRatingController.java).
+The first request returns a boolean `data`. The JSON above is only an excerpt for the rating request, not a complete response. Mutation responses have empty `data` and do not return a rating timestamp. Sources: [favorites](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/server/skillhub-app/src/main/java/com/iflytek/skillhub/controller/portal/SkillStarController.java) and [ratings](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/server/skillhub-app/src/main/java/com/iflytek/skillhub/controller/portal/SkillRatingController.java).
 
 ## Receive and Process In-App Notifications
 
@@ -55,7 +55,7 @@ The first request returns a boolean `data`. The JSON above is only an excerpt fo
 | Promotion (`PROMOTION`) | Promotion submission, approval, or rejection | Platform Skill reviewers or submitters | Notifications do not grant access to a global Skill. |
 | Report (`REPORT`) | Report submission and resolution | Platform Skill reviewers or reporters | The historical target may no longer be visible. |
 
-These are the categories and representative events covered here. Exact triggers and recipients follow the [event listener](https://github.com/iflytek/skillhub/blob/main/server/skillhub-app/src/main/java/com/iflytek/skillhub/listener/NotificationEventListener.java) and [subscription eligibility](https://github.com/iflytek/skillhub/blob/main/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/social/SubscriptionRecipientEligibility.java). Relevant event recipient lists are deduplicated, but the notification service does not provide a global exactly-once guarantee for every event.
+These are the categories and representative events covered here. Exact triggers and recipients follow the [event listener](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/server/skillhub-app/src/main/java/com/iflytek/skillhub/listener/NotificationEventListener.java) and [subscription eligibility](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/social/SubscriptionRecipientEligibility.java). Relevant event recipient lists are deduplicated, but the notification service does not provide a global exactly-once guarantee for every event.
 
 ## Limits, Refresh, and Retention
 
@@ -69,7 +69,7 @@ These are the categories and representative events covered here. Exact triggers 
 | Unread record retention | `skillhub.notification.cleanup.unread-retention-days=90` | Recreate or roll the registry after deployment configuration changes | Measured from `createdAt`; records are not permanent. |
 | Cleanup schedule | Daily at 02:00 | Registry scheduler | Code does not fix the time zone; the instance scheduler zone applies. Eligible records are removed by a later cleanup run, not at a guaranteed exact expiry time. |
 
-Sources: [review input](https://github.com/iflytek/skillhub/blob/main/server/skillhub-app/src/main/java/com/iflytek/skillhub/dto/SkillReviewRequest.java), [notification API](https://github.com/iflytek/skillhub/blob/main/server/skillhub-app/src/main/java/com/iflytek/skillhub/controller/portal/NotificationController.java), [preferences](https://github.com/iflytek/skillhub/blob/main/server/skillhub-notification/src/main/java/com/iflytek/skillhub/notification/service/NotificationPreferenceService.java), [polling](https://github.com/iflytek/skillhub/blob/main/web/src/features/notification/use-notifications.ts), and [cleanup](https://github.com/iflytek/skillhub/blob/main/server/skillhub-notification/src/main/java/com/iflytek/skillhub/notification/service/NotificationCleanupTask.java).
+Sources: [review input](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/server/skillhub-app/src/main/java/com/iflytek/skillhub/dto/SkillReviewRequest.java), [notification API](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/server/skillhub-app/src/main/java/com/iflytek/skillhub/controller/portal/NotificationController.java), [preferences](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/server/skillhub-notification/src/main/java/com/iflytek/skillhub/notification/service/NotificationPreferenceService.java), [polling](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/web/src/features/notification/use-notifications.ts), and [cleanup](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/server/skillhub-notification/src/main/java/com/iflytek/skillhub/notification/service/NotificationCleanupTask.java).
 
 ## Completion Criteria and Failure Handling
 

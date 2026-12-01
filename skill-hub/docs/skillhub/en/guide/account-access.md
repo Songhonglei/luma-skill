@@ -60,7 +60,7 @@ For a forgotten password, follow the login page to `/reset-password`, request a 
 
 The separate `/api/v1/auth/local/change-password` endpoint requires the current authenticated identity and current password. It is not the email-code reset flow; do not assume every password change requires email verification. Manage an external identity provider's password through that provider.
 
-`BOOTSTRAP_ADMIN_PASSWORD` initializes credentials; it does not reset an existing administrator password. See the [SMTP guide](https://github.com/iflytek/skillhub/blob/main/docs/19-smtp-password-reset-email-setup.md).
+`BOOTSTRAP_ADMIN_PASSWORD` initializes credentials; it does not reset an existing administrator password. See the [SMTP guide](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/docs/19-smtp-password-reset-email-setup.md).
 
 ## Troubleshooting
 

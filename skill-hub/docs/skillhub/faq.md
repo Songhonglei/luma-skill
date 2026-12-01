@@ -2,7 +2,7 @@
 
 ## Q: SkillHub 和 ClawHub 有什么区别？
 
-A: SkillHub 提供自托管注册中心、命名空间权限、发布审核、安全扫描和审计。第三方服务的能力会变化，不应将“无审核/无扫描”作为固定比较结论。兼容范围见 [OpenClaw 集成](https://github.com/iflytek/skillhub/blob/main/docs/openclaw-integration.md)。
+A: SkillHub 提供自托管注册中心、命名空间权限、发布审核、安全扫描和审计。第三方服务的能力会变化，不应将“无审核/无扫描”作为固定比较结论。兼容范围见 [OpenClaw 集成](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/docs/openclaw-integration.md)。
 
 ## Q: 如何备份数据？
 
@@ -10,7 +10,7 @@ A: 备份 PostgreSQL、实际使用的存储后端及部署配置。默认 relea
 
 ## Q: 支持哪些认证方式？
 
-A: 支持本地账号及已配置的 OAuth2 登录入口。当前预置注册包括 GitHub、GitLab、飞书和钉钉；实际入口以登录页和 `/api/v1/auth/methods` 为准。企业 SSO 需要按接入契约配置，不能把可扩展性当成已经内置 LDAP/SAML。参见 [认证与私有 SSO](https://github.com/iflytek/skillhub/blob/main/docs/11-auth-extensibility-and-private-sso.md)。
+A: 支持本地账号及已配置的 OAuth2 登录入口。当前预置注册包括 GitHub、GitLab、飞书和钉钉；实际入口以登录页和 `/api/v1/auth/methods` 为准。企业 SSO 需要按接入契约配置，不能把可扩展性当成已经内置 LDAP/SAML。参见 [认证与私有 SSO](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/docs/11-auth-extensibility-and-private-sso.md)。
 
 ## Q: 技能包大小有限制吗？
 
@@ -39,7 +39,7 @@ npm install -g @astron-team/skillhub
 skillhub search pdf
 ```
 
-按 [快速开始](./quickstart.html) 选择注册中心、安装位置和 Agent。发布和受限资源访问需要登录。ClawHub 兼容接口的范围见 [集成说明](https://github.com/iflytek/skillhub/blob/main/docs/openclaw-integration.md)，不要将其发布协议与 SkillHub CLI 混用。
+按 [快速开始](./quickstart.html) 选择注册中心、安装位置和 Agent。发布和受限资源访问需要登录。ClawHub 兼容接口的范围见 [集成说明](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/docs/openclaw-integration.md)，不要将其发布协议与 SkillHub CLI 混用。
 
 ## Q: 如何配置 HTTPS？
 
@@ -47,7 +47,7 @@ A: 在外部代理终止 TLS，并转发到实际映射的 Web 端口（release 
 
 ## Q: 如何监控 SkillHub？
 
-A: 默认配置暴露 `/actuator/health` 和 `/actuator/info`。`/actuator/metrics` 不是 Prometheus 文本接口，当前基础配置也未默认暴露它或启用 Prometheus 导出。结合服务日志、审计记录和请求的 `requestId` 排查；监控接入需要单独核对部署配置，见 [可观测性指南](https://github.com/iflytek/skillhub/blob/main/docs/observability-developer-guide.md)。
+A: 默认配置暴露 `/actuator/health` 和 `/actuator/info`。`/actuator/metrics` 不是 Prometheus 文本接口，当前基础配置也未默认暴露它或启用 Prometheus 导出。结合服务日志、审计记录和请求的 `requestId` 排查；监控接入需要单独核对部署配置，见 [可观测性指南](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/docs/observability-developer-guide.md)。
 
 ## Q: 支持多租户吗？
 
@@ -69,7 +69,7 @@ A: 在网页中选择命名空间；CLI 安装可使用 `skillhub install @team/
 
 ## Q: 推荐的部署方式是什么？可以自己拉镜像手动部署吗？
 
-A: 可选 runtime 脚本、release Compose、Kubernetes Kustomize 或 Helm Chart。脚本与 Compose 见 [Docker 部署](./guide/deployment.html)；Kustomize 的工作目录是 `deploy/k8s`，见 [Kubernetes 部署](./guide/kubernetes.html)；Helm 使用独立的 `charts/skillhub` 和 values，见 [Chart README](https://github.com/iflytek/skillhub/blob/main/charts/skillhub/README.md)。两种 Kubernetes 路径不能混用配置或升级命令。部署前须选定一条路径，保留对应配置和数据目录；仅启动应用镜像不能证明数据库、Redis、存储、认证和代理可用。
+A: 可选 runtime 脚本、release Compose、Kubernetes Kustomize 或 Helm Chart。脚本与 Compose 见 [Docker 部署](./guide/deployment.html)；Kustomize 的工作目录是 `deploy/k8s`，见 [Kubernetes 部署](./guide/kubernetes.html)；Helm 使用独立的 `charts/skillhub` 和 values，见 [Chart README](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/charts/skillhub/README.md)。两种 Kubernetes 路径不能混用配置或升级命令。部署前须选定一条路径，保留对应配置和数据目录；仅启动应用镜像不能证明数据库、Redis、存储、认证和代理可用。
 
 ## Q: 用 Kubernetes 部署对集群版本有要求吗？
 
@@ -85,7 +85,7 @@ A: `BOOTSTRAP_ADMIN_PASSWORD` 用于初始化账号。`BootstrapAdminInitializer
 
 ## Q: 修改 / 找回密码必须使用邮箱验证码吗？
 
-A: 网页找回密码使用邮箱验证码；已登录且知道原密码的修改接口不使用该验证码。找回流程需先配置 [SMTP](https://github.com/iflytek/skillhub/blob/main/docs/19-smtp-password-reset-email-setup.md)。修改 bootstrap 环境变量不能重置已经初始化的密码。
+A: 网页找回密码使用邮箱验证码；已登录且知道原密码的修改接口不使用该验证码。找回流程需先配置 [SMTP](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/docs/19-smtp-password-reset-email-setup.md)。修改 bootstrap 环境变量不能重置已经初始化的密码。
 
 ## Q: skill 可以起中文名吗？
 
@@ -113,7 +113,7 @@ A: `runtime.sh --no-scanner` 会关闭注册中心扫描开关，并不启动扫
 
 已经发布的私有技能扩大可见范围是另一条路径：最新版本若有可复用的合格扫描报告，即使当前扫描关闭，仍可能继续提交范围审核；没有可复用报告时必须先恢复扫描。报告条件和诊断命令见[安全扫描](./guide/scanner.html)，不能仅凭“扫描已关闭”推断已有版本的所有动作都不可用。
 
-依据：[部署脚本](https://github.com/iflytek/skillhub/blob/main/scripts/runtime.sh)、[新上传规则](https://github.com/iflytek/skillhub/blob/main/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/skill/service/SkillPublishService.java)与[范围变更规则](https://github.com/iflytek/skillhub/blob/main/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/skill/service/SkillVisibilityService.java)。
+依据：[部署脚本](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/scripts/runtime.sh)、[新上传规则](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/skill/service/SkillPublishService.java)与[范围变更规则](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/skill/service/SkillVisibilityService.java)。
 
 ## Q: SkillHub 的安全扫描（Skill Scanner）是讯飞自研的吗？使用什么协议？
 
@@ -286,7 +286,7 @@ A: SkillHub 默认的 Compose 和 `runtime.sh` 使用 Docker named volume（`pos
 
 A: 外部登录先按实例现有准入策略处理。首次创建且状态为 `ACTIVE` 的外部账号，如果身份来源提供已验证邮箱，并匹配启用的首次授权规则，可获得该规则配置的平台角色；没有匹配规则时不自动授予平台管理权限。规则仅在新账号创建时执行，不追溯已有账号，也不因邮箱相同而合并账号。已有账号由具有相应权限的平台角色在用户管理中授权；超级管理员（SUPER_ADMIN）的授予须由超级管理员执行。
 
-账号与凭据的说明见[账号与访问令牌](./guide/account-access.html)；执行条件见[首次外部授权服务](https://github.com/iflytek/skillhub/blob/main/server/skillhub-auth/src/main/java/com/iflytek/skillhub/auth/settings/InitialExternalRoleGrantService.java)及[账号创建流程](https://github.com/iflytek/skillhub/blob/main/server/skillhub-auth/src/main/java/com/iflytek/skillhub/auth/identity/IdentityBindingService.java)。
+账号与凭据的说明见[账号与访问令牌](./guide/account-access.html)；执行条件见[首次外部授权服务](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/server/skillhub-auth/src/main/java/com/iflytek/skillhub/auth/settings/InitialExternalRoleGrantService.java)及[账号创建流程](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/server/skillhub-auth/src/main/java/com/iflytek/skillhub/auth/identity/IdentityBindingService.java)。
 
 `USER_ADMIN` 可以管理用户状态，并分配除 `SUPER_ADMIN` 之外的平台角色；但不能向任何账号授予 `SUPER_ADMIN`，也不能修改已有 `SUPER_ADMIN` 账号的角色。这两类操作只有 `SUPER_ADMIN` 可以执行。
 

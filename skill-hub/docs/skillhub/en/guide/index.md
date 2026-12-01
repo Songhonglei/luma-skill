@@ -27,6 +27,8 @@ Prepare `SKILL.md` and its supporting files, then submit. An accepted submission
 
 ## Team governance
 
+- [Operating modes](./operating-modes.html): Agile, Standard, Advanced, and account activation.
+
 - [Manage namespaces](./namespace.html): members, roles, and resource visibility.
 - [Review submissions](./review.html): handle Skill and Suite applications.
 - [Configure scanning](./scanner.html): connect the scanning service and interpret results.
@@ -44,4 +46,4 @@ These guides apply to self-hosted registry operation. Select a deployment method
 ## Develop and integrate
 
 - [Integrate a runtime](./runtime-integration.html): registry API contracts for external runtimes.
-- [Development handbook (Chinese)](https://github.com/iflytek/skillhub/blob/main/docs/dev-workflow.md): local development and repository checks.
+- [Development handbook (Chinese)](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/docs/dev-workflow.md): local development and repository checks.

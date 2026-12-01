@@ -61,7 +61,7 @@
 
 申请保留提交时的机器、人工开关和供应商快照，后续改开关不会回写已有申请。已完成的机器结果不自动重跑；供应商变更后，旧候选仍需旧供应商时可能为 `ERROR`，须由部署方与审核人协调处理，或重新提交新申请。
 
-规则依据：[上传与引用](https://github.com/iflytek/skillhub/blob/main/server/skillhub-app/src/main/java/com/iflytek/skillhub/service/SkillAvatarUploadService.java)、[图片校验](https://github.com/iflytek/skillhub/blob/main/server/skillhub-app/src/main/java/com/iflytek/skillhub/service/SkillAvatarImageProcessor.java)、[候选状态](https://github.com/iflytek/skillhub/blob/main/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/skill/SkillAvatarCandidate.java)及[头像流程](https://github.com/iflytek/skillhub/blob/main/server/skillhub-app/src/main/java/com/iflytek/skillhub/service/SkillAvatarAppService.java)。
+规则依据：[上传与引用](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/server/skillhub-app/src/main/java/com/iflytek/skillhub/service/SkillAvatarUploadService.java)、[图片校验](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/server/skillhub-app/src/main/java/com/iflytek/skillhub/service/SkillAvatarImageProcessor.java)、[候选状态](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/skill/SkillAvatarCandidate.java)及[头像流程](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/server/skillhub-app/src/main/java/com/iflytek/skillhub/service/SkillAvatarAppService.java)。
 
 ## 部署方如何接入机器审核
 

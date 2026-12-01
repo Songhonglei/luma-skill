@@ -59,7 +59,7 @@
     "class-variance-authority": "^0.7.0",
     "clsx": "^2.1.0",
     "fflate": "0.8.3",
-    "i18next": "^25.8.18",
+    "i18next": "^26.7.2",
     "i18next-browser-languagedetector": "^8.2.1",
     "lowlight": "^3.3.0",
     "lucide-react": "^0.344.0",
@@ -75,13 +75,10 @@
     "react-markdown": "^10.1.0",
     "rehype-highlight": "^7.0.2",
     "rehype-sanitize": "^6.0.0",
-    "remark-frontmatter": "^5.0.0",
     "remark-gfm": "^4.0.1",
     "sonner": "^2.0.7",
     "tailwind-merge": "^2.2.1",
-    "unist-util-visit": "^5.0.0",
-    "vditor": "4.0.1",
-    "zustand": "^5.0.11"
+    "vditor": "4.0.1"
   },
   "devDependencies": {
     "@playwright/test": "^1.58.2",

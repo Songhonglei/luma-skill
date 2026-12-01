@@ -57,6 +57,7 @@ dist/
 node_modules/
 *.tsbuildinfo
 package-lock.json
+!docs/skillhub/package-lock.json
 
 # Playwright
 **/.playwright/
