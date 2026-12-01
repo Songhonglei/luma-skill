@@ -1,4 +1,5 @@
-import { readFile } from 'node:fs/promises'
+import { lstat, readFile } from 'node:fs/promises'
+import type { InventoryTarget } from '../stores/inventory-store'
 import { join } from 'node:path'
 import { pathExists } from '../platform/paths'
 
@@ -58,6 +59,34 @@ export async function readInstalledSkillMetadata(skillDir: string): Promise<Inst
   } catch {
     return { status: 'invalid', reason: 'metadata is not valid JSON' }
   }
+}
+
+export async function installationDirectoryId(directory: string): Promise<string> {
+  const stat = await lstat(directory, { bigint: true })
+  if (!stat.isDirectory()) throw new Error('Installation path is not a directory')
+  return `${stat.dev}:${stat.ino}`
+}
+
+export async function readManagedSkillMetadata(
+  directory: string,
+  identity: InstalledSkillIdentity,
+  target: InventoryTarget
+): Promise<InstalledMetadataReadResult> {
+  if (!target.packageEvidence) return readInstalledSkillMetadata(directory)
+  const { directoryId, files } = target.packageEvidence
+  try {
+    if (target.agent !== 'custom' || !target.fingerprint
+      || await installationDirectoryId(directory) !== directoryId
+      || (await readInstalledSkillMetadata(directory)).status !== 'missing') {
+      return { status: 'invalid', reason: 'installation no longer matches its inventory record' }
+    }
+  } catch {
+    return { status: 'invalid', reason: 'could not verify the installation directory' }
+  }
+  return { status: 'valid', metadata: {
+    ...identity, version: target.version, fingerprint: target.fingerprint,
+    files, agent: target.agent, installedAt: target.installedAt, source: 'skillhub'
+  } }
 }
 
 export function sameInstalledSkillSource(

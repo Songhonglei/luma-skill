@@ -246,6 +246,8 @@ DeepSeek Harness resolves project skills from the nearest Git repository root, w
 
 ### File Structure After Installation
 
+With both `--version` and `--dir`, the skill directory matches the ZIP. The local CLI inventory records the version and file fingerprints. Run `skillhub list --dir <directory> --json` to check the installation. Existing in-tree records remain readable.
+
 ```
 .codex/skills/pdf-parser/
 ├── ...                          # Extracted skill package files

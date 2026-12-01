@@ -159,6 +159,40 @@ print(site)
     stage=start
     luma_compose up -d --wait --wait-timeout 300 || stop "$?"
   fi
+  stage=verify-web
+  expected_web_binding=${site_url#http://}
+  web_binding_matches() {
+    actual_web_binding=$(luma_compose port web 80 2>/dev/null) &&
+      [ "$actual_web_binding" = "$expected_web_binding" ]
+  }
+
+  if ! web_binding_matches; then
+    if [ "$mode" = "--resume" ]; then
+      stage=recover-web
+      printf 'Web port %s is missing or differs from the expected binding. Recreating Web once.\n' "$expected_web_binding" >&2
+      luma_compose up -d --no-deps --force-recreate --no-build --pull never --wait --wait-timeout 300 web ||
+        fail "Could not restore the Web binding at $expected_web_binding."
+      stage=verify-web
+    fi
+    web_binding_matches || fail "Web is not published at $expected_web_binding."
+  fi
+
+  python3 -c '
+import http.client
+import sys
+
+# Talk directly to the published port without following redirects or using proxy settings.
+connection = http.client.HTTPConnection(sys.argv[1], timeout=10)
+try:
+    connection.request("GET", "/api/v1/auth/providers")
+    status = connection.getresponse().status
+    if status != 200:
+        sys.exit(f"Web API returned HTTP {status} at {sys.argv[1]}.")
+except (OSError, http.client.HTTPException) as error:
+    sys.exit(f"Web API probe failed at {sys.argv[1]} ({type(error).__name__}).")
+finally:
+    connection.close()
+' "$expected_web_binding" || stop "$?"
   printf '\nLuma Skill Hub: %s\n' "$site_url"
   printf '%s\n' 'First login: see BOOTSTRAP_ADMIN_USERNAME and BOOTSTRAP_ADMIN_PASSWORD in .env.release.'
 )

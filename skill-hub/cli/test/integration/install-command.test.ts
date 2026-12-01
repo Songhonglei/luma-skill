@@ -1,4 +1,4 @@
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { afterEach, describe, expect, test } from 'bun:test'
 import { zipSync, strToU8 } from 'fflate'
@@ -144,48 +144,35 @@ describe('install command — P0', () => {
 // ---------------------------------------------------------------------------
 
 describe('install command — P1', () => {
-  test('--version forwards to resolve and installs the requested version', async () => {
+  test('an exact custom install keeps the archive tree clean and records the version in inventory', async () => {
     const env = await createTempHome()
+    const installDir = join(env.cwd, 'skills-ver')
     registry = await startFakeRegistry({
       token: 'sk_ok',
-      user: { handle: 'u1', displayName: 'User One' },
-      skills: [
-        {
-          namespace: 'global',
-          slug: 'pdf-parser',
-          // fake-registry returns this as the resolved version regardless of
-          // the ?version= query param; we just verify the metadata records it.
-          version: '1.0.0',
-          zipBytes: makeSkillZip()
-        }
-      ]
+      skills: [{ namespace: 'global', slug: 'pdf-parser', version: '1.0.0',
+        zipBytes: makeSkillZip({ '.example': 'hidden', 'fixture.txt': 'original' }) }]
     })
+    const processEnv = { HOME: env.home, USERPROFILE: env.home }
+    const onboard = await runCli(['onboard', '--registry', registry.url, '--json'], processEnv)
+    expect(onboard.exitCode).toBe(0)
+    const login = await runCli(['login', '--token', 'sk_ok'], processEnv)
+    expect(login.exitCode).toBe(0)
 
-    await runCli(
-      ['login', '--registry', registry.url, '--token', 'sk_ok'],
-      { HOME: env.home, USERPROFILE: env.home }
-    )
-
-    const installDir = join(env.cwd, 'skills-ver')
-    await mkdir(installDir, { recursive: true })
-
-    const result = await runCli(
-      [
-        'install', 'pdf-parser',
-        '--version', '1.0.0',
-        '--dir', installDir,
-        '--registry', registry.url,
-        '--token', 'sk_ok'
-      ],
-      { HOME: env.home, USERPROFILE: env.home }
-    )
-
+    const result = await runCli(['install', '@global/pdf-parser', '--version', '1.0.0',
+      '--dir', installDir, '--json'], processEnv)
     expect(result.exitCode).toBe(0)
     expect(registry.received.resolve?.version).toBe('1.0.0')
+    const skillDir = join(installDir, 'pdf-parser')
+    expect((await readdir(skillDir)).sort()).toEqual(['.example', 'SKILL.md', 'fixture.txt'])
+    expect(await readFile(join(skillDir, '.example'), 'utf8')).toBe('hidden')
+    expect(await readFile(join(skillDir, 'fixture.txt'), 'utf8')).toBe('original')
+    expect(await readFile(join(skillDir, 'SKILL.md'), 'utf8')).toBe('# test skill')
 
-    const metaPath = join(installDir, 'pdf-parser', '.skillhub', 'metadata.json')
-    const meta = JSON.parse(await readFile(metaPath, 'utf-8'))
-    expect(meta.version).toBe('1.0.0')
+    const list = await runCli(['list', '--dir', installDir, '--json'], processEnv)
+    expect(list.exitCode).toBe(0)
+    expect(JSON.parse(list.stdout).items).toMatchObject([
+      { namespace: 'global', slug: 'pdf-parser', version: '1.0.0', installDir: skillDir, status: 'ok' }
+    ])
   })
 
   // -------------------------------------------------------------------------

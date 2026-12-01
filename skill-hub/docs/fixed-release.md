@@ -24,7 +24,7 @@ bash docs/skillhub/.vitepress/theme/install-local.sh --logs
 bash docs/skillhub/.vitepress/theme/install-local.sh --resume
 ```
 
-启动后用终端给出的地址打开页面，首登账号在原目录的 `.env.release`。
+安装器会核对宿主端口映射和 Web API 连通性，再打印访问地址。续跑时若 Web 端口映射缺失，安装器会尝试重建当前项目的 Web 容器一次，继续使用原镜像、配置和数据卷。首登账号在原目录的 `.env.release`。
 
 ## CLI
 
@@ -35,6 +35,8 @@ npm install --global ./luma-skillhub-cli-<tag>.tgz
 skillhub version
 skillhub onboard --registry http://127.0.0.1:18080
 ```
+
+用 `skillhub install @global/example-skill --version 1.0.0 --dir ./skills` 安装精确版本时，技能目录只包含 ZIP 中的文件。CLI 在本地库存记录版本和文件指纹，可用 `skillhub list --dir ./skills --json` 核对。
 
 ## 构建与发布
 

@@ -299,6 +299,10 @@ export async function startFakeRegistry(options: FakeRegistryOptions = {}) {
       const path = url.pathname.slice(prefix.length)
       const baseUrl = `${url.protocol}//${url.host}`
 
+      if (path === '/api/v1/auth/methods') {
+        return Response.json({ code: 0, data: [] })
+      }
+
       // ------------------------------------------------------------------ //
       // POST /api/v1/auth/device/code and /api/v1/auth/device/token
       // ------------------------------------------------------------------ //
