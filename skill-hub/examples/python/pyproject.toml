@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=77.0.3"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "luma-skill-hub-client"
+version = "0.1.0"
+description = "Python client for a self-hosted Luma Skill Hub registry"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+dependencies = ["requests>=2.32.5,<3"]
+
+[project.urls]
+Repository = "https://github.com/Songhonglei/luma-skill"
+Documentation = "https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/README.md"
+Issues = "https://github.com/Songhonglei/luma-skill/issues"
+
+[tool.setuptools]
+py-modules = ["skillhub_client"]

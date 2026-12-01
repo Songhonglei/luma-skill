@@ -1,26 +1,4 @@
-"""A minimal Python client for the SkillHub REST API.
-
-This is a dependency-light reference client (only ``requests``) that mirrors
-the operations the ClawHub CLI performs: search, inspect, resolve, download
-and publish skills. It is meant as a copy-pasteable starting point for Python
-integrations, not (yet) an officially published package.
-
-API reference: https://iflytek.github.io/skillhub/ (Developer Docs -> API)
-
-Endpoints used (see docs/04-developer/api):
-    Public (no auth):
-        GET  /api/v1/skills?keyword=&namespace=&page=&size=
-        GET  /api/v1/skills/{namespace}/{slug}
-        GET  /api/v1/skills/{namespace}/{slug}/versions
-        GET  /api/v1/skills/{namespace}/{slug}/resolve?version=&tag=
-        GET  /api/v1/skills/{namespace}/{slug}/download
-        GET  /api/v1/skills/{namespace}/{slug}/versions/{version}/download
-    Authenticated (Bearer token):
-        GET  /api/v1/whoami
-        POST /api/v1/publish            (multipart: file, namespace)
-        POST /api/v1/skills/{namespace}/{slug}/star
-        POST /api/v1/skills/{namespace}/{slug}/rating   (json: {"score": 1-5})
-"""
+"""Python client for a self-hosted Luma Skill Hub registry."""
 
 from __future__ import annotations
 
@@ -103,15 +81,15 @@ class SkillHubClient:
         self,
         keyword: Optional[str] = None,
         namespace: Optional[str] = None,
-        page: int = 1,
+        page: int = 0,
         size: int = 20,
     ) -> Any:
-        """Search public skills."""
-        params = {"keyword": keyword, "namespace": namespace, "page": page, "size": size}
+        """Search skills visible to the current caller, with zero-based pages."""
+        params = {"q": keyword, "namespace": namespace, "page": page, "size": size}
         params = {k: v for k, v in params.items() if v is not None}
         return self._unwrap(
             self.session.get(
-                self._url("/api/v1/skills"),
+                self._url("/api/web/skills"),
                 params=params,
                 headers=self._headers(),
                 timeout=self.timeout,
@@ -192,27 +170,28 @@ class SkillHubClient:
         """Return the authenticated principal (requires a token)."""
         return self._unwrap(
             self.session.get(
-                self._url("/api/v1/whoami"),
+                self._url("/api/cli/v1/auth/whoami"),
                 headers=self._headers(),
                 timeout=self.timeout,
             )
         )
 
     def publish(
-        self, zip_path: str, namespace: str, request_id: Optional[str] = None
+        self, zip_path: str, namespace: str, request_id: Optional[str] = None, *,
+        visibility: str = "PUBLIC",
     ) -> Any:
-        """Publish a skill package (zip) to a namespace. Requires a token.
+        """Submit a ZIP to the registry and return the current submission state.
 
-        Pass ``request_id`` (a UUID) to make the publish idempotent via the
-        ``X-Request-Id`` header.
+        The request ID correlates logs. Follow the registry’s scanning and
+        review workflow to determine when the version is available.
         """
         extra = {"X-Request-Id": request_id} if request_id else None
         with open(zip_path, "rb") as fh:
             files = {"file": (os.path.basename(zip_path), fh, "application/zip")}
-            data = {"namespace": namespace}
+            data = {"visibility": visibility}
             return self._unwrap(
                 self.session.post(
-                    self._url("/api/v1/publish"),
+                    self._url(f"/api/cli/v1/skills/{namespace}/publish"),
                     files=files,
                     data=data,
                     headers=self._headers(extra),
@@ -222,9 +201,10 @@ class SkillHubClient:
 
     def star(self, namespace: str, slug: str) -> Any:
         """Star a skill. Requires a token."""
+        skill_id = self.get_skill(namespace, slug)["id"]
         return self._unwrap(
-            self.session.post(
-                self._url(f"/api/v1/skills/{namespace}/{slug}/star"),
+            self.session.put(
+                self._url(f"/api/v1/skills/{skill_id}/star"),
                 headers=self._headers(),
                 timeout=self.timeout,
             )
@@ -234,9 +214,10 @@ class SkillHubClient:
         """Rate a skill from 1 to 5. Requires a token."""
         if not 1 <= score <= 5:
             raise ValueError("score must be between 1 and 5")
+        skill_id = self.get_skill(namespace, slug)["id"]
         return self._unwrap(
-            self.session.post(
-                self._url(f"/api/v1/skills/{namespace}/{slug}/rating"),
+            self.session.put(
+                self._url(f"/api/v1/skills/{skill_id}/rating"),
                 json={"score": score},
                 headers=self._headers(),
                 timeout=self.timeout,

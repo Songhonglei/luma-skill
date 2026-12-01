@@ -3,7 +3,7 @@
 Configure the target registry via environment variables:
 
     export SKILLHUB_URL=https://skill.example.com
-    export SKILLHUB_TOKEN=<your-api-token>   # only needed for write operations
+    export SKILLHUB_TOKEN=<your-api-token>   # needed for authenticated calls
 
 Then run:
 
@@ -15,6 +15,8 @@ from __future__ import annotations
 
 import os
 import sys
+
+from requests import RequestException
 
 from skillhub_client import SkillHubClient, SkillHubError
 
@@ -65,7 +67,8 @@ def demo_publish(client: SkillHubClient, zip_path: str, namespace: str) -> None:
         sys.exit("Publishing requires SKILLHUB_TOKEN to be set.")
     print(f"Publishing {zip_path} to namespace '{namespace}'...")
     result = client.publish(zip_path, namespace)
-    print(f"  published: {result}")
+    print(f"  submitted: {result}")
+    print("Check the registry for the final publication status.")
 
 
 def main() -> None:
@@ -82,7 +85,7 @@ def main() -> None:
             demo_publish(client, args[1], args[2])
         else:
             demo_read(client)
-    except SkillHubError as exc:
+    except (SkillHubError, RequestException) as exc:
         sys.exit(f"API error: {exc}")
 
 
