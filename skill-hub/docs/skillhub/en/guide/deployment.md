@@ -1,12 +1,33 @@
 # Deploy with Docker Compose
 
-Run these steps in `luma-skill/skill-hub` with Docker Engine and Compose v2. Build the application images from the current checkout. The scanner, PostgreSQL, and Redis use the configured images. See the [project README](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/README.md) for local settings and the backup procedure.
+## Try it locally
 
-## Configure and start
+Use Git, OpenSSL, Python 3, and Docker Engine with Compose v2 on a local Unix socket. In a new directory, start Bash or Zsh and run the [Docker script from the landing page](../index.md#local-install). It builds Server and Web from the current `main` source and writes a private `.env.release` file with mode `600`. The scanner, PostgreSQL, and Redis use the configured images.
 
-1. For a fresh installation, create `.env.release` from `.env.release.example` and restrict it to mode `600`. Replace the example database and administrator passwords. Record the deployment directory, Compose project name, and source revision.
-2. Set `SKILLHUB_PUBLIC_BASE_URL` to the address people will use. Bind local services to `127.0.0.1` and set `SESSION_COOKIE_SECURE=true` behind the HTTPS reverse proxy in production. Configure DNS, TLS, and the proxy separately.
-3. Reuse the same environment file and Compose project for each command.
+Before startup the script checks that all four ports bind to `127.0.0.1`. Open the URL printed on success, usually `http://127.0.0.1:18080`. The generated administrator credentials are in `.env.release`.
+
+### Resume after a failed install
+
+After configuration is created, keep the directory and volumes. Return to the original `luma-skill/skill-hub` with the same Docker context. Use the relevant command to inspect the failure.
+
+```sh
+bash docs/skillhub/.vitepress/theme/install-local.sh --ps
+bash docs/skillhub/.vitepress/theme/install-local.sh --logs
+```
+
+For a port conflict, resolve the conflict or choose an available port in `.env.release`. When changing `WEB_PORT`, update `SKILLHUB_PUBLIC_BASE_URL` as well. For example, `WEB_PORT=127.0.0.1:28080` uses `http://127.0.0.1:28080`. You can also change the local API, PostgreSQL, and Redis ports. Keep the original project name, image tag, and credentials. If dependency downloads failed, restore network access or wait for rate limits to clear.
+
+```sh
+bash docs/skillhub/.vitepress/theme/install-local.sh --resume
+```
+
+Resume checks the settings again and uses the same Compose project, volumes, and available build cache. If setup stopped before creating the configuration, address the prerequisite error and start again in a new empty directory. Keep the original directory for diagnosis and redact credentials from shared logs.
+
+## Production or custom deployment
+
+1. In `luma-skill/skill-hub`, create `.env.release` from `.env.release.example` with mode `600` for a new deployment. Set `COMPOSE_PROJECT_NAME`, replace the example database and administrator passwords, and generate `SKILLHUB_DOWNLOAD_ANON_COOKIE_SECRET` with `openssl rand -hex 32`. For local storage, clear `SKILLHUB_STORAGE_S3_ACCESS_KEY` and `SKILLHUB_STORAGE_S3_SECRET_KEY`. For S3, set the deployment credentials.
+2. Set `SKILLHUB_PUBLIC_BASE_URL` to the actual site URL. Use loopback bindings for local use and `SESSION_COOKIE_SECURE=true` behind an HTTPS reverse proxy. Record the directory, Compose project name, and source revision.
+3. Use a dedicated shell for these commands and check for environment variables that would take precedence over the file.
 
 ```sh
 make validate-release-config

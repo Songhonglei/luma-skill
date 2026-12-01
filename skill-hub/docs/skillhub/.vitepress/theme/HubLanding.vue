@@ -57,8 +57,8 @@ const copy = computed(() => english.value ? {
   install: {
     docker: {
       title: 'Docker',
-      intro: 'Paste the script into Bash or Zsh with Git, OpenSSL, and Docker Compose v2. It builds Luma from source and opens port 18080 on loopback.',
-      detail: 'Sign in at http://127.0.0.1:18080 as admin. The generated password is in luma-skill/skill-hub/.env.release.',
+      intro: 'Paste into Bash or Zsh with Git, OpenSSL, Python 3, and Docker Compose v2. The script builds from source and binds to loopback.',
+      detail: 'Open the URL printed at the end, normally http://127.0.0.1:18080. The generated administrator credentials are in .env.release.',
       link: 'Deployment guide',
       path: 'deployment',
       copy: 'Copy install script',
@@ -111,8 +111,8 @@ const copy = computed(() => english.value ? {
   install: {
     docker: {
       title: 'Docker 安装',
-      intro: '在装有 Git、OpenSSL 和 Docker Compose v2 的 Bash 或 Zsh 终端粘贴脚本。脚本从源码构建，Web 仅在本机 18080 端口开放。',
-      detail: '启动后打开 http://127.0.0.1:18080，用 admin 和 luma-skill/skill-hub/.env.release 中生成的密码登录。',
+      intro: '在装有 Git、OpenSSL、Python 3 和 Docker Compose v2 的 Bash 或 Zsh 中粘贴。脚本从源码构建，端口仅绑定本机。',
+      detail: '启动后打开终端打印的地址，默认为 http://127.0.0.1:18080。管理员账号和密码在 .env.release 中。',
       link: '部署指南',
       path: 'deployment',
       copy: '复制安装脚本',

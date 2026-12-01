@@ -2,45 +2,138 @@
   set +x
   set -eu
   umask 077
-  docker compose version >/dev/null
-  docker info >/dev/null
-  install_id="luma-local-$(openssl rand -hex 6)"
-  db_password=$(openssl rand -hex 24)
-  admin_password="Luma1-$(openssl rand -hex 18)"
-  cookie_secret=$(openssl rand -hex 32)
 
-  if [ -e luma-skill ] || [ -L luma-skill ]; then
-    printf '%s\n' 'A luma-skill path already exists. Run the installer from another directory, or see the deployment guide.' >&2
+  installer=docs/skillhub/.vitepress/theme/install-local.sh
+  mode=${1:-}
+  stage=preflight
+  configured=false
+
+  fail() {
+    printf '%s\n' "$*" >&2
     exit 1
+  }
+
+  stop() {
+    exit_code=$1
+    printf 'Luma installation stopped at %s (exit %s).\n' "$stage" "$exit_code" >&2
+    if [ "$configured" = true ]; then
+      printf 'In %s, reuse .env.release and the same Docker context.\n' "$PWD" >&2
+      printf 'Inspect: bash %s --ps or bash %s --logs\n' "$installer" "$installer" >&2
+      printf 'After addressing the error: bash %s --resume\n' "$installer" >&2
+    fi
+    exit "$exit_code"
+  }
+
+  local_docker() {
+    env -i PATH="$PATH" HOME="${HOME:-}" XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-}" \
+      XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-}" SSH_AUTH_SOCK="${SSH_AUTH_SOCK:-}" \
+      DOCKER_CONFIG="${DOCKER_CONFIG:-}" DOCKER_CONTEXT="${DOCKER_CONTEXT:-}" \
+      DOCKER_HOST="${DOCKER_HOST:-}" \
+      HTTP_PROXY="${HTTP_PROXY:-}" HTTPS_PROXY="${HTTPS_PROXY:-}" NO_PROXY="${NO_PROXY:-}" \
+      http_proxy="${http_proxy:-}" https_proxy="${https_proxy:-}" no_proxy="${no_proxy:-}" \
+      SSL_CERT_FILE="${SSL_CERT_FILE:-}" SSL_CERT_DIR="${SSL_CERT_DIR:-}" docker "$@"
+  }
+
+  case "$mode" in ''|--resume|--ps|--logs) ;; *) fail "Usage: bash $installer [--resume|--ps|--logs]" ;; esac
+  if [ -n "$mode" ]; then
+    [ -f .env.release ] && [ -f compose.luma.yml ] ||
+      fail 'Open the original luma-skill/skill-hub directory with its .env.release.'
+    install_id=$(sed -n '1s/^COMPOSE_PROJECT_NAME=//p' .env.release)
+    printf '%s\n' "$install_id" | grep -Eq '^luma-local-[a-f0-9]{12}$' ||
+      fail 'This .env.release was not created by the local installer.'
+    configured=true
   fi
-  git clone --depth 1 https://github.com/Songhonglei/luma-skill.git
-  cd luma-skill/skill-hub
-  set -C
-  {
-    printf 'COMPOSE_PROJECT_NAME=%s\n' "$install_id"
-    while IFS= read -r line || [ -n "$line" ]; do
-      case "$line" in
-        SKILLHUB_VERSION=*) printf 'SKILLHUB_VERSION=%s\n' "$install_id" ;;
-        SKILLHUB_PUBLIC_BASE_URL=*) printf '%s\n' 'SKILLHUB_PUBLIC_BASE_URL=http://127.0.0.1:18080' ;;
-        WEB_PORT=*) printf '%s\n' 'WEB_PORT=127.0.0.1:18080' ;;
-        API_PORT=*) printf '%s\n' 'API_PORT=127.0.0.1:18081' ;;
-        POSTGRES_PORT=*) printf '%s\n' 'POSTGRES_PORT=15432' ;;
-        REDIS_PORT=*) printf '%s\n' 'REDIS_PORT=16379' ;;
-        POSTGRES_PASSWORD=*) printf 'POSTGRES_PASSWORD=%s\n' "$db_password" ;;
-        BOOTSTRAP_ADMIN_PASSWORD=*) printf 'BOOTSTRAP_ADMIN_PASSWORD=%s\n' "$admin_password" ;;
-        SKILLHUB_DOWNLOAD_ANON_COOKIE_SECRET=*) printf 'SKILLHUB_DOWNLOAD_ANON_COOKIE_SECRET=%s\n' "$cookie_secret" ;;
-        SKILLHUB_STORAGE_S3_ACCESS_KEY=*|SKILLHUB_STORAGE_S3_SECRET_KEY=*) printf '%s=\n' "${line%%=*}" ;;
-        *) printf '%s\n' "$line" ;;
-      esac
-    done < .env.release.example
-  } > .env.release
+
+  command -v docker >/dev/null || fail 'Install Docker Engine and the Docker Compose v2 plugin first.'
+  command -v python3 >/dev/null || fail 'Install Python 3 to check the resolved loopback bindings.'
+  local_docker compose version >/dev/null || stop "$?"
+  if [ -n "${DOCKER_HOST:-}" ] && [ -z "${DOCKER_CONTEXT:-}" ]; then
+    endpoint=$DOCKER_HOST
+  else
+    endpoint=$(local_docker context inspect --format '{{.Endpoints.docker.Host}}') || stop "$?"
+  fi
+  case "$endpoint" in unix:///*) ;; *) fail 'Select a local Docker context with a Unix socket.' ;; esac
+  local_docker info >/dev/null || stop "$?"
+
+  if [ -z "$mode" ]; then
+    command -v git >/dev/null && command -v openssl >/dev/null ||
+      fail 'Install Git and OpenSSL before a fresh install.'
+    if [ -e luma-skill ] || [ -L luma-skill ]; then
+      fail "A luma-skill path already exists. For this installer’s checkout, enter luma-skill/skill-hub and run bash $installer --resume."
+    fi
+    stage=clone
+    install_id="luma-local-$(openssl rand -hex 6)"
+    git clone --depth 1 https://github.com/Songhonglei/luma-skill.git || stop "$?"
+    cd luma-skill/skill-hub
+
+    stage=configuration
+    db_password=$(openssl rand -hex 24)
+    admin_password="Luma1-$(openssl rand -hex 18)"
+    cookie_secret=$(openssl rand -hex 32)
+    (
+      set -C
+      {
+        printf 'COMPOSE_PROJECT_NAME=%s\n' "$install_id"
+        while IFS= read -r line || [ -n "$line" ]; do
+          case "$line" in
+            SKILLHUB_VERSION=*) printf 'SKILLHUB_VERSION=%s\n' "$install_id" ;;
+            SKILLHUB_PUBLIC_BASE_URL=*) printf '%s\n' 'SKILLHUB_PUBLIC_BASE_URL=http://127.0.0.1:18080' ;;
+            WEB_PORT=*) printf '%s\n' 'WEB_PORT=127.0.0.1:18080' ;;
+            API_PORT=*) printf '%s\n' 'API_PORT=127.0.0.1:18081' ;;
+            POSTGRES_PORT=*) printf '%s\n' 'POSTGRES_PORT=15432' ;;
+            REDIS_PORT=*) printf '%s\n' 'REDIS_PORT=16379' ;;
+            POSTGRES_PASSWORD=*) printf 'POSTGRES_PASSWORD=%s\n' "$db_password" ;;
+            BOOTSTRAP_ADMIN_PASSWORD=*) printf 'BOOTSTRAP_ADMIN_PASSWORD=%s\n' "$admin_password" ;;
+            SKILLHUB_DOWNLOAD_ANON_COOKIE_SECRET=*) printf 'SKILLHUB_DOWNLOAD_ANON_COOKIE_SECRET=%s\n' "$cookie_secret" ;;
+            SKILLHUB_STORAGE_S3_ACCESS_KEY=*|SKILLHUB_STORAGE_S3_SECRET_KEY=*) printf '%s=\n' "${line%%=*}" ;;
+            *) printf '%s\n' "$line" ;;
+          esac
+        done < .env.release.example
+      } > .env.release
+    )
+    configured=true
+  fi
 
   luma_compose() {
-    docker compose -p "$install_id" --env-file .env.release -f compose.release.yml -f compose.luma.yml "$@"
+    local_docker compose -p "$install_id" --env-file .env.release -f compose.release.yml -f compose.luma.yml "$@"
   }
-  luma_compose config --quiet
-  luma_compose build server web
-  luma_compose up -d --wait --wait-timeout 300
-  printf '\nLuma Skill Hub: http://127.0.0.1:18080\n'
-  printf '%s\n' 'First login: admin. See BOOTSTRAP_ADMIN_PASSWORD in luma-skill/skill-hub/.env.release.'
+
+  case "$mode" in
+    --ps) stage=status; luma_compose ps -a; exit ;;
+    --logs) stage=logs; luma_compose logs --no-color --tail=50; exit ;;
+  esac
+
+  stage=configuration
+  site_url=$(luma_compose config --format json | python3 -c '
+import json
+import sys
+
+try:
+    services = json.load(sys.stdin)["services"]
+    ports = {}
+    for name, service in services.items():
+        bindings = service.get("ports", [])
+        for binding in bindings:
+            if binding.get("host_ip") != "127.0.0.1":
+                raise ValueError(f"{name} must bind only to 127.0.0.1")
+        if name in ("web", "server", "postgres", "redis"):
+            if len(bindings) != 1 or not 1 <= int(bindings[0]["published"]) <= 65535:
+                raise ValueError(f"{name} must publish one fixed loopback port")
+            ports[name] = int(bindings[0]["published"])
+    if len(set(ports.values())) != 4:
+        raise ValueError("Web, API, PostgreSQL and Redis need distinct host ports")
+    site = "http://127.0.0.1:" + str(ports["web"])
+    if services["web"]["environment"]["SKILLHUB_PUBLIC_BASE_URL"] != site:
+        raise ValueError("Set SKILLHUB_PUBLIC_BASE_URL to match the Web loopback port")
+except (KeyError, TypeError, ValueError) as error:
+    print(f"Invalid local Compose configuration: {error}", file=sys.stderr)
+    sys.exit(1)
+print(site)
+') || stop "$?"
+  stage=build
+  luma_compose build server web || stop "$?"
+  stage=start
+  luma_compose up -d --wait --wait-timeout 300 || stop "$?"
+  printf '\nLuma Skill Hub: %s\n' "$site_url"
+  printf '%s\n' 'First login: see BOOTSTRAP_ADMIN_USERNAME and BOOTSTRAP_ADMIN_PASSWORD in .env.release.'
 )

@@ -75,6 +75,16 @@ jobs:
           persist-credentials: false
       - run: docker compose --env-file .env.release.example -f compose.release.yml -f compose.luma.yml config --quiet
 
+  local-install:
+    name: Skill Hub Local Installer
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - run: python3 scripts/tests/local-install-smoke.py
+
   pilot-e2e:
     name: Skill Hub Pilot E2E
     runs-on: ubuntu-24.04

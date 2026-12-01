@@ -1,12 +1,33 @@
 # Docker Compose 部署
 
-在 `luma-skill/skill-hub` 目录使用 Docker Engine 和 Compose v2。应用镜像从当前源码构建，扫描器、PostgreSQL 和 Redis 使用配置中的镜像。完整的本机命令和升级备份检查见 [项目 README](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/README.md)。
+## 本机试用
 
-## 准备与启动
+准备 Git、OpenSSL、Python 3 和指向本机 Unix socket 的 Docker Engine 与 Compose v2。在空目录打开 Bash 或 Zsh，执行[落地页的「Docker 安装」](../index.md#local-install)脚本。它从当前 `main` 构建 Server 和 Web，生成权限为 `600` 的 `.env.release`。扫描器、PostgreSQL 和 Redis 使用模板中的镜像。
 
-1. 首次部署从 `.env.release.example` 创建 `.env.release`，权限设为 `600`。换掉示例数据库和管理员密码，记录部署目录、Compose 项目名和应用提交。
-2. 配置浏览器实际访问的 `SKILLHUB_PUBLIC_BASE_URL`。本地端口绑定到 `127.0.0.1`，正式部署在 HTTPS 反向代理后设置 `SESSION_COOKIE_SECURE=true`。域名、TLS 和代理由部署方配置。
-3. 用同一份环境文件和同一个项目名执行以下命令。
+脚本启动前核对四个端口均绑定到 `127.0.0.1`。打开终端打印的地址，默认为 `http://127.0.0.1:18080`。管理员账号和随机密码保存在 `.env.release`。
+
+### 安装失败后继续
+
+配置生成后保留目录和数据卷。进入原 `luma-skill/skill-hub`，沿用首次安装的 Docker context，按终端报错选择检查命令。
+
+```sh
+bash docs/skillhub/.vitepress/theme/install-local.sh --ps
+bash docs/skillhub/.vitepress/theme/install-local.sh --logs
+```
+
+如果端口被占用，确认占用方后释放端口，或修改 `.env.release`。调整 `WEB_PORT` 时同时修改 `SKILLHUB_PUBLIC_BASE_URL`，例如 `WEB_PORT=127.0.0.1:28080` 对应 `http://127.0.0.1:28080`。API、PostgreSQL 和 Redis 也可换成未占用的本机端口。保存原项目名、镜像标签和密钥。构建时遇到仓库限流或网络中断，等依赖恢复可达后续跑。
+
+```sh
+bash docs/skillhub/.vitepress/theme/install-local.sh --resume
+```
+
+续跑复用同一 Compose 项目和数据卷，重新检查配置并复用可用的构建缓存。若尚未生成配置，处理前置错误后从新的空目录开始，保留原目录供排查。分享日志前去除凭据。
+
+## 正式或自定义部署
+
+1. 首次部署在 `luma-skill/skill-hub` 从 `.env.release.example` 创建 `.env.release` 并设为 `600`。设置本项目的 `COMPOSE_PROJECT_NAME`，更换示例数据库和管理员密码。用 `openssl rand -hex 32` 生成 `SKILLHUB_DOWNLOAD_ANON_COOKIE_SECRET`。使用本地文件存储时清空 `SKILLHUB_STORAGE_S3_ACCESS_KEY` 和 `SKILLHUB_STORAGE_S3_SECRET_KEY`，使用 S3 时填入实际配置。
+2. 将 `SKILLHUB_PUBLIC_BASE_URL` 设为实际访问地址。需要本机访问时使用回环端口。在 HTTPS 反向代理后设置 `SESSION_COOKIE_SECURE=true`。记录部署目录、项目名及应用提交。
+3. 在专用终端执行下列命令。Compose 优先读取终端中的同名变量，准备好配置后先检查相关覆盖项。
 
 ```sh
 make validate-release-config
