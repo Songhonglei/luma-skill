@@ -267,11 +267,7 @@ export function useTransferNamespaceOwnership() {
   return useMutation({
     mutationFn: ({ slug, newOwnerUserId }: { slug: string; newOwnerUserId: string }) =>
       namespaceApi.transferOwnership(slug, newOwnerUserId),
-    onSuccess: (_data, variables) => {
-      queryClient.invalidateQueries({ queryKey: ['namespaces', variables.slug] })
-      queryClient.invalidateQueries({ queryKey: ['namespaces', 'my'] })
-      queryClient.invalidateQueries({ queryKey: ['namespaces', variables.slug, 'members'] })
-    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['namespace-transfers'] }),
   })
 }
 

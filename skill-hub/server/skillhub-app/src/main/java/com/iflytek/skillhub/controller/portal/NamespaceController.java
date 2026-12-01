@@ -17,7 +17,6 @@ import com.iflytek.skillhub.dto.NamespaceRequest;
 import com.iflytek.skillhub.dto.NamespaceResponse;
 import com.iflytek.skillhub.dto.PageResponse;
 import com.iflytek.skillhub.dto.TeamAutoPublicationRequest;
-import com.iflytek.skillhub.dto.TransferOwnershipRequest;
 import com.iflytek.skillhub.dto.UpdateMemberRoleRequest;
 import com.iflytek.skillhub.exception.UnauthorizedException;
 import com.iflytek.skillhub.service.AuditRequestContext;
@@ -257,12 +256,4 @@ public class NamespaceController extends BaseApiController {
                         operatorUserId));
     }
 
-    @PostMapping("/namespaces/{slug}/transfer-ownership")
-    public ApiResponse<MessageResponse> transferOwnership(
-            @PathVariable String slug,
-            @Valid @RequestBody TransferOwnershipRequest request,
-            @RequestAttribute("userId") String currentOwnerId) {
-        return ok("response.success.updated",
-                namespacePortalCommandAppService.transferOwnership(slug, request.newOwnerId(), currentOwnerId));
-    }
 }

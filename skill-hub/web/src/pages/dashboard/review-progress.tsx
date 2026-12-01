@@ -20,7 +20,7 @@ import { Input } from '@/shared/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
 
 type ReviewStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED'
-type ReviewSubjectFilter = 'SKILL_VERSION' | 'SUITE_VERSION' | 'SKILL_TRANSFER'
+type ReviewSubjectFilter = 'SKILL_VERSION' | 'SUITE_VERSION' | 'SKILL_TRANSFER' | 'NAMESPACE_TRANSFER'
 const PAGE_SIZE = 20
 
 const statusClassNames: Record<ReviewStatus, string> = {
@@ -41,11 +41,14 @@ export function ReviewProgressPage() {
     setAppliedQuery(search.q)
     setQueryInput(search.q ?? '')
   }
-  const transfersOnly = search.type === 'SKILL_TRANSFER'
-  const showTransfers = !search.type || transfersOnly
+  const skillTransferOnly = search.type === 'SKILL_TRANSFER'
+  const namespaceTransferOnly = search.type === 'NAMESPACE_TRANSFER'
+  const transfersOnly = skillTransferOnly || namespaceTransferOnly
+  const showTransfers = !search.type || skillTransferOnly
+  const showNamespaceTransfers = !search.type || namespaceTransferOnly
   const transferFilters: TransferFilters = { q: search.q, status: search.status }
   const progressQuery = useMyReviewProgress({
-    subjectType: transfersOnly ? undefined : search.type,
+    subjectType: search.type === 'SKILL_VERSION' || search.type === 'SUITE_VERSION' ? search.type : undefined,
     status: search.status,
     q: search.q,
     page: search.page ?? 0,
@@ -138,6 +141,7 @@ export function ReviewProgressPage() {
                   <SelectItem data-analytics-id="review.progress.type" value="SKILL_VERSION">{t('reviewProgress.typeSkill')}</SelectItem>
                   <SelectItem data-analytics-id="review.progress.type" value="SUITE_VERSION">{t('reviewProgress.typeSuite')}</SelectItem>
                   <SelectItem data-analytics-id="review.progress.type" value="SKILL_TRANSFER">{t('reviewProgress.typeTransfer')}</SelectItem>
+                  <SelectItem data-analytics-id="review.progress.type" value="NAMESPACE_TRANSFER">{t('namespaceTransfer.requests')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -222,7 +226,11 @@ export function ReviewProgressPage() {
           ))}
 
           {showTransfers && <SkillTransferPanel view="OUTGOING" filters={transferFilters} selectedId={search.transfer}
-            fallback={transfersOnly || (progressQuery.isSuccess && !progressQuery.data.items.length) ? emptyResults : undefined} />}
+            fallback={skillTransferOnly ? emptyResults : undefined} />}
+          {(showNamespaceTransfers || search.namespaceTransfer) && <SkillTransferPanel space view="OUTGOING" filters={transferFilters}
+            selectedId={search.namespaceTransfer}
+            fallback={namespaceTransferOnly ? emptyResults : progressQuery.isSuccess && !progressQuery.data.items.length ?
+              <p className="text-sm text-muted-foreground">{t('namespaceTransfer.empty')}</p> : undefined} />}
 
           {!transfersOnly && totalPages > 1 ? (
             <Pagination analyticsId="review.progress.paginate"

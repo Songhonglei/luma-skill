@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { csrfHeaders } from './csrf'
 import { fixtureClientIp } from './auth-fixtures'
 
-const password = 'Passw0rd!123'
+const password = process.env.PLAYWRIGHT_TEST_PASSWORD ?? 'Passw0rd!123'
 const cachedUserByWorker = new Map<number, string>()
 const cachedSessionByAccount = new Map<string, SessionSnapshot>()
 const requestTimeoutMs = process.env.CI ? 12_000 : 8_000

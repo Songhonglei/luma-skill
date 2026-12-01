@@ -1,4 +1,25 @@
 {
+  "namespaceTransfer": {
+    "action": { "ACCEPT": "Accept", "DECLINE": "Decline", "CANCEL": "Withdraw" },
+    "requests": "Space ownership transfer",
+    "empty": "No space ownership transfers",
+    "submit": "Send request",
+    "submitDescription": "Choose an existing space member to take ownership.",
+    "submitWarning": "You become an administrator once the recipient accepts.",
+    "sent": "Request sent. Waiting for the recipient.",
+    "viewRequest": "View my request",
+    "confirm": {
+      "ACCEPT": "You will become the owner of {{space}}. The previous owner will become an administrator.",
+      "DECLINE": "Decline ownership of {{space}}?",
+      "CANCEL": "Withdraw the ownership transfer for {{space}}?"
+    },
+    "notification": {
+      "PENDING": "Space ownership transfer received",
+      "ACCEPTED": "Space ownership transfer accepted",
+      "DECLINED": "Space ownership transfer declined",
+      "CANCELLED": "Space ownership transfer cancelled"
+    }
+  },
   "skillTransfer": {
     "open": "Transfer skill",
     "recipient": "Recipient",
@@ -4377,6 +4398,7 @@
       "VERSION_UPDATE": "Version update",
       "SUITE_PUBLISH": "Suite publication",
       "VISIBILITY_CHANGE": "Expand visibility",
+      "NAMESPACE_TRANSFER": "Space ownership transfer",
       "SKILL_TRANSFER": "Skill transfer",
       "AVATAR_CHANGE": "Replace avatar",
       "AVATAR_REMOVAL": "Remove avatar",

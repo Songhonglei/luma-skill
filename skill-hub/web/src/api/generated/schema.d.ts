@@ -2726,6 +2726,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/web/me/namespace-transfers/{id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["decideNamespaceTransfer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/namespace-transfers/{id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["decideNamespaceTransfer_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/governance/notifications/{id}/read": {
         parameters: {
             query?: never;
@@ -5744,6 +5776,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/web/me/namespace-transfers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getNamespaceTransfer"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/namespace-transfers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getNamespaceTransfer_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/namespace-transfers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listNamespaceTransfers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/web/me/namespace-transfers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listNamespaceTransfers_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/web/labels": {
         parameters: {
             query?: never;
@@ -8380,6 +8476,30 @@ export interface components {
         TransferOwnershipRequest: {
             newOwnerId: string;
         };
+        ApiResponseNamespaceTransferEntry: {
+            /** Format: int32 */
+            code?: number;
+            msg?: string;
+            data?: components["schemas"]["NamespaceTransferEntry"];
+            /** Format: date-time */
+            timestamp?: string;
+            requestId?: string;
+            errorCode?: string;
+            errorArgs?: string[];
+        };
+        NamespaceTransferEntry: {
+            /** Format: int64 */
+            id?: number;
+            namespace?: string;
+            spaceName?: string;
+            originalOwnerName?: string;
+            recipientName?: string;
+            /** @enum {string} */
+            status?: "PENDING" | "ACCEPTED" | "DECLINED" | "CANCELLED" | "EXPIRED";
+            actions?: ("ACCEPT" | "DECLINE" | "CANCEL")[];
+            /** Format: date-time */
+            expiresAt?: string;
+        };
         BatchMemberRequest: {
             members: components["schemas"]["MemberRequest"][];
         };
@@ -8475,6 +8595,10 @@ export interface components {
             requestId?: string;
             errorCode?: string;
             errorArgs?: string[];
+        };
+        DecideNamespaceTransferRequest: {
+            /** @enum {string} */
+            decision: "ACCEPT" | "DECLINE" | "CANCEL";
         };
         ApiResponseGovernanceNotificationResponse: {
             /** Format: int32 */
@@ -10285,6 +10409,17 @@ export interface components {
             code?: number;
             msg?: string;
             data?: components["schemas"]["MyNamespaceResponse"][];
+            /** Format: date-time */
+            timestamp?: string;
+            requestId?: string;
+            errorCode?: string;
+            errorArgs?: string[];
+        };
+        ApiResponseListNamespaceTransferEntry: {
+            /** Format: int32 */
+            code?: number;
+            msg?: string;
+            data?: components["schemas"]["NamespaceTransferEntry"][];
             /** Format: date-time */
             timestamp?: string;
             requestId?: string;
@@ -16243,7 +16378,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ApiResponseMessageResponse"];
+                    "*/*": components["schemas"]["ApiResponseNamespaceTransferEntry"];
                 };
             };
         };
@@ -16269,7 +16404,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ApiResponseMessageResponse"];
+                    "*/*": components["schemas"]["ApiResponseNamespaceTransferEntry"];
                 };
             };
         };
@@ -16898,6 +17033,58 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseAccepted"];
+                };
+            };
+        };
+    };
+    decideNamespaceTransfer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecideNamespaceTransferRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseNamespaceTransferEntry"];
+                };
+            };
+        };
+    };
+    decideNamespaceTransfer_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecideNamespaceTransferRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseNamespaceTransferEntry"];
                 };
             };
         };
@@ -21713,6 +21900,106 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseListMyNamespaceResponse"];
+                };
+            };
+        };
+    };
+    getNamespaceTransfer: {
+        parameters: {
+            query?: {
+                view?: "INCOMING" | "OUTGOING";
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseNamespaceTransferEntry"];
+                };
+            };
+        };
+    };
+    getNamespaceTransfer_1: {
+        parameters: {
+            query?: {
+                view?: "INCOMING" | "OUTGOING";
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseNamespaceTransferEntry"];
+                };
+            };
+        };
+    };
+    listNamespaceTransfers: {
+        parameters: {
+            query?: {
+                page?: number;
+                view?: "INCOMING" | "OUTGOING";
+                status?: "ALL" | "PENDING" | "APPROVED" | "REJECTED" | "CANCELLED";
+                q?: string;
+                namespace?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListNamespaceTransferEntry"];
+                };
+            };
+        };
+    };
+    listNamespaceTransfers_1: {
+        parameters: {
+            query?: {
+                page?: number;
+                view?: "INCOMING" | "OUTGOING";
+                status?: "ALL" | "PENDING" | "APPROVED" | "REJECTED" | "CANCELLED";
+                q?: string;
+                namespace?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListNamespaceTransferEntry"];
                 };
             };
         };

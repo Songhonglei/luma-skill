@@ -7,10 +7,12 @@ import { ConfirmDialog } from '@/shared/components/confirm-dialog'
 import { formatLocalDateTime } from '@/shared/lib/date-time'
 import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
+import { namespaceTransferApi } from './namespace-transfer-api'
 import { skillTransferApi, type Transfer, type TransferDecision, type TransferFilters, type TransferView } from './skill-transfer-api'
 
 interface SkillTransferPanelProps {
   view: TransferView
+  space?: boolean
   filters: TransferFilters
   selectedId?: number
   fallback?: ReactNode
@@ -20,33 +22,34 @@ export function SkillTransferPanel(props: SkillTransferPanelProps) {
   return <TransferResults key={JSON.stringify(props.filters)} {...props} />
 }
 
-function TransferResults({ view, filters, selectedId, fallback }: SkillTransferPanelProps) {
+function TransferResults({ view, space, filters, selectedId, fallback }: SkillTransferPanelProps) {
   const { t, i18n } = useTranslation()
   const { user } = useAuth()
   const client = useQueryClient()
   const [page, setPage] = useState(0)
-  const [decision, setDecision] = useState<{ transfer: Transfer; action: TransferDecision } | null>(null)
-  const queryKey = ['skill-transfers', user?.userId] as const
+  const [decision, setDecision] = useState<{ transfer: Transfer & { spaceName?: string }; action: TransferDecision } | null>(null)
+  const api = space ? namespaceTransferApi : skillTransferApi
+  const queryKey = [space ? 'namespace-transfers' : 'skill-transfers', user?.userId] as const
   const transfers = useQuery({
     queryKey: [...queryKey, 'list', view, filters, page],
-    queryFn: () => skillTransferApi.list(page, view, filters),
+    queryFn: () => api.list(page, view, filters),
     enabled: !!user,
     meta: { skipGlobalErrorHandler: true },
   })
   const selected = useQuery({
     queryKey: [...queryKey, 'detail', view, selectedId],
-    queryFn: () => skillTransferApi.get(selectedId!, view),
+    queryFn: () => api.get(selectedId!, view),
     enabled: !!user && !!selectedId,
     retry: false,
     meta: { skipGlobalErrorHandler: true },
   })
   const update = useMutation({
-    mutationFn: ({ id, action }: { id: number; action: TransferDecision }) => skillTransferApi.decide(id, action),
+    mutationFn: ({ id, action }: { id: number; action: TransferDecision }) => api.decide(id, action),
     onSuccess: (entry) => {
       setDecision(null)
       if (entry.id) client.setQueryData([...queryKey, 'detail', view, entry.id], entry)
       void client.invalidateQueries({ queryKey })
-      void client.invalidateQueries({ queryKey: ['skills'] })
+      void client.invalidateQueries({ queryKey: [space ? 'namespaces' : 'skills'] })
       void client.invalidateQueries({ queryKey: ['reviews'] })
     },
     meta: { skipGlobalErrorHandler: true },
@@ -62,7 +65,7 @@ function TransferResults({ view, filters, selectedId, fallback }: SkillTransferP
 
   return (
     <Container className={view === 'INCOMING' ? "space-y-3 p-4" : "space-y-3"}>
-      <h2 className="text-sm font-semibold">{t('skillTransfer.requests')}</h2>
+      <h2 className="text-sm font-semibold">{t(space ? 'namespaceTransfer.requests' : 'skillTransfer.requests')}</h2>
       {(transfers.error || selected.error) && <p role="alert" className="text-sm text-destructive">{(selected.error || transfers.error)?.message}</p>}
       {selected.isLoading && <p role="status" className="text-sm text-muted-foreground">{t('skillTransfer.loading')}</p>}
       <div className="divide-y">
@@ -70,8 +73,8 @@ function TransferResults({ view, filters, selectedId, fallback }: SkillTransferP
           <div key={entry.id} className="space-y-2 py-3">
             <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
               <div className="min-w-0">
-                <p className="break-words font-medium">{entry.skillName}</p>
-                <p className="break-all text-xs text-muted-foreground">@{entry.namespace}/{entry.slug}</p>
+                <p className="break-words font-medium">{'spaceName' in entry ? String(entry.spaceName ?? entry.namespace) : entry.skillName}</p>
+                <p className="break-all text-xs text-muted-foreground">@{entry.namespace}{entry.slug ? `/${entry.slug}` : ''}</p>
               </div>
               <div className="flex flex-wrap items-center gap-2 text-xs">
                 {entry.visibility && <span className="text-muted-foreground">{t(`skillVisibility.${entry.visibility}`)}</span>}
@@ -89,7 +92,7 @@ function TransferResults({ view, filters, selectedId, fallback }: SkillTransferP
               {actionsForView(entry).map(action => (
                 <Button key={action} size="sm" variant={action === 'ACCEPT' || action === 'APPROVE' ? 'default' : 'outline'}
                   onClick={() => { update.reset(); setDecision({ transfer: entry, action }) }}>
-                  {t(`skillTransfer.action.${action}`)}
+                  {t(space ? `namespaceTransfer.action.${action}` : `skillTransfer.action.${action}`)}
                 </Button>
               ))}
             </div>
@@ -105,9 +108,9 @@ function TransferResults({ view, filters, selectedId, fallback }: SkillTransferP
           open
           onOpenChange={open => { if (!open && !update.isPending) setDecision(null) }}
           closeOnConfirm={false}
-          title={t(`skillTransfer.action.${decision.action}`)}
+          title={t(space ? `namespaceTransfer.action.${decision.action}` : `skillTransfer.action.${decision.action}`)}
           description={<>
-            <span className="block">{t(`skillTransfer.confirm.${decision.action}`, { skill: decision.transfer.skillName })}</span>
+            <span className="block">{t(space ? `namespaceTransfer.confirm.${decision.action}` : `skillTransfer.confirm.${decision.action}`, { skill: decision.transfer.skillName, space: decision.transfer.spaceName })}</span>
             {update.error && <span role="alert" className="mt-2 block text-destructive">{update.error.message}</span>}
           </>}
           onConfirm={async () => { if (decision.transfer.id) await update.mutateAsync({ id: decision.transfer.id, action: decision.action }).catch(() => undefined) }}

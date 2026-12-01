@@ -14,6 +14,7 @@ export interface ReviewRouteSearch {
   sortDirection?: 'ASC' | 'DESC'
   page?: number
   transfer?: number
+  namespaceTransfer?: number
   type?: 'skill' | 'profile' | 'sync'
 }
 
@@ -30,6 +31,8 @@ export function validateReviewSearch(search: Record<string, unknown>): ReviewRou
     groupPage: Number.isSafeInteger(Number(search.groupPage)) && Number(search.groupPage) >= 0 ? Number(search.groupPage) : undefined,
     transfer: (typeof search.transfer === 'number' || typeof search.transfer === 'string')
       && Number.isSafeInteger(Number(search.transfer)) && Number(search.transfer) > 0 ? Number(search.transfer) : undefined,
+    namespaceTransfer: (typeof search.namespaceTransfer === 'number' || typeof search.namespaceTransfer === 'string')
+      && Number.isSafeInteger(Number(search.namespaceTransfer)) && Number(search.namespaceTransfer) > 0 ? Number(search.namespaceTransfer) : undefined,
     type: search.type === 'skill' || search.type === 'profile' || search.type === 'sync' ? search.type : undefined,
   }
 }

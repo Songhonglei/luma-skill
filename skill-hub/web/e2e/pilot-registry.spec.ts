@@ -24,11 +24,15 @@ function digest(payload: Buffer) {
 }
 
 const fixtureEnv = process.env.PLAYWRIGHT_PILOT_ENV_FILE
+const fixtureUsername = process.env.PLAYWRIGHT_PILOT_ADMIN_USERNAME
+const fixturePassword = process.env.PLAYWRIGHT_PILOT_ADMIN_PASSWORD
 const inventoryPath = process.env.PLAYWRIGHT_PILOT_INVENTORY
 const restoreCheck = process.env.PLAYWRIGHT_PILOT_VERIFY_ONLY === '1'
-test.skip(!fixtureEnv || !process.env.PLAYWRIGHT_BASE_URL, 'Requires a dedicated pilot Compose project')
+test.skip(!(fixtureEnv || (fixtureUsername && fixturePassword)) || !process.env.PLAYWRIGHT_BASE_URL,
+  'Requires a dedicated pilot environment')
 
 function pilotAdmin() {
+  if (fixtureUsername && fixturePassword) return { username: fixtureUsername, password: fixturePassword }
   const env = readFileSync(fixtureEnv!, 'utf8')
   const username = env.match(/^BOOTSTRAP_ADMIN_USERNAME=(.+)$/m)?.[1]
   const password = env.match(/^BOOTSTRAP_ADMIN_PASSWORD=(.+)$/m)?.[1]
@@ -420,5 +424,78 @@ test('recovers from a scanner timeout on the same submitted version', async ({ b
     if (paused) signalScanner('CONT')
     await authorBuilder.cleanup()
     await adminContext.close()
+  }
+})
+
+test('transfers space ownership only after the recipient accepts', async ({ browser, page: sender }, testInfo) => {
+  const recipientContext = await browser.newContext()
+  const outsiderContext = await browser.newContext()
+  const recipient = await recipientContext.newPage()
+  const outsider = await outsiderContext.newPage()
+
+  try {
+    await loginWithCredentials(sender, pilotAdmin())
+    await setEnglishLocale(sender)
+    const recipientCredentials = await createFreshSession(recipient, testInfo)
+    await setEnglishLocale(recipient)
+    await createFreshSession(outsider, testInfo)
+    const configPath = '/api/v1/admin/system-config/registry-mode'
+    const mode = await data<{ mode: string | null }>(await sender.request.get('/api/v1/registry-mode'))
+    if (mode.mode !== 'ADVANCED') {
+      const preview = await data<{ fingerprint: string }>(await sender.request.get(configPath + '/preview?target=ADVANCED'))
+      await data(await sender.request.put(configPath, {
+        headers: await csrfHeaders(sender),
+        data: { target: 'ADVANCED', fingerprint: preview.fingerprint, spaceContent: 'RETAIN' },
+      }))
+    }
+    const builder = new E2eTestDataBuilder(sender, testInfo)
+    await builder.init()
+    const team = await builder.createNamespace('pilot-space-transfer')
+    const ownerAccount = await data<{ userId: string }>(await sender.request.get('/api/v1/auth/me'))
+    const member = await data<{ userId: string }>(await recipient.request.get('/api/v1/auth/me'))
+    await builder.addNamespaceMember(team.slug, member.userId, 'MEMBER')
+    const path = `/api/v1/namespaces/${team.slug}`
+    await data(await outsider.request.post(`${path}/join-requests`, { headers: await csrfHeaders(outsider) }))
+    const requestsBefore = await data(await sender.request.get(`${path}/join-requests`))
+    const roles = async (page: Page) => {
+      const result = await data<{ items: Array<{ userId: string; role: string }> }>(await page.request.get(`${path}/members`))
+      return Object.fromEntries(result.items.map(item => [item.userId, item.role]))
+    }
+
+    await sender.goto(`/dashboard/namespaces/${team.slug}/members`)
+    await sender.getByRole('button', { name: 'Transfer Ownership', exact: true }).click()
+    const dialog = sender.getByRole('dialog')
+    await dialog.getByRole('combobox').click()
+    await sender.getByRole('option', { name: recipientCredentials.username, exact: false }).click()
+    await dialog.locator('#transfer-confirm-slug').fill(team.slug)
+    await dialog.getByRole('button', { name: 'Send request' }).click()
+    await dialog.getByRole('link', { name: 'View my request' }).click()
+    await expect(sender).toHaveURL(/review-progress/)
+    const id = new URL(sender.url()).searchParams.get('namespaceTransfer')
+    expect(id).toMatch(/^\d+$/)
+    const detail = `/api/v1/me/namespace-transfers/${id}`
+    const record = (page: Page) => page.locator('div.space-y-2.py-3')
+      .filter({ has: page.getByText(`@${team.slug}`, { exact: true }) })
+    await expect(record(sender).getByText('Awaiting acceptance', { exact: true })).toBeVisible()
+    expect(await roles(sender)).toEqual({ [ownerAccount.userId]: 'OWNER', [member.userId]: 'MEMBER' })
+    expect((await outsider.request.get(detail)).status()).toBe(404)
+    expect((await sender.request.post(`${path}/transfer-ownership`, {
+      headers: await csrfHeaders(sender), data: { newOwnerId: member.userId },
+    })).status()).toBe(409)
+
+    await recipient.goto(`/dashboard/reviews?namespaceTransfer=${id}`)
+    await record(recipient).getByRole('button', { name: 'Accept', exact: true }).click()
+    await recipient.getByRole('dialog').getByRole('button', { name: 'Confirm', exact: true }).click()
+    await expect(record(recipient).getByText('Transferred', { exact: true })).toBeVisible()
+    await sender.reload()
+    await expect(record(sender).getByText('Transferred', { exact: true })).toBeVisible()
+    expect(await roles(recipient)).toEqual({ [ownerAccount.userId]: 'ADMIN', [member.userId]: 'OWNER' })
+    expect(await data(await recipient.request.get(`${path}/join-requests`))).toEqual(requestsBefore)
+    expect(await data(await recipient.request.post(detail + '/decision', {
+      headers: await csrfHeaders(recipient), data: { decision: 'ACCEPT' },
+    }))).toMatchObject({ status: 'ACCEPTED' })
+  } finally {
+    await recipientContext.close()
+    await outsiderContext.close()
   }
 })

@@ -1,5 +1,6 @@
 import { namespaceRoleLabel } from '@/shared/lib/namespace-role-label'
 import { useState } from 'react'
+import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import type { Namespace, NamespaceMember } from '@/api/types'
 import { useTransferNamespaceOwnership } from '@/shared/hooks/use-namespace-queries'
@@ -60,11 +61,6 @@ export function TransferOwnershipDialog({ namespace, members, children }: Transf
         slug: namespace.slug,
         newOwnerUserId: selectedUserId,
       })
-      toast.success(
-        t('members.transferSuccessTitle'),
-        t('members.transferSuccessDescription', { userId: selectedUserId }),
-      )
-      setOpen(false)
     } catch (error) {
       toast.error(t('members.transferErrorTitle'), error instanceof Error ? error.message : '')
     }
@@ -79,13 +75,24 @@ export function TransferOwnershipDialog({ namespace, members, children }: Transf
         <DialogHeader className="text-center sm:text-center">
           <DialogTitle className="text-center">{t('members.transferDialogTitle')}</DialogTitle>
           <DialogDescription className="text-center">
-            {t('members.transferDialogDescription')}
+            {t('namespaceTransfer.submitDescription')}
           </DialogDescription>
         </DialogHeader>
 
+        {transferMutation.data?.id ? (
+          <div role="status" className="space-y-3 py-2 text-sm">
+            <p>{t('namespaceTransfer.sent')}</p>
+            <Link
+              to="/dashboard/review-progress"
+              search={{ type: 'NAMESPACE_TRANSFER', namespaceTransfer: transferMutation.data.id }}
+              className="text-primary underline underline-offset-4"
+              onClick={() => handleOpenChange(false)}
+            >{t('namespaceTransfer.viewRequest')}</Link>
+          </div>
+        ) : <>
         <div className="space-y-4 py-2">
           <div className="rounded-lg border border-amber-500/20 bg-amber-500/10 p-3 text-sm text-amber-700 dark:text-amber-400">
-            {t('members.transferWarning')}
+            {t('namespaceTransfer.submitWarning')}
           </div>
 
           <div className="space-y-2">
@@ -135,13 +142,14 @@ export function TransferOwnershipDialog({ namespace, members, children }: Transf
           </Button>
           <Button data-analytics-id="namespace.ownership.confirm"
             type="button"
-            variant="destructive"
+            variant="default"
             onClick={handleTransfer}
             disabled={!canConfirm || transferMutation.isPending}
           >
-            {transferMutation.isPending ? t('members.transferring') : t('dialog.confirm')}
+            {transferMutation.isPending ? t('members.transferring') : t('namespaceTransfer.submit')}
           </Button>
         </DialogFooter>
+        </>}
       </DialogContent>
     </Dialog>
   )
