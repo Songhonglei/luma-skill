@@ -155,12 +155,12 @@
   "description": "Native SkillHub browsing and local skill management for DeepSeek Harness",
   "repository": {
     "type": "git",
-    "url": "https://github.com/iflytek/skillhub.git",
-    "directory": "plugins/dsh"
+    "url": "https://github.com/Songhonglei/luma-skill.git",
+    "directory": "skill-hub/plugins/dsh"
   },
-  "homepage": "https://github.com/iflytek/skillhub/tree/main/plugins/dsh#readme",
+  "homepage": "https://github.com/Songhonglei/luma-skill/tree/main/skill-hub/plugins/dsh#readme",
   "bugs": {
-    "url": "https://github.com/iflytek/skillhub/issues"
+    "url": "https://github.com/Songhonglei/luma-skill/issues"
   },
   "publishConfig": {
     "access": "public"

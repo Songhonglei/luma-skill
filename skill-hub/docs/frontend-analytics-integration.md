@@ -122,19 +122,12 @@ product 只接受小写字母开头，后接小写字母、数字或下划线，
 `--ref`（或环境变量 `SKILLHUB_REF`）固定文件来源，`--version` 单独选择 SkillHub 镜像标签；两者需匹配，不能把文件版本当作镜像版本。
 `runtime.sh` 从 GitHub raw 获取 `compose.release.yml`、`.env.release.example`，在启用时获取
 `compose.release.analytics.yml`，在部署统计平台时获取 `compose.analytics-umami.yml`。
-这些文件保存在 `--home` 指定目录。新版脚本在默认 `--aliyun` 模式下，仅三个核心文件继续来自 OSS；
-两个统计 Compose 文件改为通过 `gh-proxy.org` 按 `--ref`／`SKILLHUB_REF` 下载，默认 `main`，
-不维护额外的提交或哈希清单。每次按需重新下载；代理可能有缓存，生产环境应固定已审核 tag 或提交，
-并设置匹配的镜像 `--version`。下载失败、空响应或明显格式错误即停止，保留原目标文件，不回退其他 ref。
-基础格式检查不等于完整 YAML 校验或来源真实性校验，使用代理须信任第三方。
-显式 `SKILLHUB_RAW_BASE` 及普通 GitHub raw 模式保持原有行为。
-此行为需要部署新版安装器；已发布旧 tag 的脚本不会自动改变。不能假定 GitHub 的 `--ref`
-会固定 OSS 核心文件。生产环境先锁定版本、备份数据，核对管理端访问控制。
+这些文件保存在 `--home` 指定目录。统计扩展和主部署清单使用同一 Luma 源码或所配置的文件来源。
 
 ```sh
 export SKILLHUB_REF="<包含本功能的已审核tag或提交SHA>"
 export SKILLHUB_VERSION="<与该版本匹配的已发布镜像标签>"
-curl -fsSL "https://raw.githubusercontent.com/iflytek/skillhub/$SKILLHUB_REF/scripts/runtime.sh" -o runtime.sh
+curl -fsSL "https://raw.githubusercontent.com/Songhonglei/luma-skill/$SKILLHUB_REF/skill-hub/scripts/runtime.sh" -o runtime.sh
 sh runtime.sh up --home "$HOME/skillhub-runtime"
 sh runtime.sh analytics-up --home "$HOME/skillhub-runtime"
 ```
@@ -221,7 +214,7 @@ PVC 独立于 SkillHub Release；更新 Umami 镜像或密钥须单独滚动统�
 Postgres 大版本升级先备份数据库并按其升级流程迁移。删除 Deployment 不删除 PVC；
 删除 namespace/PVC 会删除数据，须先做可恢复备份。
 
-以下针对已安装的 SkillHub Release。首次安装先按 [Chart README](https://github.com/iflytek/skillhub/blob/main/charts/skillhub/README.md) 完成业务安装，
+以下针对已安装的 SkillHub Release。首次安装先按 [Chart README](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/charts/skillhub/README.md) 完成业务安装，
 已有平台可跳过上面的自建平台步骤。保留安装时的生产 values 和固定 Secret，在原 values 中增加以下内容：
 
 ```yaml
@@ -370,7 +363,7 @@ runtime 升级时先备份 `.env.release`、`analytics/.env` 和数据库，下�
 `SKILLHUB_REF` 和匹配的 `SKILLHUB_VERSION`；`pull` 只拉业务镜像，`analytics-pull` 只拉统计镜像，拉取不替换运行容器。
 分别运行 `up` 与 `analytics-up` 才应用变化，沿用原凭证和项目标识。不要以删除配置重建作为升级方法。
 
-升级先比较[manifest](https://github.com/iflytek/skillhub/blob/main/docs/frontend-analytics-manifest.json)，已有 ID 含义冻结，新 ID 不自动加入默认规则。
+升级先比较[manifest](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/docs/frontend-analytics-manifest.json)，已有 ID 含义冻结，新 ID 不自动加入默认规则。
 消失的配置 ID 不再触发。SDK 固定 Umami 3.4.1；升级需重测真实 payload、stop、并发和
 根/子路径业务。回滚 Web 镜像要同时使用该版本支持的配置；先关闭统计最稳妥。
 

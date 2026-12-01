@@ -10,12 +10,14 @@ fi
 
 SKILLHUB_REF="${SKILLHUB_REF:-main}"
 CUSTOM_RAW_BASE="${SKILLHUB_RAW_BASE:-}"
+SOURCE_DIR=""
+SOURCE_BUILD=false
 SKILLHUB_HOME_DEFAULT="${TMPDIR:-/tmp}/skillhub-runtime"
 SKILLHUB_HOME="${SKILLHUB_HOME:-$SKILLHUB_HOME_DEFAULT}"
 SKILLHUB_VERSION_VALUE="${SKILLHUB_VERSION:-}"
 SKILLHUB_PUBLIC_BASE_URL_VALUE="${SKILLHUB_PUBLIC_BASE_URL:-}"
-SKILLHUB_ALIYUN_REGISTRY="${SKILLHUB_ALIYUN_REGISTRY:-crpi-ptu2rqimrigtq0qx.cn-hangzhou.personal.cr.aliyuncs.com}"
-SKILLHUB_ALIYUN_NAMESPACE="${SKILLHUB_ALIYUN_NAMESPACE:-skill_hub}"
+SKILLHUB_ALIYUN_REGISTRY="${SKILLHUB_ALIYUN_REGISTRY:-}"
+SKILLHUB_ALIYUN_NAMESPACE="${SKILLHUB_ALIYUN_NAMESPACE:-}"
 SKILLHUB_MIRROR_REGISTRY_VALUE="${SKILLHUB_MIRROR_REGISTRY:-}"
 SKILLHUB_SERVER_IMAGE_VALUE="${SKILLHUB_SERVER_IMAGE:-}"
 SKILLHUB_WEB_IMAGE_VALUE="${SKILLHUB_WEB_IMAGE:-}"
@@ -154,7 +156,7 @@ Business Logs (default off):
 
 Options:
   --version <tag>       Use a specific image tag, for example v0.1.0
-  --aliyun              Use the configured Aliyun mirror registry
+  --aliyun              Use explicitly configured Aliyun mirror images
   --mirror-registry <r> Use mirrored images from <registry>/<namespace>
   --home <dir>          Store runtime files in a specific directory
   --ref <git-ref>       Download runtime files from a specific Git ref
@@ -175,14 +177,20 @@ EOF
   esac
 done
 
-if [ "$USE_ALIYUN" = "true" ]; then
-  SKILLHUB_RAW_BASE="${SKILLHUB_RAW_BASE:-https://imageless.oss-cn-beijing.aliyuncs.com}"
-  RUNTIME_SCRIPT_URL="$SKILLHUB_RAW_BASE/runtime.sh"
-  echo "Using Aliyun OSS for runtime files: $SKILLHUB_RAW_BASE"
-else
-  SKILLHUB_RAW_BASE="${SKILLHUB_RAW_BASE:-https://raw.githubusercontent.com/iflytek/skillhub/$SKILLHUB_REF}"
-  RUNTIME_SCRIPT_URL="$SKILLHUB_RAW_BASE/scripts/runtime.sh"
-  echo "Using GitHub raw for runtime files: $SKILLHUB_RAW_BASE"
+SKILLHUB_RAW_BASE="${SKILLHUB_RAW_BASE:-https://raw.githubusercontent.com/Songhonglei/luma-skill/$SKILLHUB_REF/skill-hub}"
+RUNTIME_SCRIPT_URL="$SKILLHUB_RAW_BASE/scripts/runtime.sh"
+case "$CUSTOM_RAW_BASE" in
+  file://*)
+    checkout="${CUSTOM_RAW_BASE#file://}"
+    ;;
+  "")
+    if [ "$EXPLICIT_REF" = "false" ] && [ "$SKILLHUB_REF" = "main" ] && [ -f "$0" ]; then
+      checkout="$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)"
+    fi
+    ;;
+esac
+if [ -n "${checkout:-}" ] && [ -f "$checkout/compose.luma.yml" ] && [ -f "$checkout/server/Dockerfile" ]; then
+  SOURCE_DIR="$checkout"
 fi
 COMPOSE_FILE="$SKILLHUB_HOME/compose.release.yml"
 OVERLAY_FILE="$SKILLHUB_HOME/compose.release.analytics.yml"
@@ -215,49 +223,18 @@ download_file() {
   src="$1"
   dest="$2"
   tmp="$dest.tmp"
-  curl -fsSL "$src" -o "$tmp"
+  curl -q -fsSL --connect-timeout 10 --max-time 60 "$src" -o "$tmp" || { rm -f "$tmp"; return 1; }
   mv "$tmp" "$dest"
 }
 
-download_extension_file() (
-  # Explicit custom sources and GitHub --ref retain their existing semantics.
-  if [ "$USE_ALIYUN" != true ] || [ -n "$CUSTOM_RAW_BASE" ]; then
+fetch_runtime_file() {
+  if [ -n "$SOURCE_DIR" ] && [ -z "$CUSTOM_RAW_BASE" ]; then
+    cp "$SOURCE_DIR/$1" "$2.tmp"
+    mv "$2.tmp" "$2"
+  else
     download_file "$SKILLHUB_RAW_BASE/$1" "$2"
-    exit 0
   fi
-  name="$1"
-  dest="$2"
-  case "$name" in
-    compose.release.analytics.yml|compose.analytics-umami.yml|compose.release.business-logs.yml|compose.business-logs-collector.yml|business-logs-collector.yaml) ;;
-    *) echo "Unsupported optional runtime file" >&2; exit 1 ;;
-  esac
-  url="https://gh-proxy.org/https://raw.githubusercontent.com/iflytek/skillhub/$SKILLHUB_REF/$name"
-  tmp="$(mktemp "$dest.download.XXXXXX")"
-  trap 'rm -f "$tmp"' EXIT
-  trap 'exit 1' HUP INT TERM
-  # Do not load ~/.curlrc (which could attach credentials to the proxy).
-  curl -q -fsSL --proto '=https' --proto-redir '=https' \
-    --connect-timeout 10 --max-time 30 "$url" -o "$tmp"
-  # Reject empty/error pages; this is not full YAML or authenticity validation.
-  if ! awk -v name="$name" '
-    tolower($0) ~ /<!doctype[[:space:]]+html|<html([[:space:]>]|$)/ { bad = 1 }
-    /^services:/ { services = 1 }
-    /^receivers:/ { receivers = 1 }
-    /^exporters:/ { exporters = 1 }
-    /^service:/ { service = 1 }
-    END {
-      if (name == "business-logs-collector.yaml")
-        exit !(receivers && exporters && service && !bad)
-      exit !(services && !bad)
-    }
-  ' "$tmp"; then
-    echo "Invalid optional runtime response: $name; existing file was preserved." >&2
-    exit 1
-  fi
-  # These are public templates, including a config read by a non-root Collector.
-  chmod 644 "$tmp"
-  mv "$tmp" "$dest"
-)
+}
 
 set_env_value() {
   key="$1"
@@ -467,12 +444,12 @@ prepare_runtime_files() {
     ensure_analytics_identity
   fi
   mkdir -p "$SKILLHUB_HOME"
-  download_file "$SKILLHUB_RAW_BASE/compose.release.yml" "$COMPOSE_FILE"
+  fetch_runtime_file compose.release.yml "$COMPOSE_FILE"
   # Fetch the optional overlay only when used.
   if [ "$COMMAND" = "analytics-enable" ] || [ -f "$OVERLAY_FILE" ]; then
-    download_extension_file compose.release.analytics.yml "$OVERLAY_FILE"
+    fetch_runtime_file compose.release.analytics.yml "$OVERLAY_FILE"
   fi
-  download_file "$SKILLHUB_RAW_BASE/.env.release.example" "$ENV_EXAMPLE_FILE"
+  fetch_runtime_file .env.release.example "$ENV_EXAMPLE_FILE"
 
   if [ ! -f "$ENV_FILE" ]; then
     old_umask="$(umask)"
@@ -483,7 +460,7 @@ prepare_runtime_files() {
   secure_env_file
   if [ "$COMMAND" = "business-logs-enable" ] || [ "$COMMAND" = "business-logs-up" ] ||
      [ "$(get_env_value SKILLHUB_BUSINESS_LOGS_NETWORK_ENABLED false)" = "true" ]; then
-    download_extension_file compose.release.business-logs.yml "$BUSINESS_LOGS_OVERLAY_FILE"
+    fetch_runtime_file compose.release.business-logs.yml "$BUSINESS_LOGS_OVERLAY_FILE"
   fi
   migrate_empty_smtp_trust_override
 
@@ -553,8 +530,58 @@ run_compose() {
     ensure_business_logs_network
     set -- -f "$BUSINESS_LOGS_OVERLAY_FILE" "$@"
   fi
+  if [ "$SOURCE_BUILD" = "true" ]; then
+    export LUMA_SKILL_HUB_SOURCE_DIR="$SOURCE_DIR"
+    set -- -f "$SOURCE_DIR/compose.luma.yml" "$@"
+  fi
   # shellcheck disable=SC2086
   $compose_cmd --env-file "$ENV_FILE" -f "$COMPOSE_FILE" "$@"
+}
+
+prepare_application_images() {
+  set --
+  server_image="$(get_env_value SKILLHUB_SERVER_IMAGE localhost/luma-skill-hub/skillhub-server)"
+  web_image="$(get_env_value SKILLHUB_WEB_IMAGE localhost/luma-skill-hub/skillhub-web)"
+  case "$server_image:$web_image" in
+    *ghcr.io/iflytek/skillhub-server*|*ghcr.io/iflytek/skillhub-web*)
+      echo "Set SKILLHUB_SERVER_IMAGE and SKILLHUB_WEB_IMAGE in $ENV_FILE to Luma images. See the deployment guide." >&2
+      return 1 ;;
+  esac
+  image_tag="$(get_env_value SKILLHUB_VERSION local)"
+  case "$server_image" in
+    ""|localhost/luma-skill-hub/skillhub-server) set -- "$@" server ;;
+    *)
+      export LUMA_SKILL_HUB_SERVER_IMAGE="$server_image:$image_tag"
+      export LUMA_SKILL_HUB_SERVER_PULL_POLICY=missing
+      ;;
+  esac
+  case "$web_image" in
+    ""|localhost/luma-skill-hub/skillhub-web) set -- "$@" web ;;
+    *)
+      export LUMA_SKILL_HUB_WEB_IMAGE="$web_image:$image_tag"
+      export LUMA_SKILL_HUB_WEB_PULL_POLICY=missing
+      ;;
+  esac
+  case ",${COMPOSE_PROFILES:-$(get_env_value COMPOSE_PROFILES)}," in
+    *,github-sync,*|*,\*,*)
+      sync_image="$(get_env_value SKILLHUB_GITHUB_SYNC_IMAGE localhost/luma-skill-hub/skillhub-github-sync)"
+      case "$sync_image" in
+        ""|localhost/luma-skill-hub/skillhub-github-sync) set -- "$@" github-sync ;;
+        ghcr.io/iflytek/skillhub-github-sync)
+          echo "Set SKILLHUB_GITHUB_SYNC_IMAGE in $ENV_FILE to a Luma image." >&2
+          return 1 ;;
+        *) export LUMA_SKILL_HUB_SYNC_PULL_POLICY=missing ;;
+      esac
+      ;;
+  esac
+  if [ "$#" -ne 0 ]; then
+    if [ -z "$SOURCE_DIR" ]; then
+      echo "Run scripts/runtime.sh from a Luma Skill Hub checkout or supply both Luma application image repositories with --server-image and --web-image." >&2
+      return 1
+    fi
+    SOURCE_BUILD=true
+    run_compose build "$@"
+  fi
 }
 
 ensure_business_logs_network() {
@@ -567,9 +594,8 @@ ensure_business_logs_network() {
 
 prepare_business_logs_files() {
   mkdir -p "$BUSINESS_LOGS_HOME"
-  # The default Aliyun path uses the same Git ref through the optional-file proxy.
-  download_extension_file compose.business-logs-collector.yml "$BUSINESS_LOGS_COMPOSE_FILE"
-  download_extension_file business-logs-collector.yaml "$BUSINESS_LOGS_HOME/business-logs-collector.yaml"
+  fetch_runtime_file compose.business-logs-collector.yml "$BUSINESS_LOGS_COMPOSE_FILE"
+  fetch_runtime_file business-logs-collector.yaml "$BUSINESS_LOGS_HOME/business-logs-collector.yaml"
   if [ ! -f "$BUSINESS_LOGS_ENV_FILE" ]; then
     old_umask="$(umask)"
     umask 077
@@ -662,8 +688,7 @@ run_analytics_compose() {
 
 prepare_analytics_files() {
   mkdir -p "$ANALYTICS_HOME"
-  # The default Aliyun path uses the same Git ref through the optional-file proxy.
-  download_extension_file compose.analytics-umami.yml "$ANALYTICS_COMPOSE_FILE"
+  fetch_runtime_file compose.analytics-umami.yml "$ANALYTICS_COMPOSE_FILE"
   if [ ! -f "$ANALYTICS_ENV_FILE" ]; then
     old_umask="$(umask)"
     umask 077
@@ -773,11 +798,11 @@ build_runtime_lifecycle_args() {
 }
 
 print_runtime_command() {
-  lifecycle_command="$1"
-  printf '  curl -fsSL %s | sh -s -- %s%s\n' \
-    "$RUNTIME_SCRIPT_URL" \
-    "$lifecycle_command" \
-    "$RUNTIME_LIFECYCLE_ARGS"
+  if [ -n "$SOURCE_DIR" ] && [ -z "$CUSTOM_RAW_BASE" ]; then
+    printf '  sh %s %s%s\n' "$(shell_quote "$SOURCE_DIR/scripts/runtime.sh")" "$1" "$RUNTIME_LIFECYCLE_ARGS"
+  else
+    printf '  curl -fsSL %s | sh -s -- %s%s\n' "$RUNTIME_SCRIPT_URL" "$1" "$RUNTIME_LIFECYCLE_ARGS"
+  fi
 }
 
 build_runtime_lifecycle_args
@@ -789,14 +814,15 @@ prepare_runtime_files
 
 case "$COMMAND" in
   up)
+    prepare_application_images
     run_compose up -d postgres
     ensure_postgres_password_matches_env
     if [ "$DISABLE_SCANNER" = "true" ]; then
       run_compose up -d redis
       wait_for_redis_ready
-      SKILLHUB_SECURITY_SCANNER_ENABLED=false run_compose up -d --no-deps --scale skill-scanner=0 server web
+      SKILLHUB_SECURITY_SCANNER_ENABLED=false run_compose up -d --no-build --no-deps --scale skill-scanner=0 server web
     else
-      run_compose up -d
+      run_compose up -d --no-build
     fi
     PUBLIC_URL="${SKILLHUB_PUBLIC_BASE_URL_VALUE:-http://localhost}"
     cat <<EOF
@@ -836,7 +862,13 @@ EOF
     run_compose logs -f
     ;;
   pull)
-    run_compose pull
+    if [ -n "$SOURCE_DIR" ] &&
+       [ "$(get_env_value SKILLHUB_SERVER_IMAGE localhost/luma-skill-hub/skillhub-server)" = "localhost/luma-skill-hub/skillhub-server" ] &&
+       [ "$(get_env_value SKILLHUB_WEB_IMAGE localhost/luma-skill-hub/skillhub-web)" = "localhost/luma-skill-hub/skillhub-web" ]; then
+      run_compose pull postgres redis skill-scanner
+    else
+      run_compose pull
+    fi
     ;;
   business-logs-up)
     prepare_business_logs_files

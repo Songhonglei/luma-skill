@@ -8,7 +8,7 @@ describe('registry-service', () => {
     expect(resolveRegistry({}, { SKILLHUB_REGISTRY: 'https://env.example.com' }, { registry: 'https://config.example.com' }))
       .toBe('https://env.example.com')
     expect(resolveRegistry({}, {}, { registry: 'https://config.example.com' })).toBe('https://config.example.com')
-    expect(resolveRegistry({}, {}, {})).toBe('https://skill.xfyun.cn')
+    expect(() => resolveRegistry({}, {}, {})).toThrow('Set --registry or SKILLHUB_REGISTRY')
   })
 
   test('resolves token by cli arg, env, credentials order', () => {

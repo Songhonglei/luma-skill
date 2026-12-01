@@ -106,13 +106,13 @@ grep -Fq "curl -fsSL file://$REPO_ROOT/scripts/runtime.sh | sh -s -- pull --vers
 home_aliyun="$tmp/aliyun"
 stdout_aliyun="$tmp/aliyun.out"
 mkdir -p "$home_aliyun"
-run_runtime "$home_aliyun" "$bin_dir" "$stdout_aliyun" --aliyun
+SKILLHUB_ALIYUN_REGISTRY=mirror.example.test SKILLHUB_ALIYUN_NAMESPACE=luma \
+  run_runtime "$home_aliyun" "$bin_dir" "$stdout_aliyun" --aliyun
 
-grep -Fq "curl -fsSL file://$REPO_ROOT/runtime.sh | sh -s -- down --aliyun --version sha-test --home $home_aliyun --public-url http://localhost" "$stdout_aliyun" \
-  || fail "Aliyun runtime should preserve the root runtime.sh URL and --aliyun source mode"
-if grep -Fq "file://$REPO_ROOT/scripts/runtime.sh" "$stdout_aliyun"; then
-  fail "Aliyun runtime must not print the GitHub scripts/runtime.sh path"
-fi
+grep -Fq "curl -fsSL file://$REPO_ROOT/scripts/runtime.sh | sh -s -- down --aliyun --version sha-test --home $home_aliyun --public-url http://localhost" "$stdout_aliyun" \
+  || fail "Mirror mode should retain the configured Luma source and --aliyun"
+grep -Fq 'SKILLHUB_SERVER_IMAGE=mirror.example.test/luma/skillhub-server' "$home_aliyun/.env.release" \
+  || fail "Mirror mode should use the explicit image repository"
 
 home_ref="$tmp/ref"
 stdout_ref="$tmp/ref.out"
@@ -148,7 +148,7 @@ run_runtime "$home_no_scanner" "$bin_dir" "$stdout_no_scanner" --no-scanner
 
 grep -Fq "SKILLHUB_SECURITY_SCANNER_ENABLED=false" "$home_no_scanner/.env.release" \
   || fail "runtime should persist scanner disabled state for --no-scanner"
-grep -Fq -- "up -d --no-deps --scale skill-scanner=0 server web" "$home_no_scanner/docker.log" \
+grep -Fq -- "up -d --no-build --no-deps --scale skill-scanner=0 server web" "$home_no_scanner/docker.log" \
   || fail "runtime --no-scanner should start server/web without waiting on scanner dependencies"
 
 echo "runtime-secret-test passed"

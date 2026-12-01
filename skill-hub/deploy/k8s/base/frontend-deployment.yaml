@@ -16,7 +16,7 @@ spec:
     spec:
       containers:
         - name: web
-          image: ghcr.io/iflytek/skillhub-web:edge
+          image: localhost/luma-skill-hub/skillhub-web:local
           imagePullPolicy: IfNotPresent
           env:
             - name: SKILLHUB_API_UPSTREAM

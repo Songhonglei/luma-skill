@@ -234,9 +234,11 @@ When rolling back to an older manifest without this detection, keep the current 
 
 | Component | Image |
 |---|---|
-| Backend | ghcr.io/iflytek/skillhub-server:latest |
-| Frontend | ghcr.io/iflytek/skillhub-web:latest |
-| Scanner | ghcr.io/iflytek/skillhub-scanner:latest |
+| Backend | localhost/luma-skill-hub/skillhub-server:local |
+| Frontend | localhost/luma-skill-hub/skillhub-web:local |
+| Scanner | ghcr.io/iflytek/skillhub-scanner:v0.2.28 |
+
+Load the Luma images on cluster nodes or set `images` in a Kustomize overlay to a reachable registry and a pinned tag. The scanner has its own fixed upstream tag.
 | PostgreSQL | postgres:16-alpine |
 | Redis | redis:7-alpine |
 

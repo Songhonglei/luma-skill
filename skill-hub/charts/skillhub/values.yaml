@@ -6,8 +6,8 @@
 # 镜像配置
 # ============================================================================
 images:
-  registry: ghcr.io/iflytek
-  tag: ""
+  registry: localhost/luma-skill-hub
+  tag: "local"
   pullPolicy: IfNotPresent
 
 nameOverride: ""
@@ -48,7 +48,7 @@ notificationEmail:
   fromName: SkillHub
 
 builtinSkills:
-  enabled: true
+  enabled: false
 
 # ============================================================================
 # Ingress 配置
@@ -528,8 +528,8 @@ scanner:
   replicaCount: 1
   maxUploadSizeBytes: 110100480
   image:
-    registry: ""
-    tag: ""
+    registry: ghcr.io/iflytek
+    tag: "v0.2.28"
 
   service:
     port: 8000

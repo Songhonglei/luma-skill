@@ -120,8 +120,8 @@ The ClawHub CLI `0.23.3` publishing protocol is not compatible with SkillHub. Us
 ```bash
 export SKILLHUB_REGISTRY=https://skillhub.your-company.com
 export SKILLHUB_TOKEN=YOUR_API_TOKEN
-npx @astron-team/skillhub@latest publish ./my-skill --namespace global
-npx @astron-team/skillhub@latest publish ./my-skill --namespace my-space
+skillhub publish ./my-skill --namespace global
+skillhub publish ./my-skill --namespace my-space
 ```
 
 Notes:
@@ -387,6 +387,5 @@ curl "https://skillhub.your-company.com/api/v1/search?q=test"
 ## Support
 
 For questions or suggestions:
-- 📖 Full Documentation: https://zread.ai/iflytek/skillhub
-- 💬 GitHub Discussions: https://github.com/iflytek/skillhub/discussions
-- 🐛 Submit Issues: https://github.com/iflytek/skillhub/issues
+- 📖 Full Documentation: https://songhonglei.github.io/luma-skill/skill-hub/
+- 🐛 Submit Issues: https://github.com/Songhonglei/luma-skill/issues

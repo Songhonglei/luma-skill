@@ -42,7 +42,7 @@ To protect contributors and users, it should:
 - pass package validation, security review, and at least one realistic usage test.
 
 You can start by
-[opening an issue](https://github.com/iflytek/skillhub/issues/new/choose) with the source
+[opening an issue](https://github.com/Songhonglei/luma-skill/issues/new/choose) with the source
 URL and the problem the Skill solves. A complete pull request should:
 
 1. add the reviewed package under `builtin-skills/skills/<slug>/`, including `SKILL.md`,

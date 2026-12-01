@@ -76,12 +76,15 @@ GitHub 仓库归档下载上限为 20 MiB，技能包还受解压大小及文件
 
 ## CLI
 
-页面提供可复制的 `skillhub` 命令。可安装兼容的上游 npm 包，也可以[从源码构建当前 CLI](cli/RELEASE.md)。使用 Luma 实例时显式指定 Registry。需要私有空间访问时，在 Hub 创建对应权限的 API Token。
+页面提供可复制的 `skillhub` 命令。从本仓库[构建 CLI](cli/RELEASE.md)，然后指定自己的 Registry。
 
 ```sh
-npm install --global @astron-team/skillhub
+make cli-install build-cli
+npm install --global "$PWD/cli"
 skillhub search calendar --registry http://127.0.0.1:18080
 ```
+
+远程实例可设置 `SKILLHUB_REGISTRY`。DSH 插件也需配置实例地址，见[接入说明](plugins/dsh/README.md)。
 
 ## Python 客户端
 
@@ -101,7 +104,7 @@ pnpm build
 - [文档总览](docs/README.md)与[界面改版记录](docs/luma-enterprise-plan.md)
 - [本机试点交付与验收](docs/luma-pilot-delivery.md)
 - [部署配置参考](docs/09-deployment.md)
-- [上游源码与许可](UPSTREAM.md)
+- [上游源码与许可](UPSTREAM.md) · [报告安全问题](SECURITY.md)
 
 ### 预览落地页
 

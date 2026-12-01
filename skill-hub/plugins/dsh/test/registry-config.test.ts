@@ -7,8 +7,8 @@ import type { SkillHubConfig } from '../src/host/types.ts';
 const base: SkillHubConfig = { registryUrl: 'https://a.example', detailTabs: { versions: 'auto', reviews: 'hide', securityAudit: 'show' },
   savedRegistries: [{ name: 'A', url: 'https://a.example/' }, { name: 'B', url: 'https://b.example' }] };
 describe('saved registry configuration', () => {
-  test('legacy default, custom source and explicit disconnect survive schema resolution', () => {
-    expect(Config({}).get()).toMatchObject({ registryUrl: 'https://skill.xfyun.cn', savedRegistries: [] });
+  test('empty default, custom source and explicit disconnect survive schema resolution', () => {
+    expect(Config({}).get()).toMatchObject({ registryUrl: '', savedRegistries: [] });
     expect(Config({ registryUrl: '' }).get().registryUrl).toBe('');
     const custom = Config({ registryUrl: 'https://custom.example' }).get();
     expect(savedRegistryOptions(custom)).toEqual([{ name: '当前来源', url: 'https://custom.example' }]);
@@ -29,7 +29,7 @@ describe('saved registry configuration', () => {
       .toEqual([{ name: 'nested', url: 'https://a.example/team' }]);
     expect(savedRegistryOptions(base)).toHaveLength(2);
   });
-  test.each(['file:///tmp/skills', 'https://user:pass@a.example', 'https://a.example?token=x', 'https://a.example#fragment', 'invalid'])('rejects unsafe saved address %s', url => {
+  test.each(['https://skill.xfyun.cn', 'file:///tmp/skills', 'https://user:pass@a.example', 'https://a.example?token=x', 'https://a.example#fragment', 'invalid'])('rejects unsafe saved address %s', url => {
     expect(() => validateRegistryConfig({ ...base, savedRegistries: [{ name: 'bad', url }] })).toThrow();
   });
   test('Host configuration survives JSON serialization and the settings client rehydrate/validate boundary', () => {

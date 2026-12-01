@@ -9,14 +9,14 @@
     "skills",
     "cli"
   ],
-  "homepage": "https://github.com/iflytek/skillhub#readme",
+  "homepage": "https://github.com/Songhonglei/luma-skill/tree/main/skill-hub/cli#readme",
   "bugs": {
-    "url": "https://github.com/iflytek/skillhub/issues"
+    "url": "https://github.com/Songhonglei/luma-skill/issues"
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/iflytek/skillhub.git",
-    "directory": "cli"
+    "url": "https://github.com/Songhonglei/luma-skill.git",
+    "directory": "skill-hub/cli"
   },
   "license": "Apache-2.0",
   "author": "iFLYTEK",

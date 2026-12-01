@@ -1,3 +1,4 @@
+import { isUpstreamRegistry } from './registry-source.js';
 import { z } from 'zod';
 import type { SkillFileEntry, SkillFileList, SkillFilePreview } from './types.js';
 import { isPreviewableText, isRegistryFilePath, MAX_SKILL_PREVIEW_BYTES, MAX_SKILL_PREVIEW_FILES } from './skill-files.js';
@@ -96,7 +97,7 @@ export class RegistryAdapter {
     let url: URL;
     try { url = new URL(source); }
     catch { throw new RegistryError('INVALID_SOURCE', false); }
-    if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash) {
+    if (isUpstreamRegistry(url.hostname) || !['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash) {
       throw new RegistryError('INVALID_SOURCE', false);
     }
     this.source = url.href.replace(/\/+$/u, '');

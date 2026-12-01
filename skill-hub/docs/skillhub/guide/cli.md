@@ -25,20 +25,19 @@ SkillHub CLI 是 SkillHub 的第一方命令行工具，用于搜索、安装、
 
 ## 安装
 
+在 Luma 源码的 `skill-hub` 目录执行。
+
 ```bash
-# 通过 npm 全局安装
-npm install -g @astron-team/skillhub
-
-# 或使用 npx 直接运行（无需安装）
-npx @astron-team/skillhub@latest version
-
-# 或通过 Bun 全局安装
-bun add -g @astron-team/skillhub
+make cli-install build-cli
+npm install --global "$PWD/cli"
+skillhub version
 ```
 
 ## 快速开始
 
 ```bash
+export SKILLHUB_REGISTRY=https://skills.example.com
+
 # 登录
 skillhub login
 
@@ -62,7 +61,7 @@ skillhub publish ./my-skill --namespace myspace
 1. `--registry <url>` 命令行参数
 2. `SKILLHUB_REGISTRY` 环境变量
 3. 用户配置文件 `~/.skillhub/config.json` 中的 `registry` 字段
-4. 默认值 `https://skill.xfyun.cn`
+未配置地址时需指定 Luma 实例地址。
 
 ```bash
 # 临时使用其他 registry
@@ -251,7 +250,7 @@ DeepSeek Harness 从最近的 Git 仓库根目录解析项目技能，而 SkillH
 
 ```json
 {
-  "registry": "https://skill.xfyun.cn",
+  "registry": "https://skills.example.com",
   "namespace": "global",
   "slug": "pdf-parser",
   "version": "1.0.0",
@@ -374,19 +373,7 @@ skillhub publish ./my-skill --namespace myspace --visibility private
 提交被服务端接受后会输出当前状态和技能详情页 URL。`SCANNING`、`PENDING_REVIEW` 表示异步处理尚未完成；请在详情页确认最终发布状态。
 
 ## 自更新
-
-```bash
-# 检查是否有新版本
-skillhub update --check
-
-# 执行更新
-skillhub update
-```
-
-更新机制：
-- 通过 npm 全局安装：自动执行 `npm install -g @astron-team/skillhub@latest`
-- 通过 Bun 全局安装：自动执行 `bun add -g @astron-team/skillhub@latest`
-- 通过 npx 运行：提示手动更新命令
+更新 Luma 源码后，重新运行 `make cli-install build-cli`。
 - 未知安装方式：提示手动更新
 
 ## 环境变量
@@ -409,7 +396,7 @@ skillhub update
 
 ```json
 {
-  "registry": "https://skill.xfyun.cn",
+  "registry": "https://skills.example.com",
   "defaultAgent": "codex",
   "lastUpdateCheckAt": "2026-04-28T06:00:00.000Z"
 }
@@ -420,7 +407,7 @@ skillhub update
 ```json
 {
   "tokens": {
-    "https://skill.xfyun.cn": "sk_xxx",
+    "https://skills.example.com": "sk_xxx",
     "https://skillhub.example.com": "sk_yyy"
   }
 }
@@ -459,7 +446,7 @@ skillhub doctor --json
   "message": "error message",
   "exitCode": 2,
   "details": {
-    "registry": "https://skill.xfyun.cn",
+    "registry": "https://skills.example.com",
     "next": "run `skillhub login`"
   }
 }
@@ -655,7 +642,7 @@ skillhub login --token sk_xxx
 
 ```bash
 # 检查 registry 是否可访问
-curl 'https://skill.xfyun.cn/api/cli/v1/skills/search?q=test&limit=1'
+curl 'https://skills.example.com/api/cli/v1/skills/search?q=test&limit=1'
 
 # 使用其他 registry
 skillhub search test --registry https://skillhub.example.com
@@ -710,9 +697,9 @@ skillhub list
 
 ## 相关链接
 
-- [SkillHub 主页](https://skill.xfyun.cn)
-- [GitHub 仓库](https://github.com/iflytek/skillhub)
-- [问题反馈](https://github.com/iflytek/skillhub/issues)
+- [Luma Skill Hub](https://songhonglei.github.io/luma-skill/skill-hub/)
+- [GitHub 仓库](https://github.com/Songhonglei/luma-skill)
+- [问题反馈](https://github.com/Songhonglei/luma-skill/issues)
 
 ## 许可证
 

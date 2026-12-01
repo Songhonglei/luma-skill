@@ -10,12 +10,12 @@ Luma Skill Hub 源自 iFlytek SkillHub v0.2.28。原始提交和 Apache-2.0 许�
 | PostgreSQL、Redis | 持久化业务、会话、缓存和异步任务 | [Compose 环境模板](../.env.release.example)。保留 PostgreSQL 及技能文件备份 |
 | Node.js、pnpm、React、Vite、Nginx | 构建和提供 Web 界面、代理 API | [Web manifest](../web/package.json)、[锁文件](../web/pnpm-lock.yaml)、[镜像构建文件](../web/Dockerfile) |
 | TanStack、Radix、i18next、Markdown 和图表工具 | Web 请求状态、导航、交互、翻译及文档预览 | Web manifest 和锁文件，包括按需加载模块与传递依赖 |
-| Scanner、Cisco AI Skill Scanner | 扫描上传的技能和文件 | 发布 Compose 默认拉取上游 Scanner 镜像。源码构建使用 [Scanner Dockerfile](../scanner/Dockerfile) |
+| Scanner、Cisco AI Skill Scanner | 扫描上传的技能和文件 | Compose、Helm 和 Kustomize 默认固定为 `ghcr.io/iflytek/skillhub-scanner:v0.2.28`。Compose 用 `SKILLHUB_SCANNER_VERSION` 独立锁定标签。源码构建使用 [Scanner Dockerfile](../scanner/Dockerfile) |
 | Node.js、Bun、CLI 库 | 构建、连接实例与本地安装技能 | [CLI manifest](../cli/package.json)、[锁文件](../cli/bun.lock)。上游 npm 包是兼容分发选项 |
 | VitePress、Vue | 构建中英文使用指南和落地页 | [文档 manifest](skillhub/package.json)、[锁文件](skillhub/package-lock.json)。仅用于文档构建 |
 | Python、Requests | Python 示例客户端对接 Registry | [包元数据](../examples/python/pyproject.toml)。与服务端部署独立 |
 
-Docker 基础镜像、GHCR Scanner 镜像和安装依赖的包仓库用于构建或部署，内网可通过镜像同步及仓库代理提供。依赖明细和版本以清单及锁文件为准。
+Server、Web 和可选 GitHub 同步镜像由 Luma 源码构建。Docker 基础镜像、固定标签的上游 Scanner 和包仓库用于构建或部署，内网可通过镜像同步及仓库代理提供。依赖明细和版本以清单及锁文件为准。
 
 ## 可选出站连接
 
@@ -23,10 +23,10 @@ Docker 基础镜像、GHCR Scanner 镜像和安装依赖的包仓库用于构建
 | --- | --- | --- |
 | 外链导入 | 用户提交公开技能链接时 | GitHub、ClawHub、腾讯 SkillHub、Skills.sh 及其下载服务 |
 | GitHub 同步 | 运营者配置启用且主动采集时 | GitHub API 与归档服务。可选 Go worker 用于抓取和分析仓库。 [同步运维](github-sync-operations.md) |
-| 内置技能 | 启用内置技能安装且需要导入时 | [清单](../server/skillhub-app/src/main/resources/builtin-skills/manifest.json)内的上游 ZIP 地址。可用 `SKILLHUB_BUILTIN_SKILLS_ENABLED=false` 关闭 |
+| 内置技能 | 部署方显式启用内置技能安装后 | [清单](../server/skillhub-app/src/main/resources/builtin-skills/manifest.json)内的上游 ZIP 地址。默认关闭，使用 `SKILLHUB_BUILTIN_SKILLS_ENABLED=true` 启用 |
 | SMTP、企业 SSO、S3 | 在部署配置中启用相应功能 | 部署方配置的邮箱、身份提供方和存储端点。基础自托管可使用本地账户及本地文件卷 |
 | 头像机器审核和统计 | 部署方选用服务并启用 | 由实例配置指定。 [头像审核](skillhub/guide/avatar-moderation-configuration.md)、[统计](frontend-analytics-integration.md) |
-| OpenClaw、Hermes、DeepSeek Harness | 用户配置 Agent 或安装可选插件 | Agent 自己的运行环境和指定 Registry。内置 CLI 和 DSH 兼容默认可指向上游站点，使用 Luma 实例时显式配置目标 |
+| OpenClaw、Hermes、DeepSeek Harness | 用户配置 Agent 或安装可选插件 | Agent 自己的运行环境和指定 Registry。Luma 源码构建的 CLI 和 DSH 需要自己的实例地址。上游旧地址停用，历史安装记录保留 |
 | 指标与追踪 | 运维启用转发或采集时 | 部署方指定的 OTLP、Prometheus 或追踪端点。 [可观测性指南](observability-developer-guide.md) |
 
 ## 随源码分发的资源

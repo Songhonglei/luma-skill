@@ -1,6 +1,6 @@
 services:
   skill-scanner:
-    image: ${SKILLHUB_SCANNER_IMAGE:-ghcr.io/iflytek/skillhub-scanner}:${SKILLHUB_VERSION:-latest}
+    image: ${SKILLHUB_SCANNER_IMAGE:-ghcr.io/iflytek/skillhub-scanner}:${SKILLHUB_SCANNER_VERSION:-v0.2.28}
     restart: unless-stopped
     environment:
       SKILL_SCANNER_LLM_API_KEY: ${SKILL_SCANNER_LLM_API_KEY:-}
@@ -48,7 +48,7 @@ services:
 
   # A named volume masks the app-owned directory created in server/Dockerfile.
   storage-permissions:
-    image: ${SKILLHUB_SERVER_IMAGE:-ghcr.io/iflytek/skillhub-server}:${SKILLHUB_VERSION:-latest}
+    image: ${SKILLHUB_SERVER_IMAGE:-localhost/luma-skill-hub/skillhub-server}:${SKILLHUB_VERSION:-local}
     user: "0:0"
     entrypoint: ["chown", "100:101", "/var/lib/skillhub/storage"]
     restart: "no"
@@ -60,7 +60,7 @@ services:
       - skillhub_storage:/var/lib/skillhub/storage
 
   server:
-    image: ${SKILLHUB_SERVER_IMAGE:-ghcr.io/iflytek/skillhub-server}:${SKILLHUB_VERSION:-latest}
+    image: ${SKILLHUB_SERVER_IMAGE:-localhost/luma-skill-hub/skillhub-server}:${SKILLHUB_VERSION:-local}
     restart: unless-stopped
     ports:
       - "${API_PORT:-8080}:8080"
@@ -115,7 +115,7 @@ services:
       SKILLHUB_SECURITY_SCANNER_READ_TIMEOUT: ${SKILLHUB_SECURITY_SCANNER_READ_TIMEOUT:-900000}
       SKILLHUB_SECURITY_SCANNER_RETRY_MAX: ${SKILLHUB_SECURITY_SCANNER_RETRY_MAX:-3}
       SKILLHUB_SCAN_STREAM_RECLAIM_MIN_IDLE: ${SKILLHUB_SCAN_STREAM_RECLAIM_MIN_IDLE:-PT16M}
-      SKILLHUB_BUILTIN_SKILLS_ENABLED: ${SKILLHUB_BUILTIN_SKILLS_ENABLED:-true}
+      SKILLHUB_BUILTIN_SKILLS_ENABLED: ${SKILLHUB_BUILTIN_SKILLS_ENABLED:-false}
       SKILLHUB_AUTH_DIRECT_ENABLED: ${SKILLHUB_AUTH_DIRECT_ENABLED:-false}
       SKILLHUB_ACTUATOR_EXPOSURE_INCLUDE: ${SKILLHUB_ACTUATOR_EXPOSURE_INCLUDE:-health,info}
       SKILLHUB_TRACING_MODE: ${SKILLHUB_TRACING_MODE:-none}
@@ -212,7 +212,7 @@ services:
       start_period: 60s
 
   web:
-    image: ${SKILLHUB_WEB_IMAGE:-ghcr.io/iflytek/skillhub-web}:${SKILLHUB_VERSION:-latest}
+    image: ${SKILLHUB_WEB_IMAGE:-localhost/luma-skill-hub/skillhub-web}:${SKILLHUB_VERSION:-local}
     restart: unless-stopped
     ports:
       - "${WEB_PORT:-80}:80"
@@ -239,7 +239,7 @@ services:
 
   github-sync:
     profiles: [github-sync]
-    image: ${SKILLHUB_GITHUB_SYNC_IMAGE:-ghcr.io/iflytek/skillhub-github-sync}:${SKILLHUB_VERSION:-latest}
+    image: ${SKILLHUB_GITHUB_SYNC_IMAGE:-localhost/luma-skill-hub/skillhub-github-sync}:${SKILLHUB_VERSION:-local}
     restart: unless-stopped
     environment:
       SKILLHUB_GITHUB_SYNC_JAVA_URL: http://server:8080/internal/github-sync/v1

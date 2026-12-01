@@ -35,8 +35,9 @@ Also check proxy body and Scanner upload limits; multipart settings alone do not
 A: Use the first-party CLI:
 
 ```bash
-npm install -g @astron-team/skillhub
-skillhub search pdf
+make cli-install build-cli
+npm install --global "$PWD/cli"
+skillhub search pdf --registry https://skills.example.com
 ```
 
 Follow [Quick Start](./quickstart.html) to select a registry, scope, and Agent. Publishing and restricted resources require login. See [OpenClaw integration](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/docs/openclaw-integration-en.md) for compatibility boundaries; do not mix its publish protocol with SkillHub CLI.
@@ -112,9 +113,9 @@ Expanding the visibility of an already published private skill is a separate pat
 
 Sources: [runtime script](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/scripts/runtime.sh), [new-upload rules](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/skill/service/SkillPublishService.java), and [visibility-change rules](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/skill/service/SkillVisibilityService.java).
 
-## Q: Is SkillHub's security scanning (Skill Scanner) developed in-house by iFLYTEK? What license does it use?
+## Q: What provides security scanning?
 
-A: SkillHub has built-in security scanning. The scanner integration, task orchestration, audit persistence, and deployment integration are implemented by the iFLYTEK team; the underlying scanning service uses Cisco's [cisco-ai-skill-scanner](https://github.com/cisco-ai-defense/skill-scanner) (Apache License 2.0, copyright Cisco).
+A: Luma uses the scanner integration from upstream SkillHub and Cisco's [cisco-ai-skill-scanner](https://github.com/cisco-ai-defense/skill-scanner) (Apache License 2.0, copyright Cisco).
 
 ## Q: Which version of cisco-ai-skill-scanner does SkillHub use?
 
@@ -205,7 +206,7 @@ A:
 - Check the server image version:
 
 ```bash
-docker image inspect ghcr.io/iflytek/skillhub-server:latest --format '{{index .Config.Labels "org.opencontainers.image.version"}}'
+docker image inspect localhost/luma-skill-hub/skillhub-server:local --format '{{index .Config.Labels "org.opencontainers.image.version"}}'
 ```
 
 - Check the CLI version: `skillhub version`.
@@ -310,11 +311,9 @@ Put execution order, member-call instructions and result validation in the **ent
 
 A: You can get help through the following channels:
 
-- **GitHub Issues**: https://github.com/iflytek/skillhub/issues
+- **GitHub Issues**: https://github.com/Songhonglei/luma-skill/issues
 - **Online Docs**: [SkillHub](./index.html)
 - **Documentation**: Refer to the project README.md
-- **Community Discussions**: https://github.com/iflytek/skillhub/discussions
-
 ## Q: What should I do if local development fails to start?
 
 A: When `make dev-all` fails to start the backend, detailed error messages will be displayed. Common issues:

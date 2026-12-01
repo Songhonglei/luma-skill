@@ -59,8 +59,8 @@ run business-logs-disable
 grep -q '^SKILLHUB_BUSINESS_LOGS_ENABLED=false$' "$TMP/home/.env.release" || fail 'disable failed'
 run clean
 [ -f "$TMP/home/.env.release" ] && [ -f "$TMP/home/business-logs/.env" ] || fail 'clean removed operator secrets'
-run business-logs-up --aliyun
-[ -f "$TMP/home/business-logs/business-logs-collector.yaml" ] || fail 'flat OSS retrieval failed'
+SKILLHUB_ALIYUN_REGISTRY=mirror.example.test SKILLHUB_ALIYUN_NAMESPACE=luma run business-logs-up --aliyun
+[ -f "$TMP/home/business-logs/business-logs-collector.yaml" ] || fail 'configured Luma source retrieval failed'
 
 export BUSINESS_LOGS_DEMO_STATE_DIR="$TMP/state" SKILLHUB_BUSINESS_LOGS_DEMO_PORT=14318
 sh "$ROOT/scripts/business-logs-demo.sh" >"$TMP/demo-output"

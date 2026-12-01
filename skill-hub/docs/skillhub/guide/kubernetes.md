@@ -236,9 +236,11 @@ skillhub-storage-s3-secret-key: your-secret-key
 
 | 组件 | 镜像 |
 |---|---|
-| 后端服务 | ghcr.io/iflytek/skillhub-server:latest |
-| 前端服务 | ghcr.io/iflytek/skillhub-web:latest |
-| 扫描器 | ghcr.io/iflytek/skillhub-scanner:latest |
+| 后端服务 | localhost/luma-skill-hub/skillhub-server:local |
+| 前端服务 | localhost/luma-skill-hub/skillhub-web:local |
+| 扫描器 | ghcr.io/iflytek/skillhub-scanner:v0.2.28 |
+
+集群节点需提前加载 Luma 镜像，或用 Kustomize overlay 的 `images` 设置可访问的仓库和固定标签。Scanner 单独固定上游标签。
 | PostgreSQL | postgres:16-alpine |
 | Redis | redis:7-alpine |
 

@@ -84,7 +84,7 @@ docker compose --env-file .env.release -f compose.release.yml up -d --no-deps --
 
 已有环境先在后台关闭业务邮件，再配置 SMTP 并重跑原 up；核对后端健康和 SMTP 配置后，在协调窗口重新启用平台邮件，再用未验邮测试账号获取验证码，或用已验邮测试账号触发新业务事件，验证即时收件、窗口摘要和邮件链接。平台关闭时不能测试通知验证码或业务邮件；重新启用期间，既有合格订阅用户的新事件也可能发信，不能把受控启用当作测试账号隔离。测试失败则再次在后台关闭，按状态排查，不盲目重试 UNKNOWN；通过后恢复测试偏好并按部署安排正常开放。SMTP 更新也影响共用连接的密码重置邮件，两类发件地址分别配置。旧空 SSL_TRUST 由修复脚本清除，明确主机例外保留；不使用空值或通配信任代替 JVM 证书验证。
 
-升级使用匹配的脚本／配置来源与镜像版本；`--ref` 不等于 `--version`。新版安装器的默认 `--aliyun` 模式下，三个核心文件来自 OSS，可选统计／Collector 配置通过代理按 `--ref`／`SKILLHUB_REF` 下载，默认 `main`。生产环境应固定已审核 tag 或提交并配套选择镜像版本，不能仅凭 Git ref 推定 OSS 核心文件版本。代理可能有缓存；基础格式检查不是来源真实性校验，使用代理须信任第三方。显式自定义来源保留原有语义。新版模板不会覆盖现存 `.env.release`，也不会覆盖入库平台策略。关闭邮件不会撤回已授权或已被 SMTP 接受的发送，不要删除队列或数据卷作为停用步骤。
+升级沿用原运行目录，使用同一 Luma 提交的部署文件和应用镜像。通过 `--aliyun` 或 `--mirror-registry` 选择自己的镜像仓库时，配置文件仍来自该 Luma 检出或明确指定的来源。镜像标签、已有 `.env.release` 和库内邮件策略各自维护。关闭邮件后，SMTP 已接受的邮件无法撤回。
 
 完整命令、SMTP 参数、升级保留、密码轮换和故障矩阵见[一键部署邮件接入流程](notification-email.md)；仅密码重置邮件见[SMTP 配置指南](19-smtp-password-reset-email-setup.md)。
 
@@ -282,45 +282,22 @@ SKILLHUB_STORAGE_S3_DISABLE_CHUNKED_ENCODING=true
 docker compose --env-file .env.release -f compose.release.yml up -d --force-recreate server
 ```
 
-### 5.5 镜像标签约定
+### 5.5 镜像来源
 
-- `edge`
-  - `main` 分支最新构建
-  - 用于内部持续验证
-- `vX.Y.Z`
-  - 对应 Git tag
-  - 用于稳定版本交付
-- `latest`
-  - 仅在语义化版本 tag 发布时更新
+Server 和 Web 默认从同一份 Luma 源码构建。启用 GitHub 同步时，同一检出还可构建 `github-sync`。扫描器默认使用上游 `ghcr.io/iflytek/skillhub-scanner:v0.2.28`，由 `SKILLHUB_SCANNER_VERSION` 单独锁定。
 
-推荐：
+使用私有镜像仓库时，将以上 Luma 应用镜像推到自己的仓库，再在 Compose 环境文件或 Helm values 设置仓库和固定标签。Kustomize 通过 overlay 的 `images` 指定镜像名与标签。默认的 `localhost/luma-skill-hub/*:local` 表示本地构建，需要在集群节点加载或替换成可拉取的镜像。
 
-- 默认快速启动：`SKILLHUB_VERSION=latest`
-- 团队内部试用：`SKILLHUB_VERSION=edge`
-- 对外演示或严格可复现环境：固定为某个 `vX.Y.Z`
+## 6 构建与升级
 
-## 6 GitHub Actions 发布流程
+从要部署的 Luma 提交检出源码，在 `skill-hub` 目录运行：
 
-发布工作流文件：`.github/workflows/publish-images.yml`
+```sh
+docker compose --env-file .env.release -f compose.release.yml -f compose.luma.yml build server web
+docker compose --env-file .env.release -f compose.release.yml -f compose.luma.yml up -d --wait
+```
 
-触发条件：
-
-- `release.published`
-- 手动 `workflow_dispatch`
-
-流程：
-
-1. 检出代码
-2. 登录 GHCR
-3. 分别构建 `server`、`web`、`scanner` 与 `github-sync-go` 的 Dockerfile
-4. 推送镜像：
-   - `ghcr.io/iflytek/skillhub-server`
-   - `ghcr.io/iflytek/skillhub-web`
-   - `ghcr.io/iflytek/skillhub-scanner`
-   - `ghcr.io/iflytek/skillhub-github-sync`
-5. 写入 `edge` / `vX.Y.Z` / `latest` / `sha-*` 标签
-6. 同时发布多架构 manifest：`server` / `web` 覆盖 `linux/amd64`、`linux/arm64` 与
-   `linux/riscv64`，`scanner` 与 `github-sync` 覆盖 `linux/amd64`、`linux/arm64`
+若已有实例的 `.env.release` 仍使用上游 Server 或 Web 仓库，把镜像仓库值改为当前部署需要的 Luma 地址。升级沿用原项目名、数据卷和私有配置。预制镜像的标签应与部署脚本和配置所用的 Luma 提交一致。
 
 ## 7 配置管理
 
@@ -548,7 +525,7 @@ stringData:
 
 ```yaml
 images:
-  registry: ghcr.io/iflytek
+  registry: registry.example.com/luma-skill-hub
   tag: <固定发布版本>
   pullPolicy: IfNotPresent
 publicBaseUrl: https://skills.example.com
