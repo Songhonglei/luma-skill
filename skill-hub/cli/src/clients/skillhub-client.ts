@@ -59,7 +59,7 @@ export interface PublishResponse {
   slug: string
   version: string
   visibility: string
-  status: string
+  status?: string
 }
 
 export interface NamespaceSyncItem {

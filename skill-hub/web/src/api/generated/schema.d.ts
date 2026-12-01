@@ -8996,6 +8996,7 @@ export interface components {
             slug?: string;
             version?: string;
             visibility?: string;
+            status?: string;
         };
         ApiResponseCliDryRunResponse: {
             /** Format: int32 */

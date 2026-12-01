@@ -270,6 +270,7 @@ class CliSkillAppServiceTest {
         );
         var mockVersion = org.mockito.Mockito.mock(SkillVersion.class);
         given(mockVersion.getVersion()).willReturn("1.0.0");
+        given(mockVersion.getStatus()).willReturn(SkillVersionStatus.SCANNING);
         given(skillPublishService.publishFromEntries("global", entries, "user-1", SkillVisibility.PUBLIC, Set.of("USER"), false))
                 .willReturn(new SkillPublishService.PublishResult(1L, "test-skill", mockVersion));
 
@@ -279,6 +280,7 @@ class CliSkillAppServiceTest {
         assertEquals("test-skill", response.slug());
         assertEquals("1.0.0", response.version());
         assertEquals("PUBLIC", response.visibility());
+        assertEquals("SCANNING", response.status());
     }
 
     private boolean requiresInstallableLatest(SearchQuery query) {
