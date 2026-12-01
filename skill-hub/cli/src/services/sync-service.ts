@@ -363,7 +363,7 @@ export async function pushSkills(options: {
         path,
         slug: published.slug,
         version: published.version,
-        status,
+        ...(status ? { status } : {}),
         action,
         ...(reviewStatus ? { reviewStatus } : {}),
         ...examples,

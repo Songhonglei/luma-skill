@@ -125,7 +125,7 @@ export async function publishCommand(path: string, options: PublishCommandOption
   }
   return [
     `Submitted successfully: ${result.namespace}/${result.slug}@${result.version}`,
-    `Status: ${result.status}`,
+    ...(result.status ? [`Status: ${result.status}`] : []),
     `Detail: ${detailUrl}`,
     'Check the Web page for final publish or review status.',
     ...(summary ? [summary] : []),
