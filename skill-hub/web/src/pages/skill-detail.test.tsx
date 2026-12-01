@@ -570,7 +570,7 @@ describe('SkillDetailPage', () => {
     await waitFor(() => expect(submitRevocationMock).toHaveBeenCalledWith({ sourceSkillId: 1, reason: 'No longer safe' }))
   })
 
-  it('blocks duplicate revocation and global update actions while revocation is pending', () => {
+  it('blocks duplicate revocation while an existing request is pending', () => {
     routeParams.namespace = 'team-ai'
     useSkillDetailMock.mockReturnValue({
       data: createSkill({ namespace: 'team-ai', canSubmitPromotion: true }),
@@ -594,7 +594,7 @@ describe('SkillDetailPage', () => {
 
     expect(screen.getByText('skillDetail.globalRevocationInReview')).toBeTruthy()
     expect((screen.getByRole('switch', { name: 'skillDetail.promoteToGlobal', checked: true }) as HTMLButtonElement).disabled).toBe(true)
-    expect((screen.getByRole('button', { name: 'skillDetail.submitGlobalUpdate' }) as HTMLButtonElement).disabled).toBe(true)
+    expect(screen.queryByRole('button', { name: 'skillDetail.submitGlobalUpdate' })).toBeNull()
   })
 
   it('keeps revocation available when the source has no published versions left', () => {
