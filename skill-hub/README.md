@@ -63,6 +63,8 @@ skillhub search calendar
 
 也可以运行 `skillhub onboard`，按提示输入远程实例地址。DSH 插件也需配置实例地址，见[接入说明](plugins/dsh/README.md)。
 
+固定版本安装包和 CLI 的下载、校验及安装步骤见[固定版本安装](docs/fixed-release.md)。
+
 ## Python 客户端
 
 [Python 客户端](examples/python/README.md)用于搜索、下载固定版本与提交技能包。可安装 [PyPI](https://pypi.org/project/luma-skill-hub-client/) 或从源码安装。自托管服务仍使用 Docker Compose。

@@ -9,6 +9,8 @@ import shutil
 import socket
 import stat
 import subprocess
+import sys
+import tarfile
 import tempfile
 import urllib.request
 
@@ -41,9 +43,17 @@ def check_login(site, settings):
 if os.environ.get("RUNNER_ENVIRONMENT") != "github-hosted":
     raise SystemExit("Run on a disposable GitHub-hosted runner with exclusive access to the Docker daemon.")
 
+bundle = Path(sys.argv[1]).resolve(strict=True) if len(sys.argv) == 2 else None
 with tempfile.TemporaryDirectory(prefix="luma-landing-smoke-") as raw:
     tmp = Path(raw)
     target = tmp / "luma-skill/skill-hub"
+    if bundle:
+        with tarfile.open(bundle) as archive:
+            archive.extractall(tmp, filter="data")
+        target = tmp / bundle.name.removesuffix(".tar.gz")
+        release = json.loads((target / "release.json").read_text())
+    overlay = "compose.pinned.yml" if bundle else "compose.luma.yml"
+    stage = "pull" if bundle else "build"
     env_file = target / ".env.release"
     docker = shutil.which("docker")
     assert docker
@@ -58,25 +68,38 @@ with tempfile.TemporaryDirectory(prefix="luma-landing-smoke-") as raw:
     shim.mkdir()
     (shim / "docker").write_text(
         "#!/bin/sh\n"
-        "case \" $* \" in *' build server web '*) echo 'Injected build interruption' >&2; exit 31;; esac\n"
+        f"case \" $* \" in *' {stage} '*) echo 'Injected {stage} interruption' >&2; exit 31;; esac\n"
         f'exec {shlex.quote(docker)} "$@"\n'
     )
     (shim / "docker").chmod(0o755)
     failed = subprocess.run(
-        ["bash"], input=(project / installer).read_text(), cwd=tmp,
+        ["bash", str(installer), "--prebuilt"] if bundle else ["bash"],
+        input=None if bundle else (project / installer).read_text(), cwd=target if bundle else tmp,
         env=dict(test_env, PATH=f"{shim}:{test_env['PATH']}"),
         text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, check=False,
     )
-    assert failed.returncode == 31 and "stopped at build" in failed.stdout, failed.stdout
+    assert failed.returncode == 31 and f"stopped at {stage}" in failed.stdout, failed.stdout
     assert "--resume" in failed.stdout and env_file.is_file()
     assert stat.S_IMODE(env_file.stat().st_mode) == 0o600
     original = hashlib.sha256(env_file.read_bytes()).hexdigest()
     settings = dict(line.split("=", 1) for line in env_file.read_text().splitlines() if line and not line.startswith("#"))
     assert settings["BOOTSTRAP_ADMIN_PASSWORD"] not in failed.stdout
-    assert subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=target) == subprocess.check_output(
-        ["git", "rev-parse", "HEAD"], cwd=repository
-    )
-    subprocess.run(["sh", "scripts/validate-release-config.sh", ".env.release"], cwd=target, check=True)
+    if bundle:
+        assert settings["SKILLHUB_VERSION"] == release["version"]
+        assert release["revision"] == subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], cwd=repository, text=True).strip()
+        config = json.loads(subprocess.check_output([
+            docker, "compose", "--env-file", ".env.release",
+            "-f", "compose.release.yml", "-f", overlay, "config", "--format", "json",
+        ], cwd=target, text=True))
+        for service, image in (("server", "server"), ("web", "web"), ("storage-permissions", "server")):
+            assert config["services"][service]["image"] == release["images"][image]
+            assert "build" not in config["services"][service]
+    else:
+        assert subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=target) == subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], cwd=repository
+        )
+        subprocess.run(["sh", "scripts/validate-release-config.sh", ".env.release"], cwd=target, check=True)
 
     def resume():
         result = subprocess.run(
@@ -106,8 +129,8 @@ with tempfile.TemporaryDirectory(prefix="luma-landing-smoke-") as raw:
     for service, port in service_ports.items():
         binding = subprocess.check_output([
             docker, "compose", "-p", settings["COMPOSE_PROJECT_NAME"], "--env-file", ".env.release",
-            "-f", "compose.release.yml", "-f", "compose.luma.yml", "port", service, port,
+            "-f", "compose.release.yml", "-f", overlay, "port", service, port,
         ], cwd=target, text=True).strip()
         assert binding == f"127.0.0.1:{expected[service]}", (service, binding)
     check_login(site, settings)
-    print("Verified failed build, failed startup, unchanged configuration, loopback ports, and first administrator login.")
+    print(f"Verified failed {stage}, failed startup, unchanged configuration, loopback ports, and first administrator login.")

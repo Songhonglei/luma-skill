@@ -1,0 +1,43 @@
+# 固定版本安装
+
+在 [GitHub Releases](https://github.com/Songhonglei/luma-skill/releases) 选择一个包含以下文件的版本。
+
+- `luma-skill-hub-<tag>.tar.gz` 包含安装脚本和固定镜像配置。
+- `luma-skillhub-cli-<tag>.tgz` 是同一提交构建的 Node.js CLI。
+- `SHA256SUMS` 列出两个安装包的校验值。
+
+下载这三个文件后，使用 `sha256sum -c SHA256SUMS`（Linux）或 `shasum -a 256 -c SHA256SUMS`（macOS）校验。
+
+## 本机服务
+
+需要 Docker Compose v2、Python 3 和 OpenSSL。解包后进入发布目录，运行以下命令。
+
+```sh
+bash docs/skillhub/.vitepress/theme/install-local.sh --prebuilt
+```
+
+安装包中的 `release.json` 记录源提交和 Server、Web 镜像摘要。安装器从 GHCR 拉取这两个摘要对应的镜像。失败后，在原目录检查状态、日志，再用原配置继续。
+
+```sh
+bash docs/skillhub/.vitepress/theme/install-local.sh --ps
+bash docs/skillhub/.vitepress/theme/install-local.sh --logs
+bash docs/skillhub/.vitepress/theme/install-local.sh --resume
+```
+
+启动后用终端给出的地址打开页面，首登账号在原目录的 `.env.release`。
+
+## CLI
+
+将文件名中的 `<tag>` 换成选定版本。
+
+```sh
+npm install --global ./luma-skillhub-cli-<tag>.tgz
+skillhub version
+skillhub onboard --registry http://127.0.0.1:18080
+```
+
+## 构建与发布
+
+从已通过检查的 `main` 手动启动 GitHub Actions 的 **Skill Hub fixed release**，填入新版本号。工作流构建同一源代码的 Linux amd64 和 arm64 镜像，匿名核验清单，再验证安装、首次登录和原配置续跑。Release 说明会列出构建记录、源提交和两份镜像引用。
+
+首次建立 GHCR 包时，如果匿名校验因镜像可见性失败，在 GitHub Packages 将 Server 和 Web 包设为公开，再重跑同一工作流。确认 Release 尚未创建时可沿用原版本号。扫描器使用部署依赖中单独固定的版本。
