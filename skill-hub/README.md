@@ -67,7 +67,7 @@ skillhub search calendar
 
 ## Python 客户端
 
-[Python 客户端](examples/python/README.md)用于搜索、下载固定版本与提交技能包。可安装 [PyPI](https://pypi.org/project/luma-skill-hub-client/) 或从源码安装。自托管服务仍使用 Docker Compose。
+[Python 客户端](examples/python/README.md)用于搜索、下载固定版本与提交技能包。可安装 [PyPI](https://pypi.org/project/luma-skill-hub-client/) 或从源码安装。自托管服务仍使用 Docker Compose。客户端接入与兼容范围见[验收指南](docs/client-acceptance.md)。
 
 ## 开发与检查
 

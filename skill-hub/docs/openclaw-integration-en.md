@@ -16,6 +16,7 @@ Current compatibility boundaries:
 - ClawHub CLI `0.23.3` uses `/api/v1/whoami`, which matches the SkillHub compatibility API.
 - ClawHub publishing depends on upload-ticket endpoints that SkillHub does not implement, so `clawhub publish` and `clawhub sync` are not supported.
 - ClawHub CLI `0.23.3` does not reliably prioritize the private Registry saved during `login`; site discovery or the default can select another target. Set `CLAWHUB_REGISTRY` in each shell session or pass `--registry` explicitly.
+- ClawHub CLI `0.23.3` can search, inspect, and install the current version. Its `inspect --version` and `install --version` commands require a version-details endpoint outside Luma's compatibility API. Use the [Luma CLI](./skillhub/en/guide/cli.md) for exact versions.
 - Canonical slugs use `--` between namespace and skill. SkillHub rejects new namespace or skill slugs containing consecutive `--`, keeping new coordinates unambiguous. Rename invalid legacy or externally imported coordinates before using the ClawHub CLI.
 
 ## Quick Start
@@ -88,7 +89,6 @@ npx clawhub inspect --help
 ```bash
 # Install
 npx clawhub install <skill-name>
-npx clawhub install <skill-name> --version <version number>   # Specific version
 npx clawhub install <skill-name> --force                      # Overwrite existing
 npx clawhub --dir <install-path> install <skill-name>         # Specific directory
 
@@ -112,6 +112,8 @@ npx clawhub update --help
 npx clawhub uninstall --help
 npx clawhub list --help
 ```
+
+To install a specific version, run `skillhub install @global/<skill-slug> --version <version>`. For a team skill, use the space slug in place of `global`.
 
 ### 5. Publish with the SkillHub CLI
 

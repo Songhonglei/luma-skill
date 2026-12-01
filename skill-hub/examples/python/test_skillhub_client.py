@@ -1,6 +1,10 @@
+from email.message import Message
 import os
 import unittest
 from unittest.mock import Mock, patch
+
+import requests
+from requests.cookies import MockRequest, MockResponse
 
 from skillhub_client import SkillHubClient
 
@@ -53,6 +57,23 @@ class RegistryCredentialsTest(unittest.TestCase):
             ),
             (url + "/api/web/skills", {"Authorization": "Bearer explicit-token"}),
         )
+
+    def test_only_default_bearer_session_rejects_browser_cookies(self):
+        url = "https://skills.example.com"
+        request = MockRequest(requests.Request("GET", url).prepare())
+        headers = Message()
+        headers["Set-Cookie"] = "SESSION=fixture-session; Path=/; Secure"
+        with patch.dict(os.environ, {}, clear=True):
+            clients = (
+                (SkillHubClient(url, token="fixture-token"), False),
+                (SkillHubClient(url), True),
+                (SkillHubClient(url, token="fixture-token", session=requests.Session()), True),
+            )
+        for client, persists_cookie in clients:
+            with self.subTest(persists_cookie=persists_cookie):
+                client.session.cookies.extract_cookies(MockResponse(headers), request)
+                prepared = client.session.prepare_request(requests.Request("POST", url))
+                self.assertEqual("Cookie" in prepared.headers, persists_cookie)
 
 
 if __name__ == "__main__":
