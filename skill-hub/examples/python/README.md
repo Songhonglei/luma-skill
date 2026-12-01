@@ -1,85 +1,40 @@
-# SkillHub Python Examples
+# Luma Skill Hub Python client
 
-A minimal, dependency-light (`requests`-only) Python client and runnable
-examples for the SkillHub REST API. Use it to **search, inspect, download,
-and publish** skills from Python — the same operations the ClawHub CLI
-performs, without shelling out to the CLI.
+A small Python client for a running [Luma Skill Hub registry](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/README.md). It can search, inspect, resolve, download and submit skill packages. The registry server and Web UI are deployed separately with Docker Compose.
 
-> These are reference examples, not (yet) an officially published pip
-> package. See [iflytek/skillhub#701](https://github.com/iflytek/skillhub/issues/701)
-> for the discussion on whether to ship a full published SDK.
+## Install from source
 
-## Files
+From the `skill-hub/examples/python` directory, use Python 3.10 or later.
 
-| File | What it is |
-|------|------------|
-| [`skillhub_client.py`](./skillhub_client.py) | A small `SkillHubClient` class wrapping the REST API |
-| [`example_usage.py`](./example_usage.py) | Runnable script: search → resolve → download, and publish |
-| [`requirements.txt`](./requirements.txt) | The only dependency: `requests` |
-
-## Setup
-
-```bash
-pip install -r requirements.txt
-
-# Point at your SkillHub instance
-export SKILLHUB_URL=https://skill.example.com
-# Only needed for write operations (publish / star / rate)
-export SKILLHUB_TOKEN=<your-api-token>
+```sh
+python3 -m pip install .
+export SKILLHUB_URL=https://skills.example.com
 ```
 
-Generate an API token from the SkillHub web UI (**Settings → API Tokens**) or
-via `POST /api/v1/tokens`.
-
-## Quick start
+Point `SKILLHUB_URL` to your actual instance. Set `SKILLHUB_TOKEN` for authenticated calls. Create tokens from the console and select the capabilities required for your task.
 
 ```python
 from skillhub_client import SkillHubClient
 
-client = SkillHubClient()  # reads SKILLHUB_URL / SKILLHUB_TOKEN from env
-
-# Search public skills
-results = client.search(keyword="email", size=5)
-
-# Inspect and resolve a version
-detail = client.get_skill("my-namespace", "my-skill")
-resolved = client.resolve("my-namespace", "my-skill", tag="stable")
-
-# Download the latest package (returns the written file path)
-path = client.download("my-namespace", "my-skill")
-
-# Publish a skill package (requires a token)
-client.publish("./my-skill.zip", namespace="my-namespace")
+client = SkillHubClient()
+results = client.search(keyword="notes", size=5)
+match = results["items"][0]
+version = client.resolve(match["namespace"], match["slug"])["version"]
+package = client.download(match["namespace"], match["slug"], version=version)
 ```
 
-Or run the end-to-end script:
+Use `client.publish("./my-skill.zip", "global")` with an authorized `skill:submit` token. The result describes the submitted version and its status. Follow the registry's scan and review progress until the version is available. The [example script in the repository](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/examples/python/example_usage.py) demonstrates both operations.
 
-```bash
-python example_usage.py                          # search + inspect + download
-python example_usage.py publish ./my-skill.zip my-namespace
+## Prepare a PyPI release
+
+The distribution candidate is `luma-skill-hub-client`. The import remains `skillhub_client`. Build and validate a source distribution and wheel from this directory.
+
+```sh
+python3 -m pip install build twine
+python3 -m build
+python3 -m twine check --strict dist/*
 ```
 
-## Supported operations
+Install the wheel in a fresh virtual environment and repeat the read workflow against a test registry. Before a first upload, confirm control of the distribution name and configure a dedicated publisher. Configure TestPyPI separately if using it to rehearse the upload. [PyPI Trusted Publishing](https://docs.pypi.org/trusted-publishers/)
 
-| Method | Endpoint | Auth |
-|--------|----------|------|
-| `search(keyword, namespace, page, size)` | `GET /api/v1/skills` | — |
-| `get_skill(namespace, slug)` | `GET /api/v1/skills/{ns}/{slug}` | — |
-| `list_versions(namespace, slug)` | `GET /api/v1/skills/{ns}/{slug}/versions` | — |
-| `resolve(namespace, slug, version, tag)` | `GET /api/v1/skills/{ns}/{slug}/resolve` | — |
-| `download(namespace, slug, version, dest)` | `GET /api/v1/skills/{ns}/{slug}[/versions/{v}]/download` | — |
-| `whoami()` | `GET /api/v1/whoami` | Bearer |
-| `publish(zip_path, namespace, request_id)` | `POST /api/v1/publish` | Bearer |
-| `star(namespace, slug)` | `POST /api/v1/skills/{ns}/{slug}/star` | Bearer |
-| `rate(namespace, slug, score)` | `POST /api/v1/skills/{ns}/{slug}/rating` | Bearer |
-
-The client unwraps the unified `{code, msg, data}` response envelope
-automatically and raises `SkillHubError` on a non-zero business code.
-
-## Notes
-
-- Write operations accept an optional `request_id` (a UUID) that is sent as
-  the `X-Request-Id` header for idempotency.
-- For the full API surface (namespaces, reviews, promotion, tags), see the
-  [Developer Docs → API](https://iflytek.github.io/skillhub/) and
-  [API design reference](../../docs/06-api-design.md).
+The client derives from the upstream Python example documented in the [source attribution](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/UPSTREAM.md). Its Apache-2.0 license is included in the source distribution and wheel.
