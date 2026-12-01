@@ -16,6 +16,7 @@ SkillHub 提供 ClawHub 兼容 API，覆盖常用的只读发现和安装流程�
 - 已验证的 ClawHub CLI `0.23.3` 使用 `/api/v1/whoami`，与 SkillHub 兼容层一致。
 - ClawHub CLI 的发布协议依赖 SkillHub 未实现的上传票据接口，因此 `clawhub publish` 和 `clawhub sync` 不属于支持范围。
 - ClawHub CLI `0.23.3` 不会可靠地优先使用登录时保存的私有 Registry；站点发现或默认地址可能覆盖预期目标。每个终端会话都应设置 `CLAWHUB_REGISTRY`，或在命令中显式传入 `--registry`。
+- ClawHub CLI `0.23.3` 可搜索、查看和安装当前版本。它的 `inspect --version` 和 `install --version` 需要额外的版本详情接口，该接口目前未纳入 Luma 兼容层。固定版本使用 [Luma CLI](./skillhub/guide/cli.md#安装技能)。
 - canonical slug 使用 `--` 分隔 namespace 与 skill。SkillHub 会拒绝新建包含连续 `--` 的 namespace 或 skill slug，以保证新坐标可无歧义解析；历史或外部导入的异常坐标应先重命名，再使用 ClawHub CLI。
 
 ## 快速开始
@@ -88,7 +89,6 @@ npx clawhub inspect --help
 ```bash
 # 安装
 npx clawhub install <skill-name>
-npx clawhub install <skill-name> --version <version number>   # 指定版本
 npx clawhub install <skill-name> --force                      # 覆盖已有
 npx clawhub --dir <install-path> install <skill-name>         # 指定目录
 
@@ -112,6 +112,8 @@ npx clawhub update --help
 npx clawhub uninstall --help
 npx clawhub list --help
 ```
+
+安装指定版本时运行 `skillhub install @global/<skill-slug> --version <version>`。团队技能将 `global` 换成空间标识。
 
 ### 5. 使用 SkillHub CLI 发布技能
 

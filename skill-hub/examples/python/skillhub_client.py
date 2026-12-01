@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from http.cookiejar import DefaultCookiePolicy
 import os
 from typing import Any, Dict, Optional
 
@@ -46,7 +47,10 @@ class SkillHubClient:
         if not self.token and self.base_url == configured_url:
             self.token = os.environ.get("SKILLHUB_TOKEN")
         self.timeout = timeout
-        self.session = session or requests.Session()
+        self.session = session if session is not None else requests.Session()
+        if session is None and self.token:
+            # Keep bearer requests stateless even when the registry issues a browser session.
+            self.session.cookies.set_policy(DefaultCookiePolicy(allowed_domains=()))
 
     # -- internals -------------------------------------------------------
 

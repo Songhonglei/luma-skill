@@ -4,7 +4,7 @@
 
 - **运营与审核**。敏捷、普通、高级三档，支持模式切换预览、技能贡献、成员准入、技能与空间负责人转交。主链路已在隔离环境验收。见[运营模式](./skillhub/guide/operating-modes.md)。
 - **归属与版本**。发布到全局沿用原技能和版本 ID，旧坐标及团队历史版本保留访问规则。历史副本可先盘点，具备同内容和同引用条件的副本可按手册归并。见[全局技能归属](./global-skill-ownership.md)。
-- **安装与接入**。落地页提供本机 Docker 安装脚本和 Agent 引导。CLI 可保存 Luma 实例地址，DSH 需要配置实例。Python 客户端可通过 [PyPI](https://pypi.org/project/luma-skill-hub-client/) 安装。
+- **安装与接入**。落地页提供本机 Docker 安装脚本和 Agent 引导。CLI 可保存 Luma 实例地址，DSH 需要配置实例。Python 客户端可通过 [PyPI](https://pypi.org/project/luma-skill-hub-client/) 安装。见[客户端接入与验收](./client-acceptance.md)。
 - **试点证据**。隔离环境已验证扫描、发布审核、历史包读回、迁移失败回滚和恢复后继续发布。测试 OIDC 和 QQ SMTP 验邮已验证。目标企业的 IdP、业务邮件、客户端和恢复耗时需在目标环境验证。见[试点手册](./luma-pilot-delivery.md)。
 
 ## 下一阶段
@@ -13,9 +13,9 @@
 | --- | --- | --- |
 | P0 | 固定版本交付 | 从同一提交构建镜像与 CLI，根据摘要拉取预构建镜像。发布后在空白环境从公开入口安装、登录，拉取或启动失败后用原配置续跑。见[固定版本安装](./fixed-release.md)。 |
 | P1 | 企业试点与实际部署恢复 | 用目标实例的镜像、配置和受控备份演练。读回历史 ZIP、权限和审计，发布并下载一个新版本。验证企业 SSO、业务邮件和目标 Agent 安装。 |
-| P2 | 使用文档与客户端 | README、落地页、部署指南和依赖说明保持一致。更新 Python 0.1.0 的安装说明，后续发版按实际改动安排。 |
+| P2 | 使用文档与客户端 | 按[客户端接入与验收](./client-acceptance.md)复测实例配置、精确版本、文件和权限。记录 ClawHub 兼容范围和 DeepSeek Harness 的宿主版本。 |
 
 ## 暂缓
 
-- Python 客户端下一版打包与发布，待客户端改动确定后安排。
+- Python 客户端下一版打包与发布，确认候选包后另行安排。
 - Java 包名、Maven 坐标与 Go module/import 路径迁移，启动前评估构建、镜像和既有部署的兼容与回退成本。

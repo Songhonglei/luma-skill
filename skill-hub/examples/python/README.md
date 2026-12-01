@@ -23,12 +23,18 @@ from skillhub_client import SkillHubClient
 
 client = SkillHubClient()
 results = client.search(keyword="notes", size=5)
+if not results["items"]:
+    raise SystemExit("No matching skills. Check the registry URL and search term.")
 match = results["items"][0]
 version = client.resolve(match["namespace"], match["slug"])["version"]
 package = client.download(match["namespace"], match["slug"], version=version)
 ```
 
+To download a historical version, pass its exact version to `resolve` and `download`. If the instance rejects access or cannot resolve that version, check the instance, permissions and version before retrying.
+
 Use `client.publish("./my-skill.zip", "global")` with an authorized `skill:submit` token. The result describes the submitted version and its status. Follow the registry's scan and review progress until the version is available. The [example script in the repository](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/examples/python/example_usage.py) demonstrates both operations.
+
+When using PyPI version `0.1.1`, create a fresh client for submission if you already made an authenticated request with that client. A browser session cookie returned by the registry can otherwise cause HTTP 403. The repository version keeps its default bearer session stateless. If you supply a custom `requests.Session`, use a session dedicated to API token requests.
 
 ## Prepare a PyPI release
 
