@@ -1,5 +1,7 @@
 # Issue 自动分诊 MVP 设计
 
+> 上游流程设计存档。所列工作流和脚本未随 Luma Skill Hub 导入，路径指向原项目。
+
 ## 目标
 
 通过自动将 GitHub issue 分诊到三个队列中，降低维护者负担：
@@ -33,9 +35,9 @@ backlog 持续流动。
 
 结构化的 issue 表单字段来自：
 
-- [bug_report.yml](../.github/ISSUE_TEMPLATE/bug_report.yml)
-- [feature_request.yml](../.github/ISSUE_TEMPLATE/feature_request.yml)
-- [reward-task.yml](../.github/ISSUE_TEMPLATE/reward-task.yml)
+- [bug_report.yml](https://github.com/iflytek/skillhub/tree/b81af32f145c393c03051865031eae7bfbeaafa4/.github/ISSUE_TEMPLATE/bug_report.yml)
+- [feature_request.yml](https://github.com/iflytek/skillhub/tree/b81af32f145c393c03051865031eae7bfbeaafa4/.github/ISSUE_TEMPLATE/feature_request.yml)
+- [reward-task.yml](https://github.com/iflytek/skillhub/tree/b81af32f145c393c03051865031eae7bfbeaafa4/.github/ISSUE_TEMPLATE/reward-task.yml)
 
 ## 评分模型
 
@@ -166,7 +168,7 @@ LLM 辅助不会放宽这一规则。
 
 ### 1. Issue 分诊
 
-文件：[issue-triage.yml](../.github/workflows/issue-triage.yml)
+文件：[issue-triage.yml](https://github.com/iflytek/skillhub/tree/b81af32f145c393c03051865031eae7bfbeaafa4/.github/workflows/issue-triage.yml)
 
 触发条件：
 
@@ -187,7 +189,7 @@ LLM 辅助不会放宽这一规则。
 ### 2. Deferred Backlog 重新评分
 
 文件：
-[issue-backlog-rescore.yml](../.github/workflows/issue-backlog-rescore.yml)
+[issue-backlog-rescore.yml](https://github.com/iflytek/skillhub/tree/b81af32f145c393c03051865031eae7bfbeaafa4/.github/workflows/issue-backlog-rescore.yml)
 
 触发条件：
 
@@ -214,25 +216,25 @@ LLM 辅助不会放宽这一规则。
 ## 脚本
 
 新的 GitHub 自动化脚本位于
-[`.github/scripts`](../.github/scripts)：
+[`.github/scripts`](https://github.com/iflytek/skillhub/tree/b81af32f145c393c03051865031eae7bfbeaafa4/.github/scripts)：
 
-- [github.ts](../.github/scripts/github.ts)：精简版
+- [github.ts](https://github.com/iflytek/skillhub/tree/b81af32f145c393c03051865031eae7bfbeaafa4/.github/scripts/github.ts)：精简版
   GitHub REST 客户端
-- [issue-triage-config.ts](../.github/scripts/issue-triage-config.ts)：
+- [issue-triage-config.ts](https://github.com/iflytek/skillhub/tree/b81af32f145c393c03051865031eae7bfbeaafa4/.github/scripts/issue-triage-config.ts)：
   标签、阈值和关键词规则
-- [issue-llm-config.ts](../.github/scripts/issue-llm-config.ts)：
+- [issue-llm-config.ts](https://github.com/iflytek/skillhub/tree/b81af32f145c393c03051865031eae7bfbeaafa4/.github/scripts/issue-llm-config.ts)：
   LLM 模式、环境变量和调用启发式
-- [issue-llm-provider.ts](../.github/scripts/issue-llm-provider.ts)：
+- [issue-llm-provider.ts](https://github.com/iflytek/skillhub/tree/b81af32f145c393c03051865031eae7bfbeaafa4/.github/scripts/issue-llm-provider.ts)：
   兼容 OpenAI 的 chat completions 客户端
-- [issue-llm-evaluator.ts](../.github/scripts/issue-llm-evaluator.ts)：
+- [issue-llm-evaluator.ts](https://github.com/iflytek/skillhub/tree/b81af32f145c393c03051865031eae7bfbeaafa4/.github/scripts/issue-llm-evaluator.ts)：
   prompt 构造、JSON 校验和缓存 key 生成
-- [issue-triage-lib.ts](../.github/scripts/issue-triage-lib.ts)：
+- [issue-triage-lib.ts](https://github.com/iflytek/skillhub/tree/b81af32f145c393c03051865031eae7bfbeaafa4/.github/scripts/issue-triage-lib.ts)：
   解析、评分、路由和评论渲染
-- [issue-triage-merge.ts](../.github/scripts/issue-triage-merge.ts)：
+- [issue-triage-merge.ts](https://github.com/iflytek/skillhub/tree/b81af32f145c393c03051865031eae7bfbeaafa4/.github/scripts/issue-triage-merge.ts)：
   有界合并和硬性门槛重应用
-- [issue-triage.ts](../.github/scripts/issue-triage.ts)：
+- [issue-triage.ts](https://github.com/iflytek/skillhub/tree/b81af32f145c393c03051865031eae7bfbeaafa4/.github/scripts/issue-triage.ts)：
   单 issue 入口
-- [issue-backlog-rescore.ts](../.github/scripts/issue-backlog-rescore.ts)：
+- [issue-backlog-rescore.ts](https://github.com/iflytek/skillhub/tree/b81af32f145c393c03051865031eae7bfbeaafa4/.github/scripts/issue-backlog-rescore.ts)：
   deferred 队列重新评分入口
 
 ## 配置

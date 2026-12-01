@@ -1,10 +1,37 @@
 # Luma Skill Hub
 
-企业自托管 Skill 库。团队可发布、审核、查找、下载适用版本，并管理空间成员、API Token 和审计记录。界面沿用 LumaSkill 工作台，支持简体中文、English 和浅色／深色主题。
+自托管的 Agent 技能库。团队可以发布、审核和分发技能与套件，按空间管理访问权限，或用单一全局空间简化运营。
+
+[部署与运维](docs/skillhub/guide/deployment.md) · [用户指南](docs/skillhub/guide/index.md) · [第三方依赖](docs/dependencies.md) · [项目落地页](https://songhonglei.github.io/luma-skill/skill-hub/)
+
+![Luma Skill Hub 首页，展示搜索、热门下载和最新发布](docs/skillhub/public/screenshots/luma-home.png)
+
+首页支持搜索和浏览。技能详情提供版本、文件和安装命令。截图使用本机验收示例数据。
+
+<details>
+<summary>查看更多界面</summary>
+
+**运营模式** · 超级管理员可比较敏捷、普通和高级三档，并在切换前检查影响。
+
+![后台设置里的三档运营模式](docs/skillhub/public/screenshots/luma-operating-modes.png)
+
+**移动端发布** · 上传包、设置可见范围并提交。
+
+<img src="docs/skillhub/public/screenshots/luma-publish-mobile.png" width="300" alt="移动端技能包上传与发布">
+
+</details>
+
+## 运营与审核
+
+- **敏捷**。全员共用一个空间，自己的公开技能通过安全检查后直接生效，贡献交给技能所有者审核。
+- **普通**。全员共用一个空间，平台管理员审核公开发布。
+- **高级**。按空间管理技能与成员，团队和全局分别审核。
+
+选择方式和降档影响见 [运营模式](docs/skillhub/guide/operating-modes.md)。申请人从「控制台 → 申请与审核 → 我的申请」跟进，处理人从「审核中心」处理审核或接受技能转交。
 
 ## 本地运行
 
-在本目录执行。需要 Docker Engine 和 Compose v2。新实例先从示例创建配置，设置管理员口令。下列命令把端口限定在本机，服务器、数据库、Redis 和扫描器使用固定版本的发布镜像。
+在本目录执行。需要 Docker Engine 和 Compose v2。新实例先从示例创建配置，设置管理员口令。下列命令把端口限定在本机，Server 和 Web 从当前检出构建。示例将上游扫描器固定到 `v0.2.28`，PostgreSQL 和 Redis 使用模板中的镜像。
 
 ```sh
 cp .env.release.example .env.release
@@ -25,6 +52,7 @@ SKILLHUB_PUBLIC_BASE_URL=http://127.0.0.1:18080
 ```
 
 ```sh
+make validate-release-config
 docker compose --env-file .env.release -f compose.release.yml -f compose.luma.yml build server web
 docker compose --env-file .env.release -f compose.release.yml -f compose.luma.yml up -d --wait
 ```
@@ -48,12 +76,16 @@ GitHub 仓库归档下载上限为 20 MiB，技能包还受解压大小及文件
 
 ## CLI
 
-页面提供可复制的 `skillhub` 命令。第一次使用时可安装兼容的上游包，也可以从本目录的 [cli 源码](cli/) 构建。需要私有空间访问时，在 Hub 创建对应权限的 API Token。
+页面提供可复制的 `skillhub` 命令。可安装兼容的上游 npm 包，也可以[从源码构建当前 CLI](cli/RELEASE.md)。使用 Luma 实例时显式指定 Registry。需要私有空间访问时，在 Hub 创建对应权限的 API Token。
 
 ```sh
 npm install --global @astron-team/skillhub
 skillhub search calendar --registry http://127.0.0.1:18080
 ```
+
+## Python 客户端
+
+[Python 客户端](examples/python/README.md)可从源码安装，用于搜索、下载固定版本与提交技能包。自托管服务仍使用 Docker Compose。
 
 ## 开发与检查
 
@@ -66,7 +98,11 @@ pnpm test
 pnpm build
 ```
 
-- [改版方案、验证计划与功能清单](docs/luma-enterprise-plan.md)
+- [文档总览](docs/README.md)与[界面改版记录](docs/luma-enterprise-plan.md)
 - [本机试点交付与验收](docs/luma-pilot-delivery.md)
-- [上游部署说明](docs/09-deployment.md)
+- [部署配置参考](docs/09-deployment.md)
 - [上游源码与许可](UPSTREAM.md)
+
+### 预览落地页
+
+在本目录执行 `cd docs/skillhub && npm ci && npm run dev`。对外发布时，在仓库 Settings → Pages 将 Source 选为 GitHub Actions，再从 main 手动运行 [Skill Hub Pages](../.github/workflows/skill-hub-pages.yml)。页面与用户指南共用一次构建。

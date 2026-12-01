@@ -1,4 +1,6 @@
-# skillhub 部署架构与运维
+# 部署架构与运维
+
+Luma Skill Hub 的主部署入口见 [Docker Compose 部署](skillhub/guide/deployment.md)。本页保留底层配置和兼容拓扑。裸 `compose.release.yml` 和上游 `runtime.sh up` 默认使用上游镜像，部署当前 Luma 源码需叠加 `compose.luma.yml`。
 
 对象存储可选部署、凭证和迁移说明见[对象存储手册](object-storage.md)。
 可选前端动作统计默认关闭。Docker／Compose 和 Helm 只填配置即可接入 Umami，
@@ -58,7 +60,7 @@ docker compose --env-file .env.release -f compose.release.yml up -d --no-deps --
 
 - 开发环境：`make dev-all`
   - 前端和后端运行在宿主机
-  - `docker-compose.yml` 只负责 PostgreSQL、Redis、MinIO
+  - `docker-compose.yml` 管理本地依赖，包括 PostgreSQL、Redis 和扫描器
 - 单机交付环境：`docker compose --env-file .env.release -f compose.release.yml up -d`
   - 前端和后端都运行在容器内
 - 使用 GitHub Actions 发布到 GHCR 的镜像

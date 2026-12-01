@@ -1,8 +1,8 @@
 # Kubernetes 部署：Kustomize 配置与验收
 
-对象存储可选部署、凭证和迁移说明见[对象存储手册（GitHub）](https://github.com/iflytek/skillhub/blob/main/docs/object-storage.md)。
+对象存储可选部署、凭证和迁移说明见[对象存储手册（GitHub）](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/docs/object-storage.md)。
 
-本页按 `deploy/k8s/` 的 Kustomize 清单部署。Helm 是另一条独立路径，values、Secret 与升级步骤见 [Chart README](https://github.com/iflytek/skillhub/blob/main/charts/skillhub/README.md)。同一实例选择一条路径，不要把两套资源叠加部署；Docker 路径见 [Docker 部署](./deployment.html)。
+本页按 `deploy/k8s/` 的 Kustomize 清单部署。Helm 是另一条独立路径，values、Secret 与升级步骤见 [Chart README](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/charts/skillhub/README.md)。同一实例选择一条路径，不要把两套资源叠加部署；Docker 路径见 [Docker 部署](./deployment.html)。
 
 ## 前置条件
 
@@ -338,4 +338,4 @@ S3 模式除了 endpoint、bucket、region，还必须把 Secret 中的 `skillhu
 
 遇到 `CreateContainerConfigError`，优先检查引用的 Secret 是否创建、必需键是否存在；`CrashLoopBackOff` 查看后端启动日志；`Pending` 检查 PVC 和资源调度。不要输出 Secret 数据作为排障材料。
 
-仓库还提供独立的 [Helm Chart](https://github.com/iflytek/skillhub/tree/main/charts/skillhub)。它的 values、Secret 和依赖配置应按 Chart README 操作，不与本页 Kustomize 路径混用。
+仓库还提供独立的 [Helm Chart](https://github.com/Songhonglei/luma-skill/tree/main/skill-hub/charts/skillhub)。它的 values、Secret 和依赖配置应按 Chart README 操作，不与本页 Kustomize 路径混用。

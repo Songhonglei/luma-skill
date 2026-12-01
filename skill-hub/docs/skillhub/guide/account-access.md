@@ -60,7 +60,7 @@ skillhub logout --registry https://skillhub.example.com
 
 另有要求当前登录身份与原密码的修改密码接口 `/api/v1/auth/local/change-password`。它与邮箱验证码找回流程不同；不要将“所有密码变更都必须邮箱验证码”作为接口限制。企业身份账号的外部密码应按其认证提供方的流程处理。
 
-部署中的 `BOOTSTRAP_ADMIN_PASSWORD` 用于初始化凭证，不能重置已经存在的管理员密码。邮件配置见 [SMTP 操作说明](https://github.com/iflytek/skillhub/blob/main/docs/19-smtp-password-reset-email-setup.md)。
+部署中的 `BOOTSTRAP_ADMIN_PASSWORD` 用于初始化凭证，不能重置已经存在的管理员密码。邮件配置见 [SMTP 操作说明](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/docs/19-smtp-password-reset-email-setup.md)。
 
 ## 常见问题
 

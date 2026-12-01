@@ -49,11 +49,11 @@
 | `DANGEROUS` | 非上述结果且最高级别为 `HIGH` | 核查风险证据与修订内容 | 不等于扫描执行失败。 |
 | `SUSPICIOUS` | 其他非 `SAFE` 结果，包括级别缺失 | 阅读具体发现及报告完整性 | 不得因级别较低直接认定可发布。 |
 
-映射与字段依据：[Scanner 适配器](https://github.com/iflytek/skillhub/blob/main/server/skillhub-infra/src/main/java/com/iflytek/skillhub/infra/scanner/SkillScannerAdapter.java)、[报告接口](https://github.com/iflytek/skillhub/blob/main/server/skillhub-app/src/main/java/com/iflytek/skillhub/controller/portal/SecurityAuditController.java)和[扫描状态处理](https://github.com/iflytek/skillhub/blob/main/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/security/SecurityScanService.java)。
+映射与字段依据：[Scanner 适配器](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/server/skillhub-infra/src/main/java/com/iflytek/skillhub/infra/scanner/SkillScannerAdapter.java)、[报告接口](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/server/skillhub-app/src/main/java/com/iflytek/skillhub/controller/portal/SecurityAuditController.java)和[扫描状态处理](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/security/SecurityScanService.java)。
 
 ## 配置扫描与确认生效
 
-下表是本页涉及的应用绑定。变量必须实际传入注册中心容器；仅在 `.env.release` 增加清单未引用的键不会生效。Compose 修改后重新创建注册中心；Kubernetes 更新覆盖配置并滚动受影响 Deployment。完整配置以[应用配置](https://github.com/iflytek/skillhub/blob/main/server/skillhub-app/src/main/resources/application.yml)及[Scanner 配置说明](https://github.com/iflytek/skillhub/blob/main/scanner/docs/configuration.md)为准。
+下表是本页涉及的应用绑定。变量必须实际传入注册中心容器；仅在 `.env.release` 增加清单未引用的键不会生效。Compose 修改后重新创建注册中心；Kubernetes 更新覆盖配置并滚动受影响 Deployment。完整配置以[应用配置](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/server/skillhub-app/src/main/resources/application.yml)及[Scanner 配置说明](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/scanner/docs/configuration.md)为准。
 
 | 配置项 | 应用默认与部署覆盖 | 影响 | 说明 |
 | --- | --- | --- | --- |
@@ -66,13 +66,13 @@
 | `SKILLHUB_SCANNER_USE_AI_DEFENSE` / `SKILLHUB_SCANNER_USE_VIRUSTOTAL` | 均为 `false` | 可选外部检测引擎 | 除开关外须配置相应服务凭据；重建受影响服务。 |
 | `SKILLHUB_SCANNER_USE_LLM` / `SKILLHUB_SCANNER_LLM_PROVIDER` | `false` / `anthropic`；提供方可选 `openai`、`azure` | 开启外部模型分析 | 注册中心重建；Scanner 侧另配 `SKILL_SCANNER_LLM_API_KEY`，可配 `SKILL_SCANNER_LLM_BASE_URL`、`SKILL_SCANNER_LLM_MODEL`；密钥变更后重建对应服务。 |
 
-策略选项依据[装配代码](https://github.com/iflytek/skillhub/blob/main/server/skillhub-app/src/main/java/com/iflytek/skillhub/config/SkillScannerConfig.java)与[扫描选项](https://github.com/iflytek/skillhub/blob/main/server/skillhub-infra/src/main/java/com/iflytek/skillhub/infra/scanner/ScanOptions.java)。LLM 分析可能向配置的外部服务发送内容并产生费用；启用前由部署方核对数据范围与服务条款，不公开密钥或完整环境输出。
+策略选项依据[装配代码](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/server/skillhub-app/src/main/java/com/iflytek/skillhub/config/SkillScannerConfig.java)与[扫描选项](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/server/skillhub-infra/src/main/java/com/iflytek/skillhub/infra/scanner/ScanOptions.java)。LLM 分析可能向配置的外部服务发送内容并产生费用；启用前由部署方核对数据范围与服务条款，不公开密钥或完整环境输出。
 
-扫描关闭时，普通公开（`PUBLIC`）和空间成员可见（`NAMESPACE_ONLY`）新上传返回 `error.security.scanner.required`。私有（`PRIVATE`）仍可上传，但停留在 `UPLOADED`，须另行确认发布。已发布私有技能扩大范围时，最新版本已有可复用报告（`taskId`、`scannedAt` 非空，`failureReason=null`、`isSafe=true`）可继续审核；否则扫描关闭时拒绝。依据[发布前置](https://github.com/iflytek/skillhub/blob/main/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/skill/service/SkillPublishService.java)、[可见范围变更](https://github.com/iflytek/skillhub/blob/main/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/skill/service/SkillVisibilityService.java)与[私有发布确认](https://github.com/iflytek/skillhub/blob/main/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/skill/service/SkillReviewSubmitService.java)。
+扫描关闭时，普通公开（`PUBLIC`）和空间成员可见（`NAMESPACE_ONLY`）新上传返回 `error.security.scanner.required`。私有（`PRIVATE`）仍可上传，但停留在 `UPLOADED`，须另行确认发布。已发布私有技能扩大范围时，最新版本已有可复用报告（`taskId`、`scannedAt` 非空，`failureReason=null`、`isSafe=true`）可继续审核；否则扫描关闭时拒绝。依据[发布前置](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/skill/service/SkillPublishService.java)、[可见范围变更](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/skill/service/SkillVisibilityService.java)与[私有发布确认](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/skill/service/SkillReviewSubmitService.java)。
 
 ## 诊断连接与任务
 
-Compose 命令在含 `.env.release`、`compose.release.yml` 的运行目录执行。Kustomize 使用清单默认名称；Helm 名称按 [Chart README](https://github.com/iflytek/skillhub/blob/main/charts/skillhub/README.md)核对，不得混用。探测仅输出固定允许值；异常配置脱敏，包含凭据或非保守 URL 形态时跳过。缺失变量取应用默认值，额外 Spring 覆盖须在受保护配置中核对。
+Compose 命令在含 `.env.release`、`compose.release.yml` 的运行目录执行。Kustomize 使用清单默认名称；Helm 名称按 [Chart README](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/charts/skillhub/README.md)核对，不得混用。探测仅输出固定允许值；异常配置脱敏，包含凭据或非保守 URL 形态时跳过。缺失变量取应用默认值，额外 Spring 覆盖须在受保护配置中核对。
 
 | 参数 | 值 | 影响范围 | 说明 |
 | --- | --- | --- | --- |
@@ -174,8 +174,8 @@ Kustomize：
 | 健康可达但版本仍扫描或失败 | 执行错误、超时或恢复重试超限 | 本版本 `failureReason` 与上述日志 | 仅在页面提供重试且有权限时重试；不要重复上传制造新版本。 |
 | 报告非 `SAFE` 但任务已完成 | 扫描发现风险 | 核对 `findings` 与文件位置 | 修订或提交审核证据；不要把 `BLOCKED` 枚举当成自动拒绝记录。 |
 
-诊断依据：[Compose](https://github.com/iflytek/skillhub/blob/main/compose.release.yml)、[Kustomize](https://github.com/iflytek/skillhub/blob/main/deploy/k8s/base/backend-deployment.yaml)与[Server 镜像](https://github.com/iflytek/skillhub/blob/main/server/Dockerfile)。标准镜像提供 `sh`、`wget`。
+诊断依据：[Compose](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/compose.release.yml)、[Kustomize](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/deploy/k8s/base/backend-deployment.yaml)与[Server 镜像](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/server/Dockerfile)。标准镜像提供 `sh`、`wget`。
 
 ## 边界与后续
 
-扫描执行时长由包内容、分析引擎和外部依赖决定，本页不承诺固定完成时间。风险发现、执行失败、人工拒绝是不同结果；[审核实现](https://github.com/iflytek/skillhub/blob/main/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/review/ReviewService.java)当前不会仅凭最高严重级别自动替代人工审核。完成本步骤后，作者在[发布与更新](./skill-publish.html)跟踪版本，审核员在[审核](./review.html)处理申请；部署方排障不得改写版本或审核记录。
+扫描执行时长由包内容、分析引擎和外部依赖决定，本页不承诺固定完成时间。风险发现、执行失败、人工拒绝是不同结果；[审核实现](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/review/ReviewService.java)当前不会仅凭最高严重级别自动替代人工审核。完成本步骤后，作者在[发布与更新](./skill-publish.html)跟踪版本，审核员在[审核](./review.html)处理申请；部署方排障不得改写版本或审核记录。

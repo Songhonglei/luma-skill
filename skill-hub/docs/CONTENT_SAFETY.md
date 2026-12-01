@@ -142,13 +142,12 @@ minimum context needed to investigate. Do not execute a suspected malicious pack
 or resend illegal, exploitative, personal, or confidential material through an
 unprotected channel.
 
-For abusive or harassing conduct on SkillHub project-managed community surfaces,
-report privately to
-[ifly_opensource@iflytek.com](mailto:ifly_opensource@iflytek.com) under the
-[Code of Conduct](../CODE_OF_CONDUCT.md). Report upstream security vulnerabilities
-privately to [security@iflytek.com](mailto:security@iflytek.com) under the
-[iFLYTEK organization security policy](https://github.com/iflytek/.github/blob/main/SECURITY.md).
-Do not disclose vulnerabilities or personal data in a public issue.
+Report project-related harassment to the Luma Skill maintainers through a
+private channel under the [Code of Conduct](../CODE_OF_CONDUCT.md).
+For security issues, contact the responsible instance operator or maintainer.
+Upstream vulnerabilities follow the
+[iFlytek security policy](https://github.com/iflytek/.github/blob/main/SECURITY.md).
+Keep vulnerability details and personal data out of public issues.
 
 ## Review, action, and notice
 
@@ -187,12 +186,10 @@ has no conflict of interest. The reviewer may uphold, modify, or reverse the act
 or require a new investigation. Temporary protective measures may remain in place
 while needed to protect people, systems, evidence, or legal obligations.
 
-For Code of Conduct decisions on project-managed community surfaces, send an appeal
-to [ifly_opensource@iflytek.com](mailto:ifly_opensource@iflytek.com) with the
-subject `SkillHub Code of Conduct appeal`. Include the original case reference,
-the outcome being challenged, and the reason for review. Appeal information must
-be limited to people who need it. Retaliation for a good-faith report or appeal
-is prohibited.
+For Code of Conduct decisions on project surfaces, request an appeal through
+the private channel handling the case. Include the case reference, the outcome
+being challenged, and the reason for review. Limit the report to people who need
+it. Retaliation for a good-faith report or appeal is prohibited.
 
 ## Children and young people
 

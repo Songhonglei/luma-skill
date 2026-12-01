@@ -31,7 +31,7 @@ SkillHub 是管理 Agent 技能分发与治理的自托管注册中心。技能�
 
 例如，会议资料处理需要“材料接收”和“摘要生成”两个技能。单独使用摘要功能时，只需安装摘要技能；共同分发时，可创建技能套装，固定各成员版本并将材料接收设为入口。成员尚在本地、需要同时上传时，作者才需要准备套装 Bundle。此例用于解释对象关系，不代表注册中心存在同名可安装资源。安装技能套装不会自动执行上述两步，实际协作由入口及成员指令与 Agent 决定。
 
-对象定义可核查[技能套装成员模型](https://github.com/iflytek/skillhub/blob/main/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/suite/SkillSuiteVersionMember.java)及[套装 Bundle 定义](https://github.com/iflytek/skillhub/blob/main/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/suite/bundle/SkillSuiteBundleManifest.java)。
+对象定义可核查[技能套装成员模型](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/suite/SkillSuiteVersionMember.java)及[套装 Bundle 定义](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/suite/bundle/SkillSuiteBundleManifest.java)。
 
 ## 根据目标选择对象与入口
 
@@ -55,4 +55,4 @@ SkillHub 是管理 Agent 技能分发与治理的自托管注册中心。技能�
 | 技能文件存储 | 本地文件或 S3 兼容存储 | 后端按部署配置选择实现；存储选型不等于已有数据已完成迁移 |
 | 部署路径 | 部署脚本、release Compose、Kustomize、Helm | 路径各有配置入口，不应混用升级命令或持久化配置 |
 
-部署组成以[release Compose](https://github.com/iflytek/skillhub/blob/main/compose.release.yml)及[后端模块定义](https://github.com/iflytek/skillhub/blob/main/server/pom.xml)为依据。需要自托管时，从[文档导航](./guide/index.html)选择部署路径；集成开发者应区分注册中心接口与实际 Agent 执行环境，接口职责见[Runtime 集成](./guide/runtime-integration.html)。
+部署组成以[release Compose](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/compose.release.yml)及[后端模块定义](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/server/pom.xml)为依据。需要自托管时，从[文档导航](./guide/index.html)选择部署路径；集成开发者应区分注册中心接口与实际 Agent 执行环境，接口职责见[Runtime 集成](./guide/runtime-integration.html)。

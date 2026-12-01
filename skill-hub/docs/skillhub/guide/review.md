@@ -4,26 +4,20 @@
 
 ## 前置条件与职责
 
-| 操作 | 身份与条件 | 入口 |
-| --- | --- | --- |
-| 团队命名空间审核 | 该命名空间所有者（Owner）或空间管理员（Admin） | 命名空间详情的“审核”入口，跳转统一审核中心并预选当前范围 |
-| 跨命名空间审核 | 平台技能管理员（SKILL_ADMIN）或超级管理员（SUPER_ADMIN） | `/dashboard/reviews` |
-| 跟踪本人申请 | 提交者 | “我的申请”；申请可读不代表可以批准 |
-| 全局提升与撤销 | 提交者及有权平台审核人 | `/dashboard/promotions`，与普通版本审核分别处理 |
+| 操作 | 入口与权限 |
+| --- | --- |
+| 跟踪自己的申请 | 控制台 → 申请与审核 → 我的申请 |
+| 审核团队技能、套件或加入申请 | 控制台 → 申请与审核 → 审核中心。空间所有者和管理员仅处理其授权范围 |
+| 审核平台任务 | 同一审核中心。平台技能管理员或超级管理员按权限处理 |
+| 接收技能转交 | 审核中心选择「技能转交」。发送人在「我的申请」跟进 |
 
-团队命名空间的所有者及空间管理员可审核本人提交；超级管理员可自审。其他本人提交不能仅凭平台技能管理员身份自审；全局提升的本人申请仅超级管理员可审核。普通审核决定还要求命名空间为 `ACTIVE`。规则见[审核权限策略](https://github.com/iflytek/skillhub/blob/main/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/review/ReviewPermissionChecker.java)。
-
-获得[团队内自动发布](./team-auto-publication.html)授权的普通成员，其团队内可见首次发布及同可见范围更新在当前扫描为 `SAFE` 后由系统批准，任务仍保留并标记为“系统自动批准”；不满足条件的任务照常出现在待审队列。
-
-普通公开（PUBLIC）或空间成员可见（NAMESPACE_ONLY）上传进入扫描与审核流程；私有（PRIVATE）上传先保留，仍须确认发布或另行提审。新版审核期间，旧发布版可能继续可用。
+公开发布、贡献和加入空间按[运营模式](./operating-modes.html)选择审核链路。技能转交由当前所有者申请，同一空间保留技能 slug 和历史版本。在途事项须先结束，历史关联全局副本也须先处理。接收人同意后才变更所有者。空间负责人转交仍在空间成员页处理。
 
 ## 查询审核申请
 
-“审核中心”集中展示当前账号有权读取的技能、套装、头像和可见范围申请。命名空间入口复用同一队列；“治理中心”保留举报、全局提升、治理记录和治理通知，不重复展示普通审核任务。用户资料审核仍为独立队列，按用户管理权限进入。
+关键词、审核状态、审核范围和申请事项固定显示。来源等次要条件按需展开。切换范围只显示该账号有权处理的任务。用户资料审核由对应管理角色从独立队列处理。旧空间审核链接仍能跳转到统一队列。
 
-页头的来源切换提供“全部来源”“用户提交”和“GitHub 同步”，按当前已查询条件显示申请数；该数字不是仓库数。筛选区域提供关键词、审核状态、审核范围和申请事项。关键词匹配名称、坐标、提交人或 GitHub 来源仓库；申请事项与来源分别筛选，例如 GitHub 同步既可能是首次发布，也可能是版本更新。平台审核人可选择未加入但有权审核的命名空间；命名空间所有者和空间管理员只能选择其管理范围。
-
-修改条件后点击“查询”才更新结果并返回第一页。“重置”恢复待审核、全部范围、全部事项、全部来源及空关键词。排序、分页和已查询条件保留在地址中，从详情返回时恢复；未点击查询的输入不会改变当前结果。范围读取失败时先重试，不以空范围代替授权结果。
+提交查询后回到第一页。已查询条件和分页保留在地址中。范围或列表加载失败时重试，保留已选条件。
 
 ### 按 GitHub 仓库快照审核
 
@@ -63,7 +57,7 @@
 | 当前正文在线加载 | 文件超过256KiB | 不在线加载正文 |
 | 已删除旧文件的基线下载 | 文件超过1MiB | 审核页不能下载该旧文件 |
 
-这些是前端/接口实现限制，不由审核页面配置；依据[审核详情](https://github.com/iflytek/skillhub/blob/main/web/src/pages/dashboard/review-detail.tsx)及[审核接口](https://github.com/iflytek/skillhub/blob/main/server/skillhub-app/src/main/java/com/iflytek/skillhub/controller/portal/ReviewController.java)。`GET /api/v1/reviews/{id}/skill-detail?includeDocumentation=false` 读取元数据、网页或包内自定义展示内容及说明路径，不读取对象存储正文；README 或 SKILL.md 回退正文需按需读取；缺省为 `true`。
+这些是前端/接口实现限制，不由审核页面配置；依据[审核详情](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/web/src/pages/dashboard/review-detail.tsx)及[审核接口](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/server/skillhub-app/src/main/java/com/iflytek/skillhub/controller/portal/ReviewController.java)。`GET /api/v1/reviews/{id}/skill-detail?includeDocumentation=false` 读取元数据、网页或包内自定义展示内容及说明路径，不读取对象存储正文；README 或 SKILL.md 回退正文需按需读取；缺省为 `true`。
 
 切换内容页签或点击核查入口时，页面平滑回到包含标题的详情页顶部；系统开启减少动态效果时直接定位。异步加载及填写审核意见不重复改变阅读位置。简介独立展示，下载与文件浏览位于内容顶部；所有页签使用统一主宽，窄屏对比上下排列。正文随主页面滚动。
 
@@ -92,7 +86,7 @@
 | `REJECTED` | 已拒绝并保留意见 | 提交者修订后重提 |
 | `SUPERSEDED` | 被后续申请替代 | 提交者及审核人查看当前申请 |
 
-[任务枚举](https://github.com/iflytek/skillhub/blob/main/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/review/ReviewTaskStatus.java)没有 `WITHDRAWN`。普通技能版本撤回删除待审任务并调整版本状态，不删除已发布旧版，也不撤销已批准的全局提升，见[撤回服务](https://github.com/iflytek/skillhub/blob/main/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/review/ReviewService.java)。
+[任务枚举](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/review/ReviewTaskStatus.java)没有 `WITHDRAWN`。普通技能版本撤回删除待审任务并调整版本状态，不删除已发布旧版，也不撤销已批准的全局提升，见[撤回服务](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/review/ReviewService.java)。
 
 ### 技能版本状态
 
@@ -107,7 +101,7 @@
 | `REJECTED` | 未获批准 | 所有者修订并重提 |
 | `YANKED` | 已撤下 | 使用者选择可安装替代版本 |
 
-依据：[版本枚举](https://github.com/iflytek/skillhub/blob/main/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/skill/SkillVersionStatus.java)。
+依据：[版本枚举](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/skill/SkillVersionStatus.java)。
 
 ### 套装导入操作状态
 
@@ -120,7 +114,7 @@
 | `SUITE_DRAFT_CREATED` | 已创建套装草稿，尚未批准 | 套装所有者继续发布 |
 | `CANCELLED` | 已取消，不代表全部回滚 | 导入者核对已完成成员动作 |
 
-依据：[导入状态](https://github.com/iflytek/skillhub/blob/main/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/suite/bundle/SkillSuiteBundleOperationStatus.java)；恢复步骤见[套装 Bundle 导入](./suite-bundle.html)。
+依据：[导入状态](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/suite/bundle/SkillSuiteBundleOperationStatus.java)；恢复步骤见[套装 Bundle 导入](./suite-bundle.html)。
 
 ### 头像审核结果
 
@@ -132,7 +126,7 @@
 | `machineStatus` | `SKIPPED`跳过、`PENDING`待处理、`PROCESSING`执行中、`PASSED`允许、`BLOCKED`阻止、`ERROR`执行错误 | 机器服务处理；部署方排查 `ERROR` |
 | `reviewStatus` | `NOT_REQUIRED`无需人工、`PENDING`待审、`APPROVED`批准、`REJECTED`拒绝、`APPEAL_PENDING`申诉待审 | 有权审核人及所有者按意见处理 |
 
-依据：[头像候选模型](https://github.com/iflytek/skillhub/blob/main/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/skill/SkillAvatarCandidate.java)；配置与重试见[技能头像](./skill-avatars.html)。
+依据：[头像候选模型](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/skill/SkillAvatarCandidate.java)；配置与重试见[技能头像](./skill-avatars.html)。
 
 ## 完成标准与失败处理
 
@@ -151,7 +145,7 @@
 
 历史全局副本阻止删除时，从来源技能详情的“提升到全局”区域申请撤销。平台技能管理员或超级管理员在 `/dashboard/promotions` 的“撤销待审核”处理；本人提交受上述自审限制。撤销记录为 `APPROVED` 后，须核对活动关联已解除，再按权限删除来源技能。隐藏、归档或撤回普通审核不替代撤销。
 
-无待审撤销申请时，有权平台操作者可在详情直接撤销并留存记录；存在待审申请则从队列处理。批准撤销会删除整条全局技能及其版本、评价和统计，来源技能保留；客户端文件无法收回，旧地址允许重新占用。若记录已批准而删除仍受阻，须核对是否再次提升，并记录对象ID、申请ID、部署版本与失败响应；不要直接修改数据库关系。流程见[撤销服务](https://github.com/iflytek/skillhub/blob/main/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/review/PromotionRevocationService.java)。
+无待审撤销申请时，有权平台操作者可在详情直接撤销并留存记录；存在待审申请则从队列处理。批准撤销会删除整条全局技能及其版本、评价和统计，来源技能保留；客户端文件无法收回，旧地址允许重新占用。若记录已批准而删除仍受阻，须核对是否再次提升，并记录对象ID、申请ID、部署版本与失败响应；不要直接修改数据库关系。流程见[撤销服务](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/review/PromotionRevocationService.java)。
 
 举报入口为 `/dashboard/reports`，须按具体举报和现有治理权限处理；举报调查不自动批准或拒绝版本。审核任务撤回仅针对待审申请，历史意见与当前申请的可操作性须分别判断。
 

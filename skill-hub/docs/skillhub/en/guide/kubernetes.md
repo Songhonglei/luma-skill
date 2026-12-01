@@ -1,6 +1,6 @@
 # Kubernetes Deployment: Kustomize Configuration and Verification
 
-This page follows the Kustomize manifests under `deploy/k8s/`. Helm is a separate deployment path: use the [Chart README](https://github.com/iflytek/skillhub/blob/main/charts/skillhub/README.md) for values, Secrets and upgrades. Choose one path for an installation; do not apply both resource sets to the same release. Return to the [Docker deployment guide](./deployment.html) for that deployment path.
+This page follows the Kustomize manifests under `deploy/k8s/`. Helm is a separate deployment path: use the [Chart README](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/charts/skillhub/README.md) for values, Secrets and upgrades. Choose one path for an installation; do not apply both resource sets to the same release. Return to the [Docker deployment guide](./deployment.html) for that deployment path.
 
 ## Prerequisites
 
@@ -336,4 +336,4 @@ For S3 storage, also map the Secret keys `skillhub-storage-s3-access-key` and `s
 
 For `CreateContainerConfigError`, check that referenced Secrets and required keys exist. For `CrashLoopBackOff`, inspect startup logs. For `Pending`, check PVCs and scheduling capacity. Do not expose Secret data during troubleshooting.
 
-A separate [Helm Chart](https://github.com/iflytek/skillhub/tree/main/charts/skillhub) is available. Follow its README for values, Secrets and dependencies rather than mixing Helm instructions with this guide's Kustomize paths.
+A separate [Helm Chart](https://github.com/Songhonglei/luma-skill/tree/main/skill-hub/charts/skillhub) is available. Follow its README for values, Secrets and dependencies rather than mixing Helm instructions with this guide's Kustomize paths.

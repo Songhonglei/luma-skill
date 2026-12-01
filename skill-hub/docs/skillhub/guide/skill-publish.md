@@ -209,7 +209,7 @@ HTTP 请求用同源 API 客户端发送，不能贴进 Shell；子路径加实�
 | 保存发生修订冲突 | 其他编辑已推进修订 | 重新读取草稿 `revision` 和文件正文 | 比较并合并后再保存，不要省略修订校验强行覆盖 |
 | 校验有错误或结果已过期 | 文件结构问题或校验后又修改 | 查看 findings 及运行、草稿的修订号 | 修复并重新校验，不要把旧运行的成功当作当前版本已发布 |
 
-接口以 [创作控制器](https://github.com/iflytek/skillhub/blob/main/server/skillhub-app/src/main/java/com/iflytek/skillhub/controller/authoring/SkillAuthoringController.java)、[草稿权限与修订规则](https://github.com/iflytek/skillhub/blob/main/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/authoring/service/SkillDraftService.java)、[结构校验器](https://github.com/iflytek/skillhub/blob/main/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/authoring/service/DraftStructureValidator.java)及 [Token 路由策略](https://github.com/iflytek/skillhub/blob/main/server/skillhub-auth/src/main/java/com/iflytek/skillhub/auth/policy/RouteSecurityPolicyRegistry.java)为准。
+接口以 [创作控制器](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/server/skillhub-app/src/main/java/com/iflytek/skillhub/controller/authoring/SkillAuthoringController.java)、[草稿权限与修订规则](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/authoring/service/SkillDraftService.java)、[结构校验器](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/authoring/service/DraftStructureValidator.java)及 [Token 路由策略](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/server/skillhub-auth/src/main/java/com/iflytek/skillhub/auth/policy/RouteSecurityPolicyRegistry.java)为准。
 
 ## 合规声明
 
