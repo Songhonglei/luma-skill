@@ -119,8 +119,15 @@ Conventional-style subjects are preferred, for example:
 
 Use `git commit -s` to add your sign-off under the
 [Developer Certificate of Origin](https://developercertificate.org/).
-The GitHub workflow for this repository is
-[Skill Hub checks](../.github/workflows/skill-hub-checks.yml).
+
+## GitHub checks
+
+[Skill Hub Pages](../.github/workflows/skill-hub-pages.yml) builds the docs and
+checks the Chinese and English landing pages for Markdown and site changes.
+[Skill Hub checks](../.github/workflows/skill-hub-checks.yml) runs the full CI
+suite for application code, the installation script, and build or shared
+configuration. Changes that match both workflows run both. Pages deployment
+is triggered manually from `main`.
 
 ## Reporting Security Issues
 
