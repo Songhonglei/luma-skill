@@ -9,6 +9,15 @@ const { lang } = useData()
 const english = computed(() => lang.value === 'en')
 const guide = computed(() => english.value ? '/en/guide/' : '/guide/')
 
+const deliverySources = [
+  { title: 'GitHub Actions', url: 'https://github.com/Songhonglei/luma-skill/actions/workflows/skill-hub-checks.yml?query=branch%3Amain' },
+  { title: 'PyPI', url: 'https://pypi.org/project/luma-skill-hub-client/' },
+  { title: 'GitHub Releases', url: 'https://github.com/Songhonglei/luma-skill/releases' },
+  { title: 'OIDC / OAuth', anchor: '#identity-integrations' },
+  { title: 'Apache-2.0', url: 'https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/LICENSE' },
+]
+const evidencePage = computed(() => withBase(guide.value + 'delivery-evidence.html'))
+
 const screenshots = [
   { file: 'luma-home.png', width: 1440, height: 860 },
   { file: 'skill-discovery-search.png', width: 1440, height: 650 },
@@ -31,6 +40,15 @@ const copy = computed(() => english.value ? {
   slide: 'slide',
   previous: 'Previous screenshot',
   next: 'Next screenshot',
+  deliveryTitle: 'Delivery and verification',
+  deliveryLink: 'Independent test record',
+  deliveryDetails: [
+    'Builds, tests and recovery checks',
+    'Python client distribution',
+    'Pinned releases and checksums',
+    'Enterprise SSO and GitHub sign-in',
+    'Application source license',
+  ],
   slides: [
     { title: 'Library', description: 'See popular downloads and recent releases.' },
     { title: 'Search', description: 'Search skills and narrow results by tag.' },
@@ -86,6 +104,15 @@ const copy = computed(() => english.value ? {
   slide: '截图',
   previous: '上一张截图',
   next: '下一张截图',
+  deliveryTitle: '交付与验证',
+  deliveryLink: '独立验收记录',
+  deliveryDetails: [
+    '构建、测试与恢复演练',
+    'Python 客户端发行包',
+    '固定版本与校验清单',
+    '企业与 GitHub 登录',
+    '应用源码许可',
+  ],
   slides: [
     { title: '技能库', description: '浏览热门下载和最新发布。' },
     { title: '搜索技能', description: '用关键词和标签找到合适的技能。' },
@@ -284,6 +311,23 @@ onBeforeUnmount(() => {
           </div>
           <p class="hub-sr-only" role="status">{{ announcement }}</p>
         </section>
+      </div>
+    </section>
+
+    <section class="hub-delivery" aria-labelledby="hub-delivery-title">
+      <div class="hub-shell hub-delivery-inner">
+        <header class="hub-delivery-header">
+          <h2 id="hub-delivery-title">{{ copy.deliveryTitle }}</h2>
+          <a :href="evidencePage">{{ copy.deliveryLink }} <span aria-hidden="true">→</span></a>
+        </header>
+        <ul class="hub-delivery-list">
+          <li v-for="(source, index) in deliverySources" :key="source.title">
+            <a :href="source.url || evidencePage + source.anchor">
+              <strong>{{ source.title }}</strong>
+              <span>{{ copy.deliveryDetails[index] }}</span>
+            </a>
+          </li>
+        </ul>
       </div>
     </section>
 
@@ -577,6 +621,64 @@ onBeforeUnmount(() => {
 
 .hub-features {
   padding-block: clamp(2rem, 5vw, 4rem);
+}
+
+.hub-delivery {
+  border-bottom: 1px solid var(--hub-border);
+  background: var(--vp-c-bg-soft);
+}
+
+.hub-delivery-inner {
+  padding-block: 1.5rem;
+}
+
+.hub-delivery-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .375rem 1rem;
+}
+
+.hub-delivery-header a {
+  display: inline-flex;
+  align-items: center;
+  gap: .375rem;
+  min-height: 2.75rem;
+  color: var(--hub-link);
+  font-size: .875rem;
+  font-weight: 650;
+}
+
+.hub-delivery-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: .5rem;
+  padding: 0;
+  margin: .75rem 0 0;
+  list-style: none;
+}
+
+.hub-delivery-list a {
+  display: grid;
+  align-content: center;
+  gap: .15rem;
+  min-height: 100%;
+  padding: .625rem .75rem;
+  border: 1px solid var(--hub-border);
+  border-radius: .5rem;
+  background: var(--vp-c-bg);
+}
+
+.hub-delivery-list strong {
+  color: var(--hub-link);
+  font-size: .875rem;
+}
+
+.hub-delivery-list span {
+  color: var(--hub-muted);
+  font-size: .8125rem;
+  line-height: 1.4;
 }
 
 .hub-landing h2 {

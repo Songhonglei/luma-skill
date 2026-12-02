@@ -1,8 +1,14 @@
 # Luma Skill Hub
 
+[![Skill Hub CI](https://github.com/Songhonglei/luma-skill/actions/workflows/skill-hub-checks.yml/badge.svg?branch=main&event=push)](https://github.com/Songhonglei/luma-skill/actions/workflows/skill-hub-checks.yml?query=branch%3Amain)
+[![Skill Hub Pages](https://github.com/Songhonglei/luma-skill/actions/workflows/skill-hub-pages.yml/badge.svg?branch=main&event=workflow_dispatch)](https://github.com/Songhonglei/luma-skill/actions/workflows/skill-hub-pages.yml?query=branch%3Amain)
+[![Python 客户端 PyPI 版本](https://img.shields.io/pypi/v/luma-skill-hub-client.svg?label=PyPI)](https://pypi.org/project/luma-skill-hub-client/)
+
 自托管的 Agent 技能库。团队可以发布、审核和分发技能与套件，按空间管理访问权限，或用单一全局空间简化运营。
 
 [部署与运维](docs/skillhub/guide/deployment.md) · [用户指南](docs/skillhub/guide/index.md) · [第三方依赖](docs/dependencies.md) · [项目落地页](https://songhonglei.github.io/luma-skill/skill-hub/)
+
+[固定版发布](https://github.com/Songhonglei/luma-skill/releases) · [独立验收记录](docs/skillhub/guide/delivery-evidence.md) · [Apache-2.0 应用源码许可](LICENSE)
 
 ![Luma Skill Hub 首页，展示搜索、热门下载和最新发布](docs/skillhub/public/screenshots/luma-home.png)
 
@@ -20,6 +26,14 @@
 <img src="docs/skillhub/public/screenshots/luma-publish-mobile.png" width="300" alt="移动端技能包上传与发布">
 
 </details>
+
+## 交付与兼容验证
+
+| 核验项 | 可查阅的依据 |
+| --- | --- |
+| 自动检查 | GitHub Actions 运行 Web、Server、Compose、Python 客户端、本机安装器和端到端检查。 [CI 记录](https://github.com/Songhonglei/luma-skill/actions/workflows/skill-hub-checks.yml?query=branch%3Amain) |
+| 固定版本 | GitHub Releases 提供安装包、同批 CLI、`SHA256SUMS` 和 GHCR 镜像摘要。 [固定版发布](https://github.com/Songhonglei/luma-skill/releases) |
+| 客户端与认证 | Python 客户端通过 PyPI 分发，支持 Python 3.10 及以上。已在隔离环境验证 OIDC 登录、ClawHub 当前版安装和 DSH 保存配置后重启安装。 [接入与独立验收](docs/skillhub/guide/delivery-evidence.md) |
 
 ## 运营与审核
 
@@ -67,7 +81,11 @@ skillhub search calendar
 
 ## Python 客户端
 
-[Python 客户端](examples/python/README.md)用于搜索、下载固定版本与提交技能包。可安装 [PyPI](https://pypi.org/project/luma-skill-hub-client/) 或从源码安装。自托管服务仍使用 Docker Compose。客户端接入与兼容范围见[验收指南](docs/client-acceptance.md)。
+[Python 客户端](examples/python/README.md)用于搜索、下载固定版本与提交技能包。安装后，按[接入指南](docs/client-acceptance.md)指定自己的 Luma 实例。
+
+```sh
+python3 -m pip install luma-skill-hub-client
+```
 
 ## 开发与检查
 
