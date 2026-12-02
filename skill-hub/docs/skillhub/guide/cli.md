@@ -25,6 +25,8 @@ SkillHub CLI 是 SkillHub 的第一方命令行工具，用于搜索、安装、
 
 ## 安装
 
+从 [Luma Releases](https://github.com/Songhonglei/luma-skill/releases) 下载对应版本的 `luma-skillhub-cli-<tag>.tgz` 与 `SHA256SUMS`。核对归档 SHA-256 后用 `npm install --global ./luma-skillhub-cli-<tag>.tgz` 安装，再用 `skillhub version` 读回。Luma `v1.5.2` 随附 CLI `0.3.3`。
+
 在 Luma 源码的 `skill-hub` 目录执行。
 
 ```bash

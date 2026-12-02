@@ -25,6 +25,7 @@ import java.util.HashMap;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -32,8 +33,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class RegistryModeAppService {
-    public static final String RELEASE = "v1.5.0";
-
     public enum SpaceContent { RETAIN, PUBLISH_GLOBAL }
 
     public record State(RegistryMode mode, long revision, String release) {}
@@ -53,12 +52,14 @@ public class RegistryModeAppService {
     private final AuditLogService audit;
     private final ApplicationEventPublisher events;
     private final com.iflytek.skillhub.domain.governance.GovernanceNotificationService notifications;
+    private final String serviceVersion;
 
     public RegistryModeAppService(JdbcTemplate jdbc, NamespaceRepository namespaces, SkillRepository skills,
                                   SkillVersionRepository versions, SkillFileRepository files, ObjectStorageService storage,
                                   GlobalSkillMoveService globalSkillMove,
                                   AuditLogService audit, ApplicationEventPublisher events,
-                                  com.iflytek.skillhub.domain.governance.GovernanceNotificationService notifications) {
+                                  com.iflytek.skillhub.domain.governance.GovernanceNotificationService notifications,
+                                  @Value("${skillhub.observability.service-version:unknown}") String serviceVersion) {
         this.jdbc = jdbc;
         this.namespaces = namespaces;
         this.skills = skills;
@@ -69,6 +70,7 @@ public class RegistryModeAppService {
         this.audit = audit;
         this.events = events;
         this.notifications = notifications;
+        this.serviceVersion = serviceVersion;
     }
 
     public record Contribution(long id, String namespace, String slug, String version, String submitterName) {}
@@ -131,7 +133,7 @@ public class RegistryModeAppService {
         return jdbc.queryForObject("SELECT mode, revision FROM registry_operating_mode WHERE id=1"
                 + (lock ? " FOR UPDATE" : ""), (rs, i) -> {
                     String mode = rs.getString("mode");
-                    return new State(mode == null ? null : RegistryMode.valueOf(mode), rs.getLong("revision"), RELEASE);
+                    return new State(mode == null ? null : RegistryMode.valueOf(mode), rs.getLong("revision"), serviceVersion);
                 });
     }
 

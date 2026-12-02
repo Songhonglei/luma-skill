@@ -25,6 +25,8 @@ For directory conflicts, inspect source ownership before using `--force`: it doe
 
 ## Installation
 
+Download `luma-skillhub-cli-<tag>.tgz` and `SHA256SUMS` for the desired version from [Luma Releases](https://github.com/Songhonglei/luma-skill/releases). Verify the archive hash, run `npm install --global ./luma-skillhub-cli-<tag>.tgz`, and check `skillhub version`. Luma `v1.5.2` includes CLI `0.3.3`.
+
 Run from `skill-hub` in the Luma source checkout.
 
 ```bash
