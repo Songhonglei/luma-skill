@@ -14,6 +14,7 @@ Luma Skill Hub 源自 iFlytek SkillHub v0.2.28。原始提交和 Apache-2.0 许�
 | Node.js、Bun、CLI 库 | 构建、连接实例与本地安装技能 | [CLI manifest](../cli/package.json)、[锁文件](../cli/bun.lock)。上游 npm 包是兼容分发选项 |
 | VitePress、Vue | 构建中英文使用指南和落地页 | [文档 manifest](skillhub/package.json)、[锁文件](skillhub/package-lock.json)。仅用于文档构建 |
 | Python、Requests | Python 示例客户端对接 Registry | [包元数据](../examples/python/pyproject.toml)。与服务端部署独立 |
+| Shields.io | GitHub README 展示 PyPI 当前版本徽章 | 仅用于公开 README。版本详情以 [PyPI 项目页](https://pypi.org/project/luma-skill-hub-client/)为准 |
 
 Server、Web 和可选 GitHub 同步镜像由 Luma 源码构建。Docker 基础镜像、固定标签的上游 Scanner 和包仓库用于构建或部署，内网可通过镜像同步及仓库代理提供。依赖明细和版本以清单及锁文件为准。
 

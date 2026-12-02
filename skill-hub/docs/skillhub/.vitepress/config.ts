@@ -31,6 +31,7 @@ export default defineConfig({
             text: '开始使用',
             items: [
               { text: '项目简介', link: '/introduction' },
+              { text: '交付与验证', link: '/guide/delivery-evidence' },
               { text: '快速开始', link: '/quickstart' },
               { text: '账号与访问令牌', link: '/guide/account-access' },
               { text: '文档导航', link: '/guide/' },
@@ -109,6 +110,7 @@ export default defineConfig({
             text: 'Start',
             items: [
               { text: 'Introduction', link: '/en/introduction' },
+              { text: 'Delivery and verification', link: '/en/guide/delivery-evidence' },
               { text: 'Quick start', link: '/en/quickstart' },
               { text: 'Accounts and access tokens', link: '/en/guide/account-access' },
               { text: 'Documentation map', link: '/en/guide/' },
