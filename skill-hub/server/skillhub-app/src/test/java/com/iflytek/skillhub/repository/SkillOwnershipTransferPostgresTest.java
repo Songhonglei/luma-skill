@@ -136,6 +136,28 @@ class SkillOwnershipTransferPostgresTest {
     }
 
     @Test
+    void cancelledFilterIncludesExpiredOffersAndExcludesActiveOffers() {
+        Fixture fixture = fixture(SkillVisibility.PRIVATE);
+        var cancelled = transfers.submit(fixture.skill(), fixture.owner(), fixture.owner(), fixture.recipient(), null);
+        transfers.decide(cancelled.id(), fixture.owner(), CANCEL);
+        var expired = transfers.submit(fixture.skill(), fixture.owner(), fixture.owner(), fixture.recipient(), null);
+        jdbc.update("UPDATE skill_ownership_transfer SET expires_at = now() - interval '1 hour' WHERE id = ?", expired.id());
+
+        var view = SkillOwnershipTransferService.View.OUTGOING;
+        var filter = SkillOwnershipTransferService.Filter.CANCELLED;
+        assertThat(transfers.list(fixture.owner(), 0, view, filter, "", ""))
+                .extracting(SkillOwnershipTransferService.SkillTransferEntry::status)
+                .containsExactly(EXPIRED, CANCELLED);
+        var active = transfers.submit(fixture.skill(), fixture.owner(), fixture.owner(), fixture.recipient(), null);
+        assertThat(transfers.list(fixture.owner(), 0, view, filter, "", ""))
+                .extracting(SkillOwnershipTransferService.SkillTransferEntry::id)
+                .containsExactly(expired.id(), cancelled.id());
+        assertThat(transfers.list(fixture.owner(), 0, view, SkillOwnershipTransferService.Filter.PENDING, "", ""))
+                .extracting(SkillOwnershipTransferService.SkillTransferEntry::id)
+                .containsExactly(active.id());
+    }
+
+    @Test
     void databaseRejectsSameSlugFromAnotherOwnerEvenWithoutAPublishedVersion() {
         Fixture fixture = fixture(SkillVisibility.PUBLIC);
         jdbc.update("UPDATE skill_version SET status = 'UPLOADED' WHERE id = ?", fixture.version());

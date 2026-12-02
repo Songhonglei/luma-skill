@@ -20,6 +20,7 @@ import { Pagination } from '@/shared/components/pagination'
 import { EmptyState } from '@/shared/components/empty-state'
 import { Button, buttonVariants } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
+import { ReviewList, ReviewListRow } from '@/features/review/review-list'
 import { ReviewResultsPanel } from '@/features/review/review-results-panel'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
 import { formatLocalDateTime } from '@/shared/lib/date-time'
@@ -120,17 +121,9 @@ export function ReviewsPage() {
       </div>
     </div>
   }
-  const renderMetadata = (review: ReviewTask) => {
+  const renderMatter = (review: ReviewTask) => {
     const kind = reviewTaskKind(review)
-    return <>
-      <span className="inline-flex rounded-full bg-secondary px-2.5 py-1 text-xs font-medium">{t(kind === 'AVATAR_CHANGE' && review.avatarRemoval ? 'reviewCenter.kind.AVATAR_REMOVAL' : `reviewCenter.kind.${kind}`)}</span>
-      {applied.status !== 'PENDING' && <span className="mt-1 block text-xs text-muted-foreground">{t(`reviewCenter.status.${review.status}`)}</span>}
-      {review.decisionMethod && (
-        <span className="mt-1 block text-xs text-muted-foreground">
-          {t(`review.decisionMethod.${review.decisionMethod}`)}
-        </span>
-      )}
-    </>
+    return t(kind === 'AVATAR_CHANGE' && review.avatarRemoval ? 'reviewCenter.kind.AVATAR_REMOVAL' : `reviewCenter.kind.${kind}`)
   }
 
   return <div className="space-y-4 sm:space-y-6">
@@ -151,7 +144,6 @@ export function ReviewsPage() {
       {batch.dialogs}
       {showSkillQueue && <ReviewResultsPanel selected={batch.selected.length > 0} busy={query.isFetching} header={batch.toolbar ?? <>
           <h2 className="text-sm font-medium">{query.isLoading || scopePending ? t('reviewCenter.loading') : query.isError ? t('reviewCenter.results') : t('reviewCenter.resultsCount', { count: query.data?.totalElements ?? 0 })}</h2>
-          <Button variant="ghost" size="sm" className="md:hidden" disabled={batch.busy || !query.data?.items.some(isBatchReviewTask)} onClick={() => batch.selectPage(query.data?.items ?? [])}>{t('reviewBatch.selectPage')}</Button>
           <Select value={applied.sortDirection} onValueChange={(sortDirection) => apply({ ...applied, sortDirection: sortDirection === 'ASC' ? 'ASC' : 'DESC' })}>
             <SelectTrigger aria-label={t('reviewCenter.sortLabel')} className="h-9 w-36 border-0 bg-transparent text-xs shadow-none"><SelectValue /></SelectTrigger>
             <SelectContent className="min-w-0 w-[var(--radix-select-trigger-width)] max-w-[var(--radix-select-trigger-width)]"><SelectItem value="DESC">{t('reviewCenter.newest')}</SelectItem><SelectItem value="ASC">{t('reviewCenter.oldest')}</SelectItem></SelectContent>
@@ -165,13 +157,46 @@ export function ReviewsPage() {
                   action={<Button type="button" size="sm" variant="outline" onClick={() => query.data?.totalElements && page > 0 ? apply(applied, 0) : apply({ ...DEFAULT_REVIEW_FILTERS })}>{t(query.data?.totalElements && page > 0 ? 'reviewCenter.firstPage' : 'reviewCenter.filters.reset')}</Button>}
                 />
                 : <>
-                  <div className="hidden overflow-x-auto md:block">
-                    <table className="w-full min-w-[700px] table-fixed text-left">
-                      <thead className="bg-secondary text-xs font-medium text-muted-foreground"><tr><th className="w-10 px-3 py-3"><input type="checkbox" className="h-4 w-4 accent-primary" aria-label={t('reviewBatch.selectPage')} disabled={batch.busy || !query.data.items.some(isBatchReviewTask)} checked={query.data.items.some(isBatchReviewTask) && query.data.items.filter(isBatchReviewTask).every(task => batch.selected.some(item => item.id === task.id))} ref={input => { if (input) input.indeterminate = query.data.items.some(task => batch.selected.some(item => item.id === task.id)) && !query.data.items.filter(isBatchReviewTask).every(task => batch.selected.some(item => item.id === task.id)) }} onChange={() => batch.selectPage(query.data.items)} /></th><th className="w-[37%] px-4 py-3">{t('reviewCenter.columns.object')}</th><th className="w-[16%] px-4 py-3">{t('reviewCenter.columns.kind')}</th><th className="w-[20%] px-4 py-3">{t('reviewCenter.columns.source')}</th><th className="w-[17%] px-4 py-3">{t('reviewCenter.columns.submitter')}</th><th className="w-[6%] px-2 py-3"><span className="sr-only">{t('reviewCenter.columns.action')}</span></th></tr></thead>
-                      <tbody className="divide-y divide-border/70">{query.data.items.map((review) => <tr key={review.id} className={batch.selected.some(item => item.id === review.id) ? "bg-accent/70" : "hover:bg-secondary/70"}><td className="px-3 py-5 align-top">{batch.checkbox(review)}</td><td className="px-4 py-5 align-top">{renderObject(review)}</td><td className="px-4 py-5 align-top">{renderMetadata(review)}</td><td className="px-4 py-5 align-top"><p className="text-sm">{t(`reviewCenter.origin.${review.originType || 'USER'}`)}</p><p className="mt-1 break-all text-xs text-muted-foreground">{review.namespace}</p></td><td className="px-4 py-5 align-top"><p className="truncate text-sm" title={review.submittedByName || review.submittedBy}>{review.submittedByName || review.submittedBy}</p><p className="mt-1 text-xs text-muted-foreground">{formatDate(review.submittedAt)}</p></td><td className="px-2 py-5 align-top"><Button data-analytics-id="review.detail.open" variant="ghost" size="icon" title={t('reviewCenter.open')} aria-label={t('reviewCenter.open')} onClick={() => openReview(review)}><Eye className="h-4 w-4" /></Button></td></tr>)}</tbody>
-                    </table>
-                  </div>
-                  <div className="divide-y divide-border px-4 md:hidden">{query.data.items.map((review) => <article key={review.id} className="space-y-4 py-5"><div className="flex items-start gap-3"><label className="flex min-h-11 min-w-11 items-center justify-center">{batch.checkbox(review)}</label>{renderObject(review)}</div><div>{renderMetadata(review)}</div><div className="flex items-end justify-between gap-4"><p className="min-w-0 break-words text-xs text-muted-foreground">{review.submittedByName || review.submittedBy} · {t(`reviewCenter.origin.${review.originType || 'USER'}`)}<span className="mt-1 block">{formatDate(review.submittedAt)}</span></p><Button data-analytics-id="review.detail.open" variant="link" className="shrink-0" onClick={() => openReview(review)}>{t('reviewCenter.open')}</Button></div></article>)}</div>
+                  <ReviewList selection={
+                    <input
+                      type="checkbox"
+                      className="size-4 shrink-0 accent-primary"
+                      aria-label={t('reviewBatch.selectPage')}
+                      disabled={batch.busy || !query.data.items.some(isBatchReviewTask)}
+                      checked={query.data.items.some(isBatchReviewTask) && query.data.items.filter(isBatchReviewTask)
+                        .every(task => batch.selected.some(item => item.id === task.id))}
+                      ref={input => {
+                        if (input) input.indeterminate = query.data.items.some(task => batch.selected.some(item => item.id === task.id))
+                          && !query.data.items.filter(isBatchReviewTask).every(task => batch.selected.some(item => item.id === task.id))
+                      }}
+                      onChange={() => batch.selectPage(query.data.items)}
+                    />
+                  }>
+                    {query.data.items.map(review => (
+                      <ReviewListRow key={review.id}
+                        selected={batch.selected.some(item => item.id === review.id)}
+                        selection={batch.checkbox(review)}
+                        matter={renderMatter(review)}
+                        status={review.status}
+                        person={<>
+                          {review.submittedByName || review.submittedBy || '—'}
+                          <p className="mt-1 text-xs text-muted-foreground">{formatDate(review.submittedAt)}</p>
+                        </>}
+                        content={<>
+                          {renderObject(review)}
+                          {review.summary && <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{review.summary}</p>}
+                          <p className="mt-1 text-xs text-muted-foreground">{t(`reviewCenter.origin.${review.originType || 'USER'}`)}</p>
+                          {review.decisionMethod && <p className="mt-1 text-xs text-muted-foreground">
+                            {t(`review.decisionMethod.${review.decisionMethod}`)}
+                          </p>}
+                        </>}
+                        actions={<Button data-analytics-id="review.detail.open" variant="ghost" size="icon"
+                          title={t('reviewCenter.open')} aria-label={t('reviewCenter.open')} onClick={() => openReview(review)}>
+                          <Eye className="h-4 w-4" />
+                        </Button>}
+                      />
+                    ))}
+                  </ReviewList>
                   <div className="flex flex-wrap items-center justify-between gap-x-3 border-t px-4 pt-2 text-xs text-muted-foreground sm:pt-0"><p>{t('reviewCenter.pageSummary', { total: query.data.totalElements, page: page + 1 })}</p><Pagination analyticsId="review.list.paginate" page={page} totalPages={Math.max(query.data.totalPages, 1)} onPageChange={nextPage => apply(applied, nextPage)} /></div>
                 </>}
       </ReviewResultsPanel>}

@@ -9938,6 +9938,7 @@ export interface components {
             /** Format: int64 */
             subjectVersionId?: number;
             subjectSlug?: string;
+            latestReviewerName?: string;
         };
         ReviewProgressStatusCounts: {
             /** Format: int64 */
@@ -11045,6 +11046,7 @@ export interface components {
             applicant?: string;
             displayName?: string;
             status?: string;
+            reviewerName?: string;
         };
         ApiResponseListSkillTransferEntry: {
             /** Format: int32 */
@@ -11093,6 +11095,7 @@ export interface components {
             namespace?: string;
             slug?: string;
             version?: string;
+            submitterName?: string;
         };
         ApiResponseListAuthProviderResponse: {
             /** Format: int32 */

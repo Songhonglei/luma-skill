@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
+import { ReviewList, ReviewListRow } from '@/features/review/review-list'
 import { useAuth } from '@/features/auth/use-auth'
 import { ConfirmDialog } from '@/shared/components/confirm-dialog'
 import { formatLocalDateTime } from '@/shared/lib/date-time'
@@ -9,6 +10,17 @@ import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
 import { namespaceTransferApi } from './namespace-transfer-api'
 import { skillTransferApi, type Transfer, type TransferDecision, type TransferFilters, type TransferView } from './skill-transfer-api'
+
+type TransferRow = Transfer & { spaceName?: string }
+
+const transferReviewStatus = {
+  AWAITING_OWNER: 'PENDING',
+  AWAITING_RECIPIENT: 'PENDING',
+  ACCEPTED: 'APPROVED',
+  DECLINED: 'REJECTED',
+  CANCELLED: 'CANCELLED',
+  EXPIRED: 'CANCELLED',
+} as const satisfies Record<NonNullable<Transfer['status']>, string>
 
 interface SkillTransferPanelProps {
   view: TransferView
@@ -27,7 +39,7 @@ function TransferResults({ view, space, filters, selectedId, fallback }: SkillTr
   const { user } = useAuth()
   const client = useQueryClient()
   const [page, setPage] = useState(0)
-  const [decision, setDecision] = useState<{ transfer: Transfer & { spaceName?: string }; action: TransferDecision } | null>(null)
+  const [decision, setDecision] = useState<{ transfer: TransferRow; action: TransferDecision } | null>(null)
   const api = space ? namespaceTransferApi : skillTransferApi
   const queryKey = [space ? 'namespace-transfers' : 'skill-transfers', user?.userId] as const
   const transfers = useQuery({
@@ -55,7 +67,7 @@ function TransferResults({ view, space, filters, selectedId, fallback }: SkillTr
     meta: { skipGlobalErrorHandler: true },
   })
   const entries = (transfers.data ?? []).slice(0, 20)
-  const visible = selected.data ? [selected.data, ...entries.filter(item => item.id !== selected.data?.id)] : entries
+  const visible: TransferRow[] = selected.data ? [selected.data, ...entries.filter(item => item.id !== selected.data?.id)] : entries
   if (!user) return null
   if (!visible.length && !selectedId && page === 0 && !transfers.isError) {
     return transfers.isLoading ? <p role="status" className="text-sm text-muted-foreground">{t('skillTransfer.loading')}</p> : fallback ?? null
@@ -65,40 +77,47 @@ function TransferResults({ view, space, filters, selectedId, fallback }: SkillTr
 
   return (
     <Container className={view === 'INCOMING' ? "space-y-3 p-4" : "space-y-3"}>
-      <h2 className="text-sm font-semibold">{t(space ? 'namespaceTransfer.requests' : 'skillTransfer.requests')}</h2>
       {(transfers.error || selected.error) && <p role="alert" className="text-sm text-destructive">{(selected.error || transfers.error)?.message}</p>}
       {selected.isLoading && <p role="status" className="text-sm text-muted-foreground">{t('skillTransfer.loading')}</p>}
-      <div className="divide-y">
-        {visible.map(entry => (
-          <div key={entry.id} className="space-y-2 py-3">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-              <div className="min-w-0">
-                <p className="break-words font-medium">{'spaceName' in entry ? String(entry.spaceName ?? entry.namespace) : entry.skillName}</p>
-                <p className="break-all text-xs text-muted-foreground">@{entry.namespace}{entry.slug ? `/${entry.slug}` : ''}</p>
-              </div>
-              <div className="flex flex-wrap items-center gap-2 text-xs">
-                {entry.visibility && <span className="text-muted-foreground">{t(`skillVisibility.${entry.visibility}`)}</span>}
-                <span className="rounded-full bg-muted px-2 py-1">{t(`skillTransfer.status.${entry.status}`)}</span>
-              </div>
-            </div>
-            <p className="text-xs text-muted-foreground">{t('skillTransfer.people', { from: entry.originalOwnerName, to: entry.recipientName })}</p>
-            {entry.recovery && <p className="text-xs text-muted-foreground">{t('skillTransfer.recoveryRequest', { actor: entry.requesterName })}</p>}
-            {actionsForView(entry).length > 0 && entry.expiresAt && <p className="text-xs text-muted-foreground">{t('skillTransfer.expires', { date: formatLocalDateTime(entry.expiresAt, i18n.language) })}</p>}
-            <div className="flex flex-wrap justify-end gap-2">
-              {entry.status === 'ACCEPTED' && entry.namespace && entry.slug && (
-                <Link to="/space/$namespace/$slug" params={{ namespace: entry.namespace, slug: entry.slug }}
-                  className="text-sm text-primary hover:underline">{t('skillTransfer.openSkill')}</Link>
-              )}
-              {actionsForView(entry).map(action => (
-                <Button key={action} size="sm" variant={action === 'ACCEPT' || action === 'APPROVE' ? 'default' : 'outline'}
-                  onClick={() => { update.reset(); setDecision({ transfer: entry, action }) }}>
-                  {t(space ? `namespaceTransfer.action.${action}` : `skillTransfer.action.${action}`)}
-                </Button>
-              ))}
-            </div>
-          </div>
-        ))}
-      </div>
+      {visible.length > 0 && (
+        <ReviewList reviewer={view === 'OUTGOING'} label={t(space ? 'namespaceTransfer.requests' : 'skillTransfer.requests')}>
+          {visible.map(entry => {
+            const actions = actionsForView(entry)
+            const otherParty = view === 'INCOMING'
+              ? entry.requesterName || entry.originalOwnerName
+              : entry.status === 'AWAITING_OWNER' ? entry.originalOwnerName : entry.recipientName
+
+            return (
+              <ReviewListRow key={entry.id}
+                matter={t(space ? 'namespaceTransfer.requests' : 'skillTransfer.requests')}
+                status={entry.status ? transferReviewStatus[entry.status] : undefined}
+                person={otherParty}
+                content={<>
+                  <p className="font-medium">{entry.spaceName ?? entry.skillName ?? entry.namespace}</p>
+                  <p className="mt-1 break-all text-xs text-muted-foreground">@{entry.namespace}{entry.slug ? `/${entry.slug}` : ''}</p>
+                  {entry.visibility && <p className="mt-1 text-xs text-muted-foreground">{t(`skillVisibility.${entry.visibility}`)}</p>}
+                  {entry.recovery && <p className="mt-1 text-xs text-muted-foreground">{t('skillTransfer.recoveryRequest', { actor: entry.requesterName })}</p>}
+                  {actions.length > 0 && entry.expiresAt && <p className="mt-1 text-xs text-muted-foreground">
+                    {t('skillTransfer.expires', { date: formatLocalDateTime(entry.expiresAt, i18n.language) })}
+                  </p>}
+                </>}
+                actions={<>
+                  {entry.status === 'ACCEPTED' && entry.namespace && entry.slug && (
+                    <Link to="/space/$namespace/$slug" params={{ namespace: entry.namespace, slug: entry.slug }}
+                      className="text-sm text-primary hover:underline">{t('skillTransfer.openSkill')}</Link>
+                  )}
+                  {actions.map(action => (
+                    <Button key={action} size="sm" variant={action === 'ACCEPT' || action === 'APPROVE' ? 'default' : 'outline'}
+                      onClick={() => { update.reset(); setDecision({ transfer: entry, action }) }}>
+                      {t(space ? `namespaceTransfer.action.${action}` : `skillTransfer.action.${action}`)}
+                    </Button>
+                  ))}
+                </>}
+              />
+            )
+          })}
+        </ReviewList>
+      )}
       {(page > 0 || (transfers.data?.length ?? 0) > 20) && <div className="flex justify-end gap-2">
         <Button size="sm" variant="outline" disabled={page <= 0 || transfers.isFetching} onClick={() => setPage(page - 1)}>{t('pagination.prev')}</Button>
         <Button size="sm" variant="outline" disabled={(transfers.data?.length ?? 0) <= 20 || transfers.isFetching} onClick={() => setPage(page + 1)}>{t('pagination.next')}</Button>

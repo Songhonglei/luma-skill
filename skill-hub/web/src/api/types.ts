@@ -700,7 +700,7 @@ export interface GithubSyncReviewSource {
 }
 
 export interface ReviewProgress extends Pick<components['schemas']['ReviewProgressResponse'],
-  'subjectType' | 'subjectId' | 'subjectVersionId' | 'subjectSlug'> {
+  'subjectType' | 'subjectId' | 'subjectVersionId' | 'subjectSlug' | 'latestReviewerName'> {
   latestReviewTaskId: number
   skillId?: number
   namespace: string

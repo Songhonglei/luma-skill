@@ -17,7 +17,8 @@ public record ReviewProgressResponse(
         String subjectType,
         Long subjectId,
         Long subjectVersionId,
-        String subjectSlug
+        String subjectSlug,
+        String latestReviewerName
 ) {
     /** Backward-compatible constructor for existing Skill-only callers and tests. */
     public ReviewProgressResponse(
@@ -34,6 +35,6 @@ public record ReviewProgressResponse(
     ) {
         this(latestReviewTaskId, skillId, namespace, skillSlug, skillVersion,
                 latestStatus, latestReviewComment, latestSubmittedAt, latestReviewedAt,
-                attemptCount, "SKILL_VERSION", skillId, null, skillSlug);
+                attemptCount, "SKILL_VERSION", skillId, null, skillSlug, null);
     }
 }

@@ -7,15 +7,18 @@ This page covers pending-content inspection, decision submission and result veri
 | Task | Entry point and permissions |
 | --- | --- |
 | Track your submissions | Console → Requests and Reviews → My Requests |
-| Review team skills, suites, or join requests | Console → Requests and Reviews → Review Center. Owners and administrators act within their managed spaces |
+| Review team skills and suites | Console → Requests and Reviews → Review Center. Owners and administrators act within their managed spaces |
+| Review requests to join a space | Open Members in that space. Its owner or an administrator reviews the requests |
 | Review platform work | Use the same Review Center with the appropriate platform role |
-| Accept a skill transfer | Select Skill Transfer in Review Center. Senders track it in My Requests |
+| Accept a skill or space transfer | Select Skill transfer or Space ownership transfer in Review Center. Senders track it in My Requests |
 
 The [operating mode](./operating-modes.html) controls the review chain for public publishing, contributions, and membership. A skill owner can request a transfer within the same space. The skill keeps its slug and versions. Pending work must finish first. Resolve any legacy linked copy before transferring the skill. Only acceptance changes the owner. Space owners start a separate transfer on the Members page. The recipient accepts or declines it in Review Center. Senders follow or withdraw it in My Requests.
 
 ## Find review requests
 
-Keyword, status, scope, and request type are always visible. Expand additional filters when needed. The selected scope is subject to the current reviewer’s permissions. Authorized user administrators open profile reviews from their separate queue. Legacy space review links route to the shared queue.
+Review Center always shows status, keyword, scope, and request type. The selected scope is subject to the current reviewer’s permissions. Authorized user administrators open profile reviews from their separate queue. Legacy space review links route to the shared queue.
+
+My Requests displays Request, Reviewer, Content, Status, and Action. Review Center displays Applicant in the second column. Transfers use the shared statuses Pending, Approved, Rejected, and Cancelled. The Cancelled filter includes withdrawals, expired transfers, and requests cancelled by an operating-mode change.
 
 Submitting a query returns to page one. Applied settings and pagination remain in the URL. If a scope or list request fails, retry with the current settings.
 

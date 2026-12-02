@@ -4,6 +4,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { GitPullRequest } from 'lucide-react'
 import { ensureCsrfHeaders, fetchJson } from '@/api/client'
+import type { components } from '@/api/generated/schema'
+import { ReviewList, ReviewListRow } from '@/features/review/review-list'
+import type { ReviewCenterStatus } from '@/features/review/review-center-filters'
 import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
@@ -60,8 +63,12 @@ export function ContributeButton({ namespace, slug, versionId }: { namespace: st
   </>
 }
 
-type JoinEntry = { id: number; displayName: string; status: string }
-type Contribution = { id: number; namespace: string; slug: string; version: string }
+type ApplicationStatus = Exclude<ReviewCenterStatus, 'ALL'>
+type JoinEntry = Required<Pick<components['schemas']['Entry'], 'id' | 'displayName'>>
+  & Pick<components['schemas']['Entry'], 'reviewerName'>
+  & { status: ApplicationStatus | 'WITHDRAWN' }
+type Contribution = Required<Pick<components['schemas']['Contribution'], 'id' | 'namespace' | 'slug' | 'version'>>
+  & Pick<components['schemas']['Contribution'], 'submitterName'>
 
 export function RegistryContributionWork({ q, namespace }: { q: string; namespace: string }) {
   const { t } = useTranslation()
@@ -78,19 +85,22 @@ export function RegistryContributionWork({ q, namespace }: { q: string; namespac
   if (!matching?.length) return null
   return (
     <Card className="p-4 text-sm">
-        <h2 className="mb-2 font-semibold">{t('registry.contributionsPending')}</h2>
-        <ul className="space-y-2">
-          {matching.map(item => <li key={item.id}>
-            <Link to="/dashboard/reviews/$id" params={{ id: String(item.id) }} className="text-primary underline">
-              {item.slug} · {item.version}
-            </Link>
-          </li>)}
-        </ul>
+      <ReviewList label={t('registry.contributionsPending')}>
+        {matching.map(item => (
+          <ReviewListRow key={item.id} matter={t('registry.contribute')} person={item.submitterName} status="PENDING"
+            content={<><p className="break-all font-medium">@{item.namespace}/{item.slug}</p>
+              <p className="mt-1 text-xs text-muted-foreground">v{item.version}</p></>}
+            actions={<Link to="/dashboard/reviews/$id" params={{ id: String(item.id) }} className="text-primary underline">
+              {t('reviewCenter.open')}
+            </Link>}
+          />
+        ))}
+      </ReviewList>
     </Card>
   )
 }
 
-export function RegistryPersonalWork() {
+export function RegistryPersonalWork({ status, q }: { status?: ApplicationStatus; q?: string }) {
   const { t } = useTranslation()
   const mode = useRegistryMode().data
   const queryClient = useQueryClient()
@@ -105,21 +115,26 @@ export function RegistryPersonalWork() {
     }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['registry-joins-mine'] }),
   })
-  if (!joins.data?.length) return null
+  const keyword = q?.trim().toLowerCase()
+  const matching = joins.data?.map(item => ({
+    item,
+    reviewStatus: item.status === 'WITHDRAWN' ? 'CANCELLED' as const : item.status,
+  })).filter(({ item, reviewStatus }) => (!status || status === reviewStatus)
+    && (!keyword || item.displayName.toLowerCase().includes(keyword)))
+  if (!matching?.length) return null
   return (
-    <Card className="space-y-4 p-4 text-sm">
-      {!!joins.data?.length && <section>
-        <h2 className="mb-2 font-semibold">{t('registry.joinRequests')}</h2>
-        <ul className="space-y-2">
-          {joins.data.map(item => <li key={item.id} className="flex flex-wrap items-center justify-between gap-2">
-            <span>{item.displayName} · {t(`registry.status.${item.status}`)}</span>
-            {item.status === 'PENDING' && <Button variant="outline" size="sm" disabled={withdraw.isPending}
+    <section>
+      <ReviewList reviewer label={t('registry.joinRequests')}>
+        {matching.map(({ item, reviewStatus }) => (
+          <ReviewListRow key={item.id} matter={t('registry.join')} person={item.reviewerName}
+            content={item.displayName} status={reviewStatus}
+            actions={item.status === 'PENDING' && <Button variant="outline" size="sm" disabled={withdraw.isPending}
               onClick={() => withdraw.mutate(item.id)}>{t('registry.withdraw')}</Button>}
-          </li>)}
-        </ul>
-        {withdraw.error && <p role="alert" className="mt-2 text-destructive">{withdraw.error.message}</p>}
-      </section>}
-    </Card>
+          />
+        ))}
+      </ReviewList>
+      {withdraw.error && <p role="alert" className="mt-2 text-destructive">{withdraw.error.message}</p>}
+    </section>
   )
 }
 

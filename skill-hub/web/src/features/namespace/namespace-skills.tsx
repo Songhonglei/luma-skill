@@ -62,7 +62,7 @@ export function NamespaceSkills({ namespace, showHeader = true }: { namespace: s
         && <JoinSpaceButton namespace={namespace} />}
 
       <div className="space-y-6">
-        <h2 className="text-2xl font-bold font-heading">{t('namespace.skillList')}</h2>
+        {showHeader && <h2 className="text-2xl font-bold font-heading">{t('namespace.skillList')}</h2>}
         {isLoadingSkills ? (
           <SkeletonList count={6} />
         ) : skillsData && skillsData.items.length > 0 ? (

@@ -40,6 +40,7 @@ vi.mock('@/features/review/use-my-review-progress', () => ({
           latestReviewComment: 'Please clarify the permission requirements.',
           latestSubmittedAt: '2026-09-01T01:00:00Z',
           latestReviewedAt: '2026-09-01T02:00:00Z',
+          latestReviewerName: 'Reviewer Li',
           attemptCount: 2,
         }],
         total: 1,
@@ -67,7 +68,7 @@ describe('ReviewProgressPage', () => {
       const html = renderToStaticMarkup(<ReviewProgressPage />)
       expect(html).toContain('@team-a/demo-suite')
       expect(html).toContain('/dashboard/suites/$namespace/$slug')
-      expect(html).toContain('suite.workspace.resourceSuite')
+      expect(html).toContain('reviewCenter.kind.SUITE_PUBLISH')
       expect(html).not.toContain('/dashboard/publish')
     } finally { mocks.suite = false }
   })
@@ -78,12 +79,15 @@ describe('ReviewProgressPage', () => {
     expect(html).toContain('data-transfer-view="OUTGOING"')
     expect(html).toContain('@team-a/demo-skill')
     expect(html).toContain('v1.2.0')
-    expect(html).toContain('reviewProgress.statusRejected')
+    expect(html).toContain('reviewCenter.columns.status')
+    expect(html).toContain('reviewCenter.status.REJECTED</td>')
     expect(html).toContain('reviewProgress.resubmit')
     expect(html).toContain('reviewProgress.history')
     expect(html).toContain('reviewProgress.statusSummary')
     expect(html).toContain('reviewProgress.typeFilter')
     expect(html).toContain('reviewProgress.latestReviewed')
+    expect(html).toContain('reviewCenter.columns.reviewer')
+    expect(html).toContain('Reviewer Li')
     expect(html).toContain('/dashboard/publish')
     expect(html).not.toContain('reviews.typeSkill')
     expect(mocks.progressHook).toHaveBeenCalledWith({

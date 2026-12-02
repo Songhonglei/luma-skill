@@ -21,4 +21,4 @@ Use **Sign-in and Review → Member Account Activation** for new local email-and
 - When leaving Advanced mode for a single global space, retain the original records and pause their distribution, or publicly publish eligible versions to global. Check slug conflicts and affected suites. Existing global skills remain distributed.
 - Publishing to global moves the existing skill and keeps its owner and versions. Earlier team-only versions retain their original space permissions. Resolve any legacy linked copy before transferring the skill.
 
-Use **Console → Requests and Reviews → My Requests** to track your submissions and **Review Center** to process work or accept a skill transfer. See [Reviews and transfers](./review.html).
+Use **Console → Requests and Reviews → My Requests** to track your submissions and **Review Center** to process work or accept a skill or space transfer. See [Reviews and transfers](./review.html).

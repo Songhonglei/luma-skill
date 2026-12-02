@@ -1,8 +1,8 @@
 {
   "namespaceTransfer": {
     "action": { "ACCEPT": "接受", "DECLINE": "拒绝", "CANCEL": "撤回" },
-    "requests": "空间负责人转交",
-    "empty": "暂无空间负责人转交",
+    "requests": "空间转交",
+    "empty": "暂无空间转交",
     "submit": "提交申请",
     "submitDescription": "选择一位空间成员接任负责人。",
     "submitWarning": "对方接受后成为负责人，你将转为管理员。",
@@ -14,10 +14,10 @@
       "CANCEL": "撤回「{{space}}」的转交申请？"
     },
     "notification": {
-      "PENDING": "收到空间负责人转交",
-      "ACCEPTED": "空间负责人转交已接受",
-      "DECLINED": "空间负责人转交已拒绝",
-      "CANCELLED": "空间负责人转交已取消"
+      "PENDING": "收到空间转交",
+      "ACCEPTED": "空间转交已接受",
+      "DECLINED": "空间转交已拒绝",
+      "CANCELLED": "空间转交已取消"
     }
   },
   "skillTransfer": {
@@ -146,7 +146,7 @@
       "APPROVED": "已通过",
       "REJECTED": "已拒绝",
       "WITHDRAWN": "已撤回",
-      "CANCELLED": "因模式切换已取消"
+      "CANCELLED": "已取消"
     }
   },
   "legal": {
@@ -2593,8 +2593,8 @@
     "removeSuccessDescription": "用户 {{userId}} 已从当前空间移除。",
     "removeErrorTitle": "移除成员失败",
     "searchEmptyMemberHint": "如果该用户已在本空间，此处不会显示——请到成员列表确认。",
-    "transferOwnership": "转交所有权",
-    "transferDialogTitle": "转交空间所有权",
+    "transferOwnership": "空间转交",
+    "transferDialogTitle": "空间转交",
     "transferDialogDescription": "确认后立即生效。选中的成员将成为负责人，原负责人将成为管理员。",
     "transferWarning": "此操作不可撤销。转交后，新所有者将接管空间。",
     "transferNewOwnerLabel": "新所有者",
@@ -2604,9 +2604,9 @@
     "transferConfirmSlugHint": "输入 {{slug}} 以确认",
     "transferConfirmAction": "确认转交",
     "transferring": "转交中...",
-    "transferSuccessTitle": "已转交所有权",
+    "transferSuccessTitle": "空间转交成功",
     "transferSuccessDescription": "{{userId}} 现在是本空间的所有者。",
-    "transferErrorTitle": "转交所有权 失败",
+    "transferErrorTitle": "空间转交失败",
     "batchImport": "批量导入",
     "batchDialogTitle": "批量导入成员",
     "batchDialogDescription": "上传 CSV 文件批量添加成员。每行包含一个用户 ID 和角色。",
@@ -4386,9 +4386,10 @@
     "status": {
       "ALL": "全部状态",
       "PENDING": "待审核",
-      "APPROVED": "已批准",
+      "APPROVED": "已通过",
       "REJECTED": "已拒绝",
-      "SUPERSEDED": "已替代"
+      "SUPERSEDED": "已替代",
+      "CANCELLED": "已取消"
     },
     "kind": {
       "ALL": "全部事项",
@@ -4396,7 +4397,7 @@
       "VERSION_UPDATE": "版本更新",
       "SUITE_PUBLISH": "套装发布",
       "VISIBILITY_CHANGE": "扩大可见范围",
-      "NAMESPACE_TRANSFER": "空间负责人转交",
+      "NAMESPACE_TRANSFER": "空间转交",
       "SKILL_TRANSFER": "技能转交",
       "AVATAR_CHANGE": "头像替换",
       "AVATAR_REMOVAL": "头像移除",
@@ -4408,10 +4409,11 @@
       "GITHUB_SYNC": "GitHub 同步"
     },
     "columns": {
-      "object": "申请对象",
-      "kind": "申请事项",
-      "source": "来源 / 空间",
-      "submitter": "提交人 / 时间",
+      "kind": "事项",
+      "submitter": "申请人",
+      "reviewer": "审核人",
+      "content": "内容",
+      "status": "状态",
       "action": "操作"
     },
     "viewAll": "查看全部",
