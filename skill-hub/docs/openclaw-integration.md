@@ -21,6 +21,8 @@ SkillHub 提供 ClawHub 兼容 API，覆盖常用的只读发现和安装流程�
 
 ## 快速开始
 
+要复现已验收的 ClawHub 版本，请将下面命令中的 `npx clawhub` 换成 `npx clawhub@0.23.3`。
+
 ### 1. 配置 Registry 地址
 
 为当前终端会话设置 SkillHub 注册中心地址：
