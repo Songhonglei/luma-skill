@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from http.cookiejar import DefaultCookiePolicy
 import os
+from pathlib import Path
+from tempfile import NamedTemporaryFile
 from typing import Any, Dict, Optional
 
 import requests
@@ -42,7 +44,7 @@ class SkillHubClient:
             raise ValueError(
                 "base_url is required (pass it explicitly or set SKILLHUB_URL)"
             )
-        self.base_url = base_url
+        self._base_url = base_url
         self.token = token
         if not self.token and self.base_url == configured_url:
             self.token = os.environ.get("SKILLHUB_TOKEN")
@@ -51,6 +53,11 @@ class SkillHubClient:
         if session is None and self.token:
             # Keep bearer requests stateless even when the registry issues a browser session.
             self.session.cookies.set_policy(DefaultCookiePolicy(allowed_domains=()))
+
+    @property
+    def base_url(self) -> str:
+        """The registry bound to this client. Create another client to change it."""
+        return self._base_url
 
     # -- internals -------------------------------------------------------
 
@@ -65,6 +72,21 @@ class SkillHubClient:
     def _url(self, path: str) -> str:
         return f"{self.base_url}{path}"
 
+    @staticmethod
+    def _raise_for_status(resp: requests.Response) -> None:
+        try:
+            resp.raise_for_status()
+        except requests.HTTPError as error:
+            if "json" in resp.headers.get("Content-Type", "").lower():
+                try:
+                    payload = resp.json()
+                except (ValueError, requests.RequestException):
+                    payload = None
+                message = payload.get("msg") if isinstance(payload, dict) else None
+                if isinstance(message, str) and message.strip():
+                    error.args = (f"HTTP {resp.status_code}: {message.strip()}",)
+            raise
+
     def _unwrap(self, resp: requests.Response) -> Any:
         """Return the payload, unwrapping the ``{code,msg,data}`` envelope.
 
@@ -72,7 +94,7 @@ class SkillHubClient:
         while the CLI-compat endpoints return the object directly. This
         handles both.
         """
-        resp.raise_for_status()
+        self._raise_for_status(resp)
         payload = resp.json()
         if isinstance(payload, dict) and "code" in payload and "data" in payload:
             if payload.get("code") not in (0, None):
@@ -154,6 +176,7 @@ class SkillHubClient:
         If ``version`` is omitted the ``latest`` package is downloaded. If
         ``dest`` is omitted a file named ``{slug}-{version}.zip`` (or
         ``{slug}.zip``) is written to the current directory.
+        The destination is replaced only after the download completes.
         """
         if version:
             path = f"/api/v1/skills/{namespace}/{slug}/versions/{version}/download"
@@ -161,14 +184,22 @@ class SkillHubClient:
             path = f"/api/v1/skills/{namespace}/{slug}/download"
         if dest is None:
             dest = f"{slug}-{version}.zip" if version else f"{slug}.zip"
+        destination = Path(dest)
         with self.session.get(
             self._url(path), headers=self._headers(), timeout=self.timeout, stream=True
         ) as resp:
-            resp.raise_for_status()
-            with open(dest, "wb") as fh:
-                for chunk in resp.iter_content(chunk_size=8192):
-                    if chunk:
-                        fh.write(chunk)
+            self._raise_for_status(resp)
+            temporary = None
+            try:
+                with NamedTemporaryFile(dir=destination.parent, suffix=".part", delete=False) as fh:
+                    temporary = Path(fh.name)
+                    for chunk in resp.iter_content(chunk_size=8192):
+                        if chunk:
+                            fh.write(chunk)
+                os.replace(temporary, destination)
+            finally:
+                if temporary is not None:
+                    temporary.unlink(missing_ok=True)
         return dest
 
     # -- authenticated API ----------------------------------------------

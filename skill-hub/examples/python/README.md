@@ -16,7 +16,7 @@ To try the current source, run `python3 -m pip install .` from the `skill-hub/ex
 export SKILLHUB_URL=https://skills.example.com
 ```
 
-Point `SKILLHUB_URL` to your instance and set `SKILLHUB_TOKEN` for authenticated calls. The client uses the environment token only for the configured URL, including its path prefix. For another instance, pass its own `base_url` and `token` to `SkillHubClient`. Create tokens in the console with the capabilities your task requires.
+Point `SKILLHUB_URL` to your instance's full base URL, including any deployment path prefix. Set `SKILLHUB_TOKEN` for authenticated calls to that URL. The base URL is read-only after construction. For each additional instance, create a separate `SkillHubClient` with that instance's `base_url` and `token`. Create tokens in the console with the capabilities your task requires.
 
 ```python
 from skillhub_client import SkillHubClient
@@ -30,11 +30,11 @@ version = client.resolve(match["namespace"], match["slug"])["version"]
 package = client.download(match["namespace"], match["slug"], version=version)
 ```
 
-To download a historical version, pass its exact version to `resolve` and `download`. If the instance rejects access or cannot resolve that version, check the instance, permissions and version before retrying.
+To download a historical version, pass its exact version to `resolve` and `download`. The HTTP exception includes the registry's error message when available. An interrupted download preserves any existing file at the destination.
 
-Use `client.publish("./my-skill.zip", "global")` with an authorized `skill:submit` token. The result describes the submitted version and its status. Follow the registry's scan and review progress until the version is available. The [example script in the repository](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/examples/python/example_usage.py) demonstrates both operations.
+Use a `skill:submit` token with permission to publish in the target space. Call `client.whoami()` to check the identity, then `client.publish("./my-skill.zip", "global")` on the same client. The result describes the submitted version and its current status. If the deployment requires review, have another authorized account approve it after scanning and verify `PUBLISHED` in the exact version's details. See the [example script](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/examples/python/example_usage.py).
 
-When using PyPI version `0.1.1`, create a fresh client for submission if you already made an authenticated request with that client. A browser session cookie returned by the registry can otherwise cause HTTP 403. The repository version keeps its default bearer session stateless. If you supply a custom `requests.Session`, use a session dedicated to API token requests.
+With `0.1.2` and later, the default bearer session discards browser cookies. If you supply a custom `requests.Session`, give each client a dedicated session. With `0.1.1`, use a fresh client for submission after an authenticated read to avoid HTTP 403.
 
 ## Prepare a PyPI release
 
@@ -46,6 +46,6 @@ python3 -m build
 python3 -m twine check --strict dist/*
 ```
 
-Install the wheel in a fresh virtual environment and repeat the read workflow against a test registry. Before uploading a new version, use a dedicated publisher for this distribution. Configure TestPyPI separately if using it to rehearse the upload. [PyPI Trusted Publishing](https://docs.pypi.org/trusted-publishers/)
+Install the wheel in a fresh virtual environment and follow the [client acceptance guide](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/docs/client-acceptance.md) against isolated registries. Upload the tested distributions with a dedicated publisher for this project, then reinstall the published version from PyPI to verify it. [PyPI Trusted Publishing](https://docs.pypi.org/trusted-publishers/)
 
 The client derives from the upstream Python example documented in the [source attribution](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/UPSTREAM.md). Its Apache-2.0 license is included in the source distribution and wheel.

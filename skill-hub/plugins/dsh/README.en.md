@@ -65,10 +65,12 @@ Starting with `0.6.2`, the plugin supports `0.2.1-rc.5`; compatibility and accep
 
 ## Build and package
 
-From the repository root:
+Run these commands from the Luma repository root using Bun `1.3.13`.
+
+Install the resulting local `.tgz` for Luma. The package with the same name on npm is the upstream build and can differ even when the version matches.
 
 ```sh
-cd cli
+cd skill-hub/cli
 bun install --frozen-lockfile
 cd ../plugins/dsh
 bun install --frozen-lockfile

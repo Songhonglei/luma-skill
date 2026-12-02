@@ -86,6 +86,7 @@ with tempfile.TemporaryDirectory(prefix="luma-landing-smoke-") as raw:
     assert settings["BOOTSTRAP_ADMIN_PASSWORD"] not in failed.stdout
     if bundle:
         assert settings["SKILLHUB_VERSION"] == release["version"]
+        assert settings["SKILLHUB_SERVICE_VERSION"] == release["version"]
         assert release["revision"] == subprocess.check_output(
             ["git", "rev-parse", "HEAD"], cwd=repository, text=True).strip()
         config = json.loads(subprocess.check_output([

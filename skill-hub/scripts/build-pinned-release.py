@@ -46,9 +46,11 @@ def main():
         (stage / INSTALLER).write_bytes((ROOT / INSTALLER).read_bytes())
         (stage / "compose.release.yml").write_bytes((ROOT / "compose.release.yml").read_bytes())
         template = (ROOT / ".env.release.example").read_text()
-        assert template.count("SKILLHUB_VERSION=local\n") == 1
-        (stage / ".env.release.example").write_text(
-            template.replace("SKILLHUB_VERSION=local\n", f"SKILLHUB_VERSION={args.version}\n"))
+        for key, default in (("SKILLHUB_VERSION", "local"), ("SKILLHUB_SERVICE_VERSION", "unknown")):
+            entry = f"{key}={default}\n"
+            assert template.count(entry) == 1
+            template = template.replace(entry, f"{key}={args.version}\n")
+        (stage / ".env.release.example").write_text(template)
         (stage / "compose.pinned.yml").write_text(
             "services:\n"
             f"  server:\n    image: {images['server']}\n"

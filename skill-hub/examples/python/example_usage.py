@@ -65,6 +65,7 @@ def demo_read(client: SkillHubClient) -> None:
 def demo_publish(client: SkillHubClient, zip_path: str, namespace: str) -> None:
     if not client.token:
         sys.exit("Publishing requires SKILLHUB_TOKEN to be set.")
+    client.whoami()
     print(f"Publishing {zip_path} to namespace '{namespace}'...")
     result = client.publish(zip_path, namespace)
     print(f"  submitted: {result}")

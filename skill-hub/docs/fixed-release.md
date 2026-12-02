@@ -16,7 +16,7 @@
 bash docs/skillhub/.vitepress/theme/install-local.sh --prebuilt
 ```
 
-安装包中的 `release.json` 记录源提交和 Server、Web 镜像摘要。安装器从 GHCR 拉取这两个摘要对应的镜像。失败后，在原目录检查状态、日志，再用原配置继续。
+安装包中的 `release.json` 记录版本、源提交和 Server、Web 镜像摘要。首次安装需要 Docker 能访问 GHCR（Server、Web 和扫描器）及 Docker Hub（PostgreSQL 和 Redis）。如遇授权端点超时或镜像层拉取中断，先恢复 Docker 到对应镜像源的连通性。已有受控镜像缓存时，可先将匹配配置的镜像准备到同一个 Docker Engine。随后在原目录检查状态和日志，再用原配置续跑。
 
 ```sh
 bash docs/skillhub/.vitepress/theme/install-local.sh --ps
@@ -25,6 +25,8 @@ bash docs/skillhub/.vitepress/theme/install-local.sh --resume
 ```
 
 安装器会核对宿主端口映射和 Web API 连通性，再打印访问地址。续跑时若 Web 端口映射缺失，安装器会尝试重建当前项目的 Web 容器一次，继续使用原镜像、配置和数据卷。首登账号在原目录的 `.env.release`。
+
+新制品会将发布版本写入 `SKILLHUB_SERVICE_VERSION`。运营模式 API 的 `release` 读取该配置。验收旧制品时以 `release.json` 和实际镜像摘要为准。
 
 ## CLI
 
