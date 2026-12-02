@@ -3,9 +3,23 @@ name: Skill Hub checks
 on:
   push:
     branches: [main]
-    paths: ['skill-hub/**', '.github/workflows/skill-hub-checks.yml']
+    paths: &full_check_paths
+      - 'skill-hub/**'
+      # Keep these documentation paths in skill-hub-pages.yml as well.
+      - '!skill-hub/*.md'
+      - '!skill-hub/docs/**/*.md'
+      - '!skill-hub/docs/skillhub/.vitepress/config.ts'
+      - '!skill-hub/docs/skillhub/.vitepress/theme/HubLanding.vue'
+      - '!skill-hub/docs/skillhub/.vitepress/theme/index.ts'
+      - '!skill-hub/docs/skillhub/.vitepress/theme/style.css'
+      - '!skill-hub/docs/skillhub/.vitepress/theme/install-agent.*.txt'
+      - '!skill-hub/docs/skillhub/public/**'
+      # The landing page installer is also shipped in fixed releases.
+      - 'skill-hub/docs/**/*.sh'
+      - '.github/workflows/skill-hub-checks.yml'
+      - '.github/workflows/skill-hub-release.yml'
   pull_request:
-    paths: ['skill-hub/**', '.github/workflows/skill-hub-checks.yml']
+    paths: *full_check_paths
   workflow_dispatch:
 
 permissions:

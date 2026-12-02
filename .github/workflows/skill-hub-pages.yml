@@ -1,10 +1,17 @@
 name: Skill Hub Pages
 
 on:
-  pull_request:
-    paths:
+  push:
+    branches: [main]
+    paths: &pages_paths
+      - 'README.md'
+      - 'skill-hub/*.md'
+      - 'skill-hub/docs/**/*.md'
       - 'skill-hub/docs/skillhub/**'
+      - 'skill-hub/.nvmrc'
       - '.github/workflows/skill-hub-pages.yml'
+  pull_request:
+    paths: *pages_paths
   workflow_dispatch:
 
 permissions:
@@ -13,6 +20,8 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-24.04
+    env:
+      LUMA_DOCS_BASE: /luma-skill/skill-hub/
     defaults:
       run:
         working-directory: skill-hub/docs/skillhub
@@ -27,8 +36,47 @@ jobs:
           cache-dependency-path: skill-hub/docs/skillhub/package-lock.json
       - run: npm ci
       - run: npm run build
-        env:
-          LUMA_DOCS_BASE: /luma-skill/skill-hub/
+      - name: Check built landing pages and local assets
+        run: |
+          python3 - <<'PY'
+          import os
+          from html.parser import HTMLParser
+          from pathlib import Path
+          from urllib.parse import unquote, urlsplit
+
+          base = os.environ["LUMA_DOCS_BASE"]
+          dist = Path(".vitepress/dist")
+
+          class LandingPage(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.has_install_section = False
+
+              def handle_starttag(self, tag, attrs):
+                  for name, value in attrs:
+                      if tag == "section" and name == "id" and value == "local-install":
+                          self.has_install_section = True
+                      if name not in ("href", "src") or not value or not value.startswith("/"):
+                          continue
+                      url = urlsplit(value)
+                      if url.netloc:
+                          continue
+                      path = unquote(url.path)
+                      if not path.startswith(base):
+                          raise SystemExit(f"{page}: {value} is outside the Pages base {base}")
+                      target = dist / path.removeprefix(base)
+                      if path.endswith("/"):
+                          target /= "index.html"
+                      if not target.is_file() or target.stat().st_size == 0:
+                          raise SystemExit(f"{page}: missing or empty {value}")
+
+          for page in ("index.html", "en/index.html"):
+              landing = LandingPage()
+              landing.feed((dist / page).read_text(encoding="utf-8"))
+              if not landing.has_install_section:
+                  raise SystemExit(f"{page}: missing installation section")
+              print(f"{page}: installation section and local resources verified")
+          PY
       - name: Stage the Skill Hub subdirectory
         if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
         run: |
