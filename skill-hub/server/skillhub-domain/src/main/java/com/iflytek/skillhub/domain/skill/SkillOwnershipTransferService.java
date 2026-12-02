@@ -135,7 +135,7 @@ public class SkillOwnershipTransferService {
             case PENDING -> waiting;
             case APPROVED -> List.of(ACCEPTED);
             case REJECTED -> List.of(DECLINED);
-            case CANCELLED -> List.of(CANCELLED);
+            case CANCELLED -> List.of(CANCELLED, EXPIRED, AWAITING_OWNER, AWAITING_RECIPIENT);
         };
         return em.createQuery("""
                 SELECT t FROM SkillOwnershipTransfer t
@@ -144,6 +144,7 @@ public class SkillOwnershipTransferService {
                         OR t.recipientVisible = true AND t.recipientId = :actor)))
                   AND t.status IN (:statuses)
                   AND (:pending = false OR t.expiresAt > :now)
+                  AND (:cancelled = false OR t.status NOT IN (:waiting) OR t.expiresAt <= :now)
                   AND (:namespace = '' OR t.namespaceSlug = :namespace)
                   AND (:query = '' OR locate(lower(:query), lower(t.skillName)) > 0
                     OR locate(lower(:query), lower(concat('@', t.namespaceSlug, '/', t.skillSlug))) > 0)
@@ -152,6 +153,7 @@ public class SkillOwnershipTransferService {
                 .setParameter("actor", actor).setParameter("now", now)
                 .setParameter("outgoing", view != View.INCOMING).setParameter("incoming", view != View.OUTGOING)
                 .setParameter("statuses", statuses).setParameter("pending", filter == Filter.PENDING)
+                .setParameter("cancelled", filter == Filter.CANCELLED)
                 .setParameter("namespace", namespace).setParameter("query", query)
                 .setParameter("waiting", waiting)
                 .setFirstResult(page * 20).setMaxResults(21).getResultList().stream()

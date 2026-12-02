@@ -8,6 +8,7 @@ import { ChevronDown, ChevronUp, RotateCcw, Search } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { ReviewProgress } from '@/api/types'
 import { ReviewAttemptTimeline } from '@/features/review/review-attempt-timeline'
+import { ReviewList, ReviewListRow } from '@/features/review/review-list'
 import { useMyReviewAttempts, useMyReviewProgress } from '@/features/review/use-my-review-progress'
 import { DashboardPageHeader } from '@/shared/components/dashboard-page-header'
 import { Pagination } from '@/shared/components/pagination'
@@ -18,17 +19,11 @@ import { Button, buttonVariants } from '@/shared/ui/button'
 import { Card, CardContent } from '@/shared/ui/card'
 import { Input } from '@/shared/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
+import { TableCell, TableRow } from '@/shared/ui/table'
 
 type ReviewStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED'
 type ReviewSubjectFilter = 'SKILL_VERSION' | 'SUITE_VERSION' | 'SKILL_TRANSFER' | 'NAMESPACE_TRANSFER'
 const PAGE_SIZE = 20
-
-const statusClassNames: Record<ReviewStatus, string> = {
-  PENDING: 'border-amber-500/25 bg-amber-500/10 text-amber-800 dark:text-amber-300',
-  APPROVED: 'border-emerald-500/25 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300',
-  REJECTED: 'border-red-500/25 bg-red-500/10 text-red-800 dark:text-red-300',
-  CANCELLED: 'border-border bg-muted text-muted-foreground',
-}
 
 export function ReviewProgressPage() {
   const { t, i18n } = useTranslation()
@@ -107,7 +102,6 @@ export function ReviewProgressPage() {
         title={t('reviewProgress.title')}
       />
 
-      <RegistryPersonalWork />
       <Card className="border-border/70">
         <CardContent className="space-y-4 p-3 sm:p-5 md:p-6">
           <h2 className="text-sm font-semibold">{t('reviewProgress.statusSummary')}</h2>
@@ -161,7 +155,7 @@ export function ReviewProgressPage() {
                   <SelectItem data-analytics-id="review.progress.status" value="PENDING">{t('reviewProgress.statusPending')}</SelectItem>
                   <SelectItem data-analytics-id="review.progress.status" value="APPROVED">{t('reviewProgress.statusApproved')}</SelectItem>
                   <SelectItem data-analytics-id="review.progress.status" value="REJECTED">{t('reviewProgress.statusRejected')}</SelectItem>
-                  <SelectItem data-analytics-id="review.progress.status" value="CANCELLED">{t('registry.status.CANCELLED')}</SelectItem>
+                  <SelectItem data-analytics-id="review.progress.status" value="CANCELLED">{t('reviewCenter.status.CANCELLED')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -196,6 +190,7 @@ export function ReviewProgressPage() {
             </div>
           ) : null}
 
+          {!search.type && <RegistryPersonalWork status={search.status} q={search.q} />}
           {!transfersOnly && (progressQuery.isLoading ? (
             <div className="space-y-3" aria-label={t('reviewProgress.loading')}>
               {Array.from({ length: 4 }).map((_, index) => (
@@ -208,7 +203,7 @@ export function ReviewProgressPage() {
               <Button type="button" variant="outline" onClick={() => void progressQuery.refetch()}>{t('reviewCenter.retry')}</Button>
             </div>
           ) : progressQuery.data?.items.length ? (
-            <div className="space-y-3">
+            <ReviewList reviewer>
               {progressQuery.data.items.map((item) => (
                 <ProgressItem
                   key={`${item.subjectType ?? 'SKILL_VERSION'}:${item.subjectId ?? item.skillId}:${item.skillVersion}`}
@@ -220,7 +215,7 @@ export function ReviewProgressPage() {
                   locale={i18n.language}
                 />
               ))}
-            </div>
+            </ReviewList>
           ) : (
             showTransfers ? null : emptyResults
           ))}
@@ -264,43 +259,41 @@ function ProgressItem({
   const slug = item.subjectSlug || item.skillSlug || ''
 
   return (
-    <article className="overflow-hidden rounded-xl border border-border/70 bg-card text-card-foreground">
-      <div className="flex flex-col gap-4 p-4 md:flex-row md:items-center md:justify-between md:p-5">
-        <div className="min-w-0 space-y-2">
-          <div className="flex flex-wrap items-center gap-2">
+    <>
+      <ReviewListRow
+        matter={t(isMetadata ? 'review.metadataChange' : isSuite ? 'reviewCenter.kind.SUITE_PUBLISH' : 'reviewCenter.kind.SKILL_VERSION')}
+        status={status}
+        person={item.latestReviewerName || item.latestReviewedAt ? <>
+          {item.latestReviewerName || '—'}
+          {item.latestReviewedAt && <p className="mt-1 text-xs text-muted-foreground">
+            {t('reviewProgress.latestReviewed', { time: formatLocalDateTime(item.latestReviewedAt, locale) })}
+          </p>}
+        </> : undefined}
+        content={<>
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             {isSuite ? <Link data-analytics-id="suite.workspace.open"
               to="/dashboard/suites/$namespace/$slug"
               params={{ namespace: item.namespace, slug }} search={{ version: item.skillVersion }}
-              className="truncate font-semibold text-foreground underline-offset-4 hover:underline"
+              className="break-all font-semibold text-foreground underline-offset-4 hover:underline"
             >@{item.namespace}/{slug}</Link> : <Link data-analytics-id="skill.detail.open"
               to="/space/$namespace/$slug"
               params={{ namespace: item.namespace, slug }}
               search={{ returnTo: '/dashboard/review-progress' }}
-              className="truncate font-semibold text-foreground underline-offset-4 hover:underline"
+              className="break-all font-semibold text-foreground underline-offset-4 hover:underline"
             >
               @{item.namespace}/{slug}
             </Link>}
-            <span className="text-xs text-muted-foreground">{t(isSuite ? 'suite.workspace.resourceSuite' : 'suite.workspace.resourceSkill')}</span>
-            <span className="rounded-full bg-secondary px-2.5 py-1 text-xs text-secondary-foreground">
-              {isMetadata ? t('review.metadataChange') : `v${item.skillVersion}`}
-            </span>
-            <span className={cn('rounded-full border px-2.5 py-1 text-xs font-medium', statusClassNames[status])}>
-              {status === 'CANCELLED' ? t('registry.status.CANCELLED') : t(`reviewProgress.status${status === 'PENDING' ? 'Pending' : status === 'APPROVED' ? 'Approved' : 'Rejected'}`)}
-            </span>
+            {!isMetadata && <span className="text-xs text-muted-foreground">v{item.skillVersion}</span>}
           </div>
-          <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
+          <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
             <span>{t('reviewProgress.latestSubmitted', { time: formatLocalDateTime(item.latestSubmittedAt, locale) })}</span>
-            {item.latestReviewedAt ? (
-              <span>{t('reviewProgress.latestReviewed', { time: formatLocalDateTime(item.latestReviewedAt, locale) })}</span>
-            ) : null}
             <span>{t('reviewProgress.attemptCount', { count: item.attemptCount })}</span>
           </div>
           {item.latestReviewComment ? (
-            <p className="line-clamp-2 text-sm text-foreground/85">{item.latestReviewComment}</p>
+            <p className="mt-1 line-clamp-2 text-sm text-foreground/85">{item.latestReviewComment}</p>
           ) : null}
-        </div>
-
-        <div className="flex shrink-0 flex-wrap gap-2">
+        </>}
+        actions={<>
           {(status === 'REJECTED' || status === 'CANCELLED') && !isSuite ? (
             <Link data-analytics-id="skill.resubmit.open"
               to="/dashboard/publish"
@@ -326,11 +319,10 @@ function ProgressItem({
             {t('reviewProgress.history')}
             {expanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
           </Button>
-        </div>
-      </div>
-
+        </>}
+      />
       {expanded ? (
-        <div className="border-t border-border/70 bg-muted/30 px-4 py-4 md:px-5">
+        <TableRow className="bg-muted/30 hover:bg-muted/30"><TableCell colSpan={5} className="px-4 py-4 md:px-5">
           {attemptsQuery.isLoading ? (
             <div className="h-16 animate-shimmer rounded-lg" />
           ) : attemptsQuery.isError ? (
@@ -338,8 +330,8 @@ function ProgressItem({
           ) : (
             <ReviewAttemptTimeline attempts={attemptsQuery.data ?? []} locale={locale} />
           )}
-        </div>
+        </TableCell></TableRow>
       ) : null}
-    </article>
+    </>
   )
 }

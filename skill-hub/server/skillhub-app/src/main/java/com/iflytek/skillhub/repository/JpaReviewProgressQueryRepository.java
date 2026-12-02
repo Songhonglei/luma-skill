@@ -37,6 +37,7 @@ public class JpaReviewProgressQueryRepository implements ReviewProgressQueryRepo
                        task.review_comment,
                        task.submitted_at,
                        task.reviewed_at,
+                       task.reviewed_by,
                        ROW_NUMBER() OVER (
                            PARTITION BY task.subject_type, task.subject_id, task.subject_version
                            ORDER BY task.submitted_at DESC, task.id DESC
@@ -92,8 +93,11 @@ public class JpaReviewProgressQueryRepository implements ReviewProgressQueryRepo
                    task.subject_type,
                    task.subject_id,
                    task.subject_version_id,
-                   COALESCE(skill.slug, suite.slug) AS subject_slug
-            """ + LATEST_FROM + MATCHING_SQL + """
+                   COALESCE(skill.slug, suite.slug) AS subject_slug,
+                   reviewer.display_name
+            """ + LATEST_FROM + """
+            LEFT JOIN user_account reviewer ON reviewer.id = task.reviewed_by
+            """ + MATCHING_SQL + """
               AND (:status = '' OR task.status = :status)
               AND (:subjectType = '' OR task.subject_type = :subjectType OR :subjectType = 'SKILL_VERSION' AND task.subject_type = 'SKILL_METADATA')
             ORDER BY task.submitted_at DESC, task.id DESC
@@ -190,7 +194,8 @@ public class JpaReviewProgressQueryRepository implements ReviewProgressQueryRepo
                 String.valueOf(row[10]),
                 number(row[11]).longValue(),
                 row[12] == null ? null : number(row[12]).longValue(),
-                (String) row[13]
+                (String) row[13],
+                (String) row[14]
         );
     }
 

@@ -46,7 +46,7 @@ public class RegistryJoinService {
         this.audit = audit;
     }
 
-    public record Entry(long id, String applicant, String displayName, String status) {}
+    public record Entry(long id, String applicant, String displayName, String status, String reviewerName) {}
 
     @Transactional
     public String submit(String slug, String actor) {
@@ -76,7 +76,8 @@ public class RegistryJoinService {
         Namespace space = space(slug);
         namespaceService.assertAdminOrOwner(space.getId(), actor);
         return rows("""
-                SELECT j.id, j.applicant_id, u.display_name, j.status FROM registry_namespace_join_request j
+                SELECT j.id, j.applicant_id, u.display_name, j.status, CAST(NULL AS varchar)
+                FROM registry_namespace_join_request j
                 JOIN user_account u ON u.id=j.applicant_id WHERE j.namespace_id=:namespace AND j.status='PENDING'
                 ORDER BY j.submitted_at, j.id
                 """, space.getId());
@@ -86,9 +87,12 @@ public class RegistryJoinService {
     public List<Entry> mine(String actor) {
         return entries(em.createNativeQuery("""
                 SELECT j.id, j.applicant_id, n.display_name,
-                    CASE WHEN j.status='CANCELLED' AND j.decided_by=j.applicant_id THEN 'WITHDRAWN' ELSE j.status END
+                    CASE WHEN j.status='CANCELLED' AND j.decided_by=j.applicant_id THEN 'WITHDRAWN' ELSE j.status END,
+                    reviewer.display_name
                 FROM registry_namespace_join_request j
-                JOIN namespace n ON n.id=j.namespace_id WHERE j.applicant_id=:actor
+                JOIN namespace n ON n.id=j.namespace_id
+                LEFT JOIN user_account reviewer ON reviewer.id=j.decided_by AND j.status IN ('APPROVED', 'REJECTED')
+                WHERE j.applicant_id=:actor
                 ORDER BY j.submitted_at DESC, j.id DESC
                 """).setParameter("actor", actor).getResultList());
     }
@@ -159,7 +163,8 @@ public class RegistryJoinService {
 
     private List<Entry> entries(List<?> rows) {
         return rows.stream().map(row -> (Object[]) row)
-                .map(row -> new Entry(((Number) row[0]).longValue(), (String) row[1], (String) row[2], (String) row[3]))
+                .map(row -> new Entry(((Number) row[0]).longValue(),
+                        (String) row[1], (String) row[2], (String) row[3], (String) row[4]))
                 .toList();
     }
 }

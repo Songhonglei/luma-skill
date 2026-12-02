@@ -113,6 +113,7 @@ class JpaReviewProgressQueryRepositoryTest {
             assertThat(item.skillSlug()).isEqualTo("alpha-skill");
             assertThat(item.latestStatus()).isEqualTo("PENDING");
             assertThat(item.attemptCount()).isEqualTo(2);
+            assertThat(item.latestReviewerName()).isNull();
         });
         assertThat(firstPage.statusCounts().pending()).isEqualTo(1);
         assertThat(firstPage.statusCounts().approved()).isEqualTo(1);
@@ -129,8 +130,10 @@ class JpaReviewProgressQueryRepositoryTest {
 
         var searchedAndFiltered = repository.findMyProgress(
                 "author-1", null, ReviewTaskStatus.APPROVED, "BETA", 0, 20);
-        assertThat(searchedAndFiltered.items()).singleElement()
-                .satisfies(item -> assertThat(item.skillSlug()).isEqualTo("beta-skill"));
+        assertThat(searchedAndFiltered.items()).singleElement().satisfies(item -> {
+            assertThat(item.skillSlug()).isEqualTo("beta-skill");
+            assertThat(item.latestReviewerName()).isEqualTo("owner");
+        });
         assertThat(searchedAndFiltered.total()).isEqualTo(1);
         assertThat(searchedAndFiltered.statusCounts().approved()).isEqualTo(1);
 
@@ -272,6 +275,9 @@ class JpaReviewProgressQueryRepositoryTest {
         ReviewTask task = new ReviewTask(
                 null, skill.getId(), namespace.getId(), version, author);
         task.setStatus(status);
+        if (status == ReviewTaskStatus.APPROVED) {
+            task.setReviewedBy("owner");
+        }
         setField(task, "submittedAt", submittedAt);
         entityManager.persist(task);
     }

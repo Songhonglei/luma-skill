@@ -146,7 +146,7 @@
       "APPROVED": "Approved",
       "REJECTED": "Rejected",
       "WITHDRAWN": "Withdrawn",
-      "CANCELLED": "Cancelled after mode change"
+      "CANCELLED": "Cancelled"
     }
   },
   "legal": {
@@ -4390,7 +4390,8 @@
       "PENDING": "Pending",
       "APPROVED": "Approved",
       "REJECTED": "Rejected",
-      "SUPERSEDED": "Superseded"
+      "SUPERSEDED": "Superseded",
+      "CANCELLED": "Cancelled"
     },
     "kind": {
       "ALL": "All request types",
@@ -4410,10 +4411,11 @@
       "GITHUB_SYNC": "GitHub sync"
     },
     "columns": {
-      "object": "Resource",
       "kind": "Request",
-      "source": "Source / Namespace",
-      "submitter": "Submitter / Time",
+      "submitter": "Applicant",
+      "reviewer": "Reviewer",
+      "content": "Content",
+      "status": "Status",
       "action": "Action"
     },
     "viewAll": "View all",

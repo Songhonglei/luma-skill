@@ -71,17 +71,19 @@ public class RegistryModeAppService {
         this.notifications = notifications;
     }
 
-    public record Contribution(long id, String namespace, String slug, String version) {}
+    public record Contribution(long id, String namespace, String slug, String version, String submitterName) {}
 
     public List<Contribution> contributions(String userId) {
         return jdbc.query("""
-                SELECT r.id, n.slug AS namespace, s.slug, r.skill_version FROM review_task r
+                SELECT r.id, n.slug AS namespace, s.slug, r.skill_version, submitter.display_name
+                FROM review_task r
                 JOIN skill s ON s.id=r.skill_id JOIN namespace n ON n.id=s.namespace_id
+                LEFT JOIN user_account submitter ON submitter.id=r.submitted_by
                 WHERE r.contribution_owner_id=? AND s.owner_id=?
                       AND r.status='PENDING' AND r.contribution_owner_approved_at IS NULL
                 ORDER BY r.submitted_at, r.id
                 """, (rs, i) -> new Contribution(rs.getLong("id"), rs.getString("namespace"),
-                rs.getString("slug"), rs.getString("skill_version")), userId, userId);
+                rs.getString("slug"), rs.getString("skill_version"), rs.getString("display_name")), userId, userId);
     }
 
     public record QueueHealth(long waitingOverDay, long withoutReviewer, long scanFailed) {}

@@ -474,9 +474,9 @@ test('transfers space ownership only after the recipient accepts', async ({ brow
     const id = new URL(sender.url()).searchParams.get('namespaceTransfer')
     expect(id).toMatch(/^\d+$/)
     const detail = `/api/v1/me/namespace-transfers/${id}`
-    const record = (page: Page) => page.locator('div.space-y-2.py-3')
+    const record = (page: Page) => page.getByRole('row')
       .filter({ has: page.getByText(`@${team.slug}`, { exact: true }) })
-    await expect(record(sender).getByText('Awaiting acceptance', { exact: true })).toBeVisible()
+    await expect(record(sender).getByRole('cell').nth(3)).toHaveText('Pending')
     expect(await roles(sender)).toEqual({ [ownerAccount.userId]: 'OWNER', [member.userId]: 'MEMBER' })
     expect((await outsider.request.get(detail)).status()).toBe(404)
     expect((await sender.request.post(`${path}/transfer-ownership`, {
@@ -486,9 +486,9 @@ test('transfers space ownership only after the recipient accepts', async ({ brow
     await recipient.goto(`/dashboard/reviews?namespaceTransfer=${id}`)
     await record(recipient).getByRole('button', { name: 'Accept', exact: true }).click()
     await recipient.getByRole('dialog').getByRole('button', { name: 'Confirm', exact: true }).click()
-    await expect(record(recipient).getByText('Transferred', { exact: true })).toBeVisible()
+    await expect(record(recipient).getByRole('cell').nth(3)).toHaveText('Approved')
     await sender.reload()
-    await expect(record(sender).getByText('Transferred', { exact: true })).toBeVisible()
+    await expect(record(sender).getByRole('cell').nth(3)).toHaveText('Approved')
     expect(await roles(recipient)).toEqual({ [ownerAccount.userId]: 'ADMIN', [member.userId]: 'OWNER' })
     expect(await data(await recipient.request.get(`${path}/join-requests`))).toEqual(requestsBefore)
     expect(await data(await recipient.request.post(detail + '/decision', {

@@ -75,7 +75,7 @@ describe('unified review center', () => {
     expect(reviewTaskKind({ subjectType: 'SKILL_METADATA', requestedVisibility: 'PUBLIC', avatarRemoval: true } as ReviewTask)).toBe('VISIBILITY_CHANGE')
     mocks.list.mockReturnValue({ data: { items: [{ id: 2, subjectType: 'SKILL_VERSION', reviewKind: 'VERSION_UPDATE', avatarRemoval: true, status: 'PENDING', submittedAt: '2026-11-05T10:00:00Z' }], totalElements: 1, totalPages: 1 }, refetch: mocks.refetch })
     renderPage()
-    expect(screen.getAllByText('reviewCenter.kind.VERSION_UPDATE').filter((element) => element.tagName !== 'OPTION')).toHaveLength(2)
+    expect(screen.getAllByText('reviewCenter.kind.VERSION_UPDATE').filter((element) => element.tagName !== 'OPTION')).toHaveLength(1)
     expect(screen.queryByText('reviewCenter.kind.AVATAR_REMOVAL')).toBeNull()
   })
 
@@ -112,7 +112,14 @@ describe('unified review center', () => {
     expect(form.contains(screen.getByLabelText('reviewCenter.filters.namespace'))).toBe(true)
     expect(form.contains(screen.getByLabelText('reviewCenter.filters.reviewKind'))).toBe(true)
     expect(form.querySelector('details')).toBeNull()
-    expect(screen.getAllByText('Meeting notes')).toHaveLength(2)
+    expect(screen.getAllByRole('columnheader').map(header => header.textContent)).toEqual([
+      'reviewCenter.columns.kind', 'reviewCenter.columns.submitter', 'reviewCenter.columns.content',
+      'reviewCenter.columns.status', 'reviewCenter.columns.action',
+    ])
+    const cells = screen.getAllByRole('cell')
+    expect(cells[1].textContent).toContain('author')
+    expect(cells[2].textContent).toContain('Meeting notes')
+    expect(cells[3].textContent).toBe('reviewCenter.status.PENDING')
     expect(lastFilters()?.slice(0, 6)).toEqual(['PENDING', undefined, 0, 20, 'DESC', true])
   })
 
