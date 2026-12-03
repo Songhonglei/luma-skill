@@ -45,7 +45,7 @@ const copy = computed(() => english.value ? {
   deliveryDetails: [
     'Builds, tests and recovery checks',
     'Python client distribution',
-    'Pinned releases and checksums',
+    'Pinned releases, offline setup and checksums',
     'Enterprise SSO and GitHub sign-in',
     'Application source license',
   ],
@@ -64,12 +64,12 @@ const copy = computed(() => english.value ? {
   features: [
     { title: 'Find the right skill', description: 'Search by keyword or tag, then read the instructions before you install.', label: 'Browse skills', path: 'skill-discovery' },
     { title: 'Publish what already works', description: 'Upload a ZIP or folder, or import from a supported link.', label: 'Publish a skill', path: 'skill-publish' },
-    { title: 'Review before release', description: 'Use security checks and a review queue to see what is ready to publish.', label: 'See how reviews work', path: 'review' },
+    { title: 'Keep reviews moving', description: 'See overdue reviews, missing reviewers and failed scans in one admin view.', label: 'See reviews and alerts', path: 'review' },
     { title: 'Keep track of changes', description: 'Read the file diff and install a specific version when consistency matters.', label: 'Work with versions', path: 'cli', anchor: '#install' },
     { title: 'Give each team its own space', description: 'Set who can see a skill and who can approve it. Choose from three operating modes.', label: 'Compare operating modes', path: 'operating-modes' },
     { title: 'Install your toolkit together', description: 'Bundle the skills your team uses together so colleagues can install them as a suite.', label: 'Explore suites', path: 'skill-suites' },
     { title: 'Install into your usual tools', description: 'Save your instance address with the CLI, then install into Codex, Claude Code, or another supported agent.', label: 'Connect your agent', path: 'cli' },
-    { title: 'Host it on your infrastructure', description: 'Deploy with Docker Compose or Kubernetes and manage your own skill storage.', label: 'See deployment options', path: 'deployment' },
+    { title: 'Host it on your infrastructure', description: 'Deploy with Docker Compose or Kubernetes, preload images and restore your registry from a snapshot.', label: 'See deployment options', path: 'deployment' },
   ],
   installTitle: 'Install and connect',
   install: {
@@ -109,7 +109,7 @@ const copy = computed(() => english.value ? {
   deliveryDetails: [
     '构建、测试与恢复演练',
     'Python 客户端发行包',
-    '固定版本与校验清单',
+    '固定版本、离线安装与校验',
     '企业与 GitHub 登录',
     '应用源码许可',
   ],
@@ -128,12 +128,12 @@ const copy = computed(() => english.value ? {
   features: [
     { title: '好用的技能，搜得到', description: '按关键词和标签找技能，打开详情先看怎么用。', label: '浏览技能', path: 'skill-discovery' },
     { title: '把现成的技能发出来', description: 'ZIP、文件夹或支持的外链，都能直接提交。', label: '发布技能', path: 'skill-publish' },
-    { title: '上线前把好关', description: '先做安全扫描，再根据团队规则送审，提交人随时能查结果。', label: '查看审核流程', path: 'review' },
+    { title: '审核进度清楚可查', description: '提交人可查进度，管理员集中查看超时待审、无人可审和扫描失败。', label: '查看审核与告警', path: 'review' },
     { title: '每次更新都有据可查', description: '逐文件看增删变化，需要稳定环境时就锁定版本安装。', label: '按版本安装', path: 'cli', anchor: '#install' },
     { title: '团队有自己的空间', description: '成员和技能按空间管理，发布审核可按需选用敏捷、普通或高级模式。', label: '查看三档规则', path: 'operating-modes' },
     { title: '常用技能，成套装', description: '把同一项工作要用的技能放进套件，团队成员可以一起安装。', label: '了解套件', path: 'skill-suites' },
     { title: '沿用熟悉的工具', description: 'CLI 只需保存一次实例地址，就能把技能装进 Codex、Claude Code 等工具。', label: '接入 Agent', path: 'cli' },
-    { title: '部署在自己的环境', description: '支持 Docker Compose 和 Kubernetes，技能文件放在你选择的存储里。', label: '查看部署方式', path: 'deployment' },
+    { title: '部署在自己的环境', description: '用 Docker Compose 或 Kubernetes 自托管。可预加载镜像，按快照恢复技能库。', label: '查看部署方式', path: 'deployment' },
   ],
   installTitle: '安装与接入',
   install: {

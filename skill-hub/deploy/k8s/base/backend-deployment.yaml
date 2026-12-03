@@ -27,6 +27,21 @@ spec:
           env:
             - name: SPRING_PROFILES_ACTIVE
               value: docker
+            - name: SKILLHUB_PUBLIC_BASE_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: skillhub-config
+                  key: public-base-url
+            - name: SKILLHUB_SERVICE_VERSION
+              valueFrom:
+                configMapKeyRef:
+                  name: skillhub-config
+                  key: service-version
+            - name: SKILLHUB_DOWNLOAD_ANON_COOKIE_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: skillhub-secret
+                  key: download-anon-cookie-secret
             - name: SKILLHUB_GITHUB_SYNC_SERVICE_TOKENS
               valueFrom:
                 secretKeyRef:

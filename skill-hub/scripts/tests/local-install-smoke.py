@@ -102,9 +102,9 @@ with tempfile.TemporaryDirectory(prefix="luma-landing-smoke-") as raw:
         )
         subprocess.run(["sh", "scripts/validate-release-config.sh", ".env.release"], cwd=target, check=True)
 
-    def resume(env=test_env):
+    def resume(env=test_env, *, offline=False):
         result = subprocess.run(
-            ["bash", str(installer), "--resume"], cwd=target, env=env,
+            ["bash", str(installer), "--resume", *(["--offline"] if offline else [])], cwd=target, env=env,
             text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, check=False,
         )
         print(result.stdout, flush=True)
@@ -151,3 +151,35 @@ with tempfile.TemporaryDirectory(prefix="luma-landing-smoke-") as raw:
         assert binding == f"127.0.0.1:{expected[service]}", (service, binding)
     check_login(site, settings)
     print(f"Verified failed {stage}, failed startup, unchanged configuration, loopback ports, and first administrator login.")
+
+    if bundle:
+        # Simulate one absent image and ensure that preflight lists it without attempting a pull or startup.
+        offline_env = dict(test_env, PATH=f"{shim}:{test_env['PATH']}")
+        web_image = release["images"]["web"]
+        (shim / "docker").write_text(
+            "#!/bin/sh\n"
+            f'if [ "$*" = {shlex.quote(f"image inspect {web_image}")} ]; then exit 1; fi\n'
+            "case \"$*\" in 'image inspect '*) cat >/dev/null;; esac\n"
+            "case \" $* \" in *' pull '*|*' up '*) exit 32;; esac\n"
+            f'exec {shlex.quote(docker)} "$@"\n'
+        )
+        missing = resume(offline_env, offline=True)
+        assert missing.returncode == 1 and "stopped at check-images" in missing.stdout
+        assert f"Missing local image: {web_image}" in missing.stdout
+        assert "--resume --offline" in missing.stdout
+        assert "Luma Skill Hub:" not in missing.stdout
+        assert hashlib.sha256(env_file.read_bytes()).hexdigest() == original
+
+        (shim / "docker").write_text(
+            "#!/bin/sh\n"
+            "case \" $* \" in\n"
+            "  *' up '*' --pull never '*) ;;\n"
+            "  *' pull '*|*' up '*) exit 32;;\n"
+            "esac\n"
+            f'exec {shlex.quote(docker)} "$@"\n'
+        )
+        offline = resume(offline_env, offline=True)
+        assert offline.returncode == 0 and f"Luma Skill Hub: {site}" in offline.stdout
+        assert hashlib.sha256(env_file.read_bytes()).hexdigest() == original
+        check_login(site, settings)
+        print("Verified offline image diagnostics, no pull, original configuration, and administrator login.")

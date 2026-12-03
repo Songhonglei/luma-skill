@@ -88,43 +88,6 @@ public class RegistryModeAppService {
                 rs.getString("slug"), rs.getString("skill_version"), rs.getString("display_name")), userId, userId);
     }
 
-    public record QueueHealth(long waitingOverDay, long withoutReviewer, long scanFailed) {}
-
-    public QueueHealth queueHealth() {
-        return jdbc.queryForObject("""
-                WITH pending AS (
-                    SELECT r.*, n.type AS namespace_type
-                    FROM review_task r JOIN namespace n ON n.id=r.namespace_id
-                    WHERE r.status='PENDING' AND (r.registry_mode IS DISTINCT FROM 'AGILE'
-                        OR r.contribution_owner_id IS NOT NULL)
-                )
-                SELECT COUNT(*) FILTER (WHERE submitted_at < CURRENT_TIMESTAMP - INTERVAL '24 hours') AS older,
-                    COUNT(*) FILTER (WHERE
-                        (p.contribution_owner_id IS NOT NULL AND p.contribution_owner_approved_at IS NULL
-                            AND NOT EXISTS (SELECT 1 FROM user_account owner
-                                WHERE owner.id=p.contribution_owner_id AND owner.status='ACTIVE'))
-                        OR ((p.contribution_owner_id IS NULL OR p.contribution_owner_approved_at IS NOT NULL)
-                            AND NOT EXISTS (
-                                SELECT 1 FROM namespace_member m JOIN user_account u ON u.id=m.user_id
-                                WHERE p.namespace_type='TEAM' AND m.namespace_id=p.namespace_id
-                                    AND m.role IN ('ADMIN','OWNER') AND u.status='ACTIVE'
-                                    AND (u.id<>p.submitted_by OR p.registry_mode IS NULL)
-                            ) AND NOT EXISTS (
-                                SELECT 1 FROM user_role_binding b JOIN user_account u ON u.id=b.user_id
-                                JOIN role r ON r.id=b.role_id
-                                WHERE (p.namespace_type<>'TEAM' OR p.registry_mode IS NULL)
-                                    AND u.status='ACTIVE' AND r.code IN ('SKILL_ADMIN','SUPER_ADMIN')
-                                    AND (u.id<>p.submitted_by OR (p.registry_mode IS NULL AND r.code='SUPER_ADMIN'))
-                            ))) AS without_reviewer,
-                    (SELECT COUNT(*) FROM skill_version v JOIN skill s ON s.id=v.skill_id
-                        JOIN namespace n ON n.id=s.namespace_id
-                        WHERE v.status='SCAN_FAILED' AND (n.type='GLOBAL' OR NOT EXISTS (
-                            SELECT 1 FROM registry_operating_mode WHERE mode IN ('AGILE','STANDARD')
-                        ))) AS failed
-                FROM pending p
-                """, (rs, row) -> new QueueHealth(rs.getLong("older"), rs.getLong("without_reviewer"), rs.getLong("failed")));
-    }
-
     public State state() {
         return state(false);
     }

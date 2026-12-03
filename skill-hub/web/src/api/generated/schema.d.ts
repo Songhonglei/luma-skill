@@ -6852,6 +6852,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getAlertSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/alerts/{category}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listAlerts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/account/merge/requests/{mergeRequestId}": {
         parameters: {
             query?: never;
@@ -11203,24 +11235,24 @@ export interface components {
             errorCode?: string;
             errorArgs?: string[];
         };
-        ApiResponseQueueHealth: {
-            /** Format: int32 */
-            code?: number;
-            msg?: string;
-            data?: components["schemas"]["QueueHealth"];
-            /** Format: date-time */
-            timestamp?: string;
-            requestId?: string;
-            errorCode?: string;
-            errorArgs?: string[];
-        };
-        QueueHealth: {
+        AdminAlertSummaryResponse: {
             /** Format: int64 */
             waitingOverDay?: number;
             /** Format: int64 */
             withoutReviewer?: number;
             /** Format: int64 */
             scanFailed?: number;
+        };
+        ApiResponseAdminAlertSummaryResponse: {
+            /** Format: int32 */
+            code?: number;
+            msg?: string;
+            data?: components["schemas"]["AdminAlertSummaryResponse"];
+            /** Format: date-time */
+            timestamp?: string;
+            requestId?: string;
+            errorCode?: string;
+            errorArgs?: string[];
         };
         AdminSkillReportSummaryResponse: {
             /** Format: int64 */
@@ -11373,6 +11405,41 @@ export interface components {
         };
         PageResponseAuditLogItemResponse: {
             items?: components["schemas"]["AuditLogItemResponse"][];
+            /** Format: int64 */
+            total?: number;
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+        };
+        AdminAlertResponse: {
+            /** Format: int64 */
+            id?: number;
+            subjectType?: string;
+            title?: string;
+            namespace?: string;
+            slug?: string;
+            version?: string;
+            /** Format: date-time */
+            occurredAt?: string;
+            submitter?: string;
+            /** @enum {string} */
+            contactRole?: "SKILL_OWNER" | "SPACE_REVIEWER" | "SPACE_OWNER" | "PLATFORM_REVIEWER" | "SCAN_OPERATOR";
+            contactName?: string;
+        };
+        ApiResponsePageResponseAdminAlertResponse: {
+            /** Format: int32 */
+            code?: number;
+            msg?: string;
+            data?: components["schemas"]["PageResponseAdminAlertResponse"];
+            /** Format: date-time */
+            timestamp?: string;
+            requestId?: string;
+            errorCode?: string;
+            errorArgs?: string[];
+        };
+        PageResponseAdminAlertResponse: {
+            items?: components["schemas"]["AdminAlertResponse"][];
             /** Format: int64 */
             total?: number;
             /** Format: int32 */
@@ -23299,7 +23366,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ApiResponseQueueHealth"];
+                    "*/*": components["schemas"]["ApiResponseAdminAlertSummaryResponse"];
                 };
             };
         };
@@ -23478,6 +23545,51 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponsePageResponseAuditLogItemResponse"];
+                };
+            };
+        };
+    };
+    getAlertSummary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseAdminAlertSummaryResponse"];
+                };
+            };
+        };
+    };
+    listAlerts: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path: {
+                category: "WAITING_OVER_DAY" | "WITHOUT_REVIEWER" | "SCAN_FAILED";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponsePageResponseAdminAlertResponse"];
                 };
             };
         };

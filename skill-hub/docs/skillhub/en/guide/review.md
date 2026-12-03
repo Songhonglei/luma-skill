@@ -22,6 +22,10 @@ My Requests displays Request, Reviewer, Content, Status, and Action. Review Cent
 
 Submitting a query returns to page one. Applied settings and pagination remain in the URL. If a scope or list request fails, retry with the current settings.
 
+## Check alerts
+
+Super administrators can open **Administration → Alerts** and select a card to see requests pending for over 24 hours, requests with no eligible reviewer, or skill versions with a failed scan. Use the submitter and contact columns to follow up, assign an eligible reviewer, or investigate the scan. One pending request can appear in both review categories. Counts and details refresh every 5 minutes while the page is visible. Return to the page or select Refresh to update them immediately.
+
 ## Inspect Content and Submit a Decision
 
 ![Review flow: identify the request, inspect evidence, submit a decision and re-read the outcome](/diagrams/review-decision-flow-en.svg)

@@ -41,6 +41,27 @@ bash docs/skillhub/.vitepress/theme/install-local.sh --resume
 
 新制品会将发布版本写入 `SKILLHUB_SERVICE_VERSION`。运营模式 API 的 `release` 读取该配置。验收旧制品时以 `release.json` 和实际镜像摘要为准。
 
+### 受限网络安装
+
+支持 `--offline` 的安装包可以直接使用本机镜像。先在解包目录列出本次部署所需的镜像，包含 Server、Web、扫描器、PostgreSQL 和 Redis：
+
+```sh
+docker compose --env-file .env.release.example \
+  -f compose.release.yml -f compose.pinned.yml config --images | sort -u
+```
+
+有内网仓库时，先将这些镜像同步到仓库并验证目标平台和摘要。Server、Web 与 `storage-permissions` 在 `compose.pinned.yml` 中改成内网引用，其中 Server 和 `storage-permissions` 用同一摘要。扫描器、PostgreSQL 和 Redis 可在同一个覆盖文件中为 `skill-scanner`、`postgres`、`redis` 设置完整的 `image` 引用。同步和预拉取完成后，用 `docker image inspect <清单中的完整引用>` 确认同一个 Docker Engine 能识别每个镜像。
+
+隔离主机可用 `docker image load -i <已校验的镜像归档>` 导入。对于 `@sha256:` 引用，导入后仍须用清单中的完整引用检查。若镜像存储只恢复了 tag，从可信内网仓库按摘要预拉取，或使用能保留该引用的镜像传输方式。
+
+```sh
+bash docs/skillhub/.vitepress/theme/install-local.sh --prebuilt --offline
+# 失败后在同一目录补齐镜像、核对状态并续跑
+bash docs/skillhub/.vitepress/theme/install-local.sh --resume --offline
+```
+
+离线模式会先列出本机缺失的镜像，全部齐备后才启动，启动时禁止拉取。网络安装仍可直接使用 `--prebuilt`。若 `.env.release` 已生成，用该文件替换上面列表命令中的 `.env.release.example`，继续使用原目录和项目。
+
 ## CLI
 
 将文件名中的 `<tag>` 换成选定版本。

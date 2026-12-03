@@ -49,9 +49,10 @@ kubectl create namespace skillhub
 cd deploy/k8s
 
 # Copy example file
-cp base/secret.yaml.example base/secret.yaml
+install -m 600 base/secret.yaml.example base/secret.yaml
 
-# Edit secret.yaml with your configuration
+# Replace the database password, admin password, and signing secret.
+# Use openssl rand -hex 32 to generate an independent signing secret.
 ```
 
 **Secret Configuration Items**:
@@ -62,6 +63,7 @@ cp base/secret.yaml.example base/secret.yaml
 | spring-datasource-username | Database username | Yes |
 | spring-datasource-password | Database password | Yes |
 | bootstrap-admin-password | Admin password | Yes |
+| download-anon-cookie-secret | Random secret of at least 32 characters for anonymous downloads | Yes |
 | oauth2-github-client-id | GitHub OAuth ID | No |
 | oauth2-github-client-secret | GitHub OAuth secret | No |
 | skill-scanner-llm-api-key | LLM API key | No |
@@ -74,13 +76,25 @@ Apply the completed Secret separately. The current Kustomization does not includ
 kubectl apply -n skillhub -f base/secret.yaml
 ```
 
-Also add the public URL and anonymous-download signing secret to your backend overlay; see “Complete environment wiring before deployment” below.
+Leave OAuth keys commented out for disabled providers. Set both credentials for an enabled provider. In `base/configmap.yaml`, set `public-base-url` to the URL users open and set `cluster-domain` if your cluster uses a custom DNS domain.
 
-### 3. Choose Deployment Method
+### 3. Configure Images and Choose a Deployment Method
+
+The default Server and Web references are for locally imported images. When using a [fixed Release](https://github.com/Songhonglei/luma-skill/releases), verify the archive and read the image references in `release.json`. Add these entries to the selected overlay, replace the digest placeholders, and set `service-version` in `base/configmap.yaml`.
+
+```yaml
+images:
+  - name: localhost/luma-skill-hub/skillhub-server
+    newName: ghcr.io/songhonglei/luma-skill/skillhub-server
+    digest: sha256:<Server digest>
+  - name: localhost/luma-skill-hub/skillhub-web
+    newName: ghcr.io/songhonglei/luma-skill/skillhub-web
+    digest: sha256:<Web digest>
+```
 
 **Option 1: Full Deployment (with PostgreSQL + Redis)**
 
-Suitable for new environments, automatically deploys databases:
+For a fresh environment. The Server waits for the bundled PostgreSQL service before starting.
 
 ```bash
 kubectl apply -k overlays/with-infra/
@@ -123,12 +137,16 @@ kubectl wait --for=condition=ready pod --all -n skillhub --timeout=300s
 ```bash
 # Frontend
 kubectl port-forward svc/skillhub-web -n skillhub 8080:80
-
-# Backend API
-kubectl port-forward svc/skillhub-server -n skillhub 8081:8080
 ```
 
-Visit http://localhost:8080
+From a second terminal, verify the Web-to-API connection before signing in. Use your actual address for Ingress or a custom base path.
+
+```bash
+curl -fsS --noproxy '*' --max-time 10 -o /dev/null -w 'HTTP %{http_code}\n' \
+  http://localhost:8080/api/v1/auth/providers
+```
+
+When testing through a port-forward, run it again if the Web Pod is replaced.
 
 **Option 2: Ingress Domain Access**
 
@@ -142,6 +160,16 @@ spec:
 ```bash
 kubectl apply -k overlays/with-infra/  # or overlays/external/
 ```
+
+## Restricted networks
+
+Prepare all five images (Server, Web, scanner, PostgreSQL, and Redis) on a connected host. Keep the release's application digests and verify runnable manifests for the target platforms when copying to a private registry. Record the exact references used by the deployment. Map the private references through `images` in `overlays/with-infra` and verify the rendered init container as well as the main containers.
+
+On clusters with preloaded images, configure the exact references in `overlays/preloaded`. This overlay uses `imagePullPolicy: Never` for all workloads and the PostgreSQL wait container. Import the required images on every eligible node. If a Pod reports `ErrImageNeverPull`, inspect the scheduled node and the expected reference, then import that image before retrying. Prepare platform services such as K3s system images separately. See [K3s image import](https://docs.k3s.io/add-ons/import-images).
+
+## Backup and restore
+
+For the bundled PostgreSQL and local skill storage, use `deploy/k8s/snapshot.sh` and the [recovery procedure](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/deploy/k8s/README.md#备份与恢复). Restore the snapshot to an empty database and new volumes in a different namespace using the same Server and PostgreSQL references. Sign in with an existing account and verify permissions, audit history, historical ZIP checksums, and a new publication. Use the database or storage operator's backup tools for external PostgreSQL or object storage.
 
 ## Deployment Architecture
 
@@ -167,8 +195,8 @@ kubectl apply -k overlays/with-infra/  # or overlays/external/
 │  ┌─────────────────────────────────────────────────────────┐ │
 │  │              PersistentVolumeClaims                      │ │
 │  │  - skillhub-storage-pvc (10Gi)                          │ │
-│  │  - postgres-data-0 (10Gi) - with-infra only             │ │
-│  │  - redis-data-0 (5Gi) - with-infra only                 │ │
+│  │  - postgres-data-postgres-0 (10Gi) - with-infra only    │ │
+│  │  - redis-data-redis-0 (5Gi) - with-infra only           │ │
 │  └─────────────────────────────────────────────────────────┘ │
 └─────────────────────────────────────────────────────────────┘
 ```
@@ -180,6 +208,9 @@ kubectl apply -k overlays/with-infra/  # or overlays/external/
 | Key | Default | Description |
 |---|---|---|
 | redis-host | redis | Redis host address |
+| cluster-domain | cluster.local | Kubernetes cluster DNS domain |
+| public-base-url | http://localhost:8080 | URL users open |
+| service-version | unknown | Corresponding release version |
 | redis-port | 6379 | Redis port |
 | storage-base-path | /var/lib/skillhub/storage | Skill storage path |
 | skillhub-storage-provider | local | Storage type (local/s3) |
@@ -237,8 +268,6 @@ When rolling back to an older manifest without this detection, keep the current 
 | Backend | localhost/luma-skill-hub/skillhub-server:local |
 | Frontend | localhost/luma-skill-hub/skillhub-web:local |
 | Scanner | ghcr.io/iflytek/skillhub-scanner:v0.2.28 |
-
-Load the Luma images on cluster nodes or set `images` in a Kustomize overlay to a reachable registry and a pinned tag. The scanner has its own fixed upstream tag.
 | PostgreSQL | postgres:16-alpine |
 | Redis | redis:7-alpine |
 
@@ -265,14 +294,12 @@ kubectl describe node <node-name>
 
 ### Image Pull Failure
 
-If images are private, create pull credentials:
+Create a pull Secret from a protected Docker authentication file with an `auths` entry for the registry. Reference `skillhub-registry` in `spec.template.spec.imagePullSecrets` for each Deployment or StatefulSet that pulls private images.
 
 ```bash
-kubectl create secret docker-registry ghcr-secret \
-  --docker-server=ghcr.io \
-  --docker-username=<GitHub-username> \
-  --docker-password=<GitHub-Token> \
-  -n skillhub
+kubectl -n skillhub create secret generic skillhub-registry \
+  --type=kubernetes.io/dockerconfigjson \
+  --from-file=.dockerconfigjson="$registry_config_file"
 ```
 
 ### Database Connection Failure
@@ -310,27 +337,17 @@ kubectl delete -k overlays/with-infra/  # or overlays/external/
 kubectl delete namespace skillhub
 ```
 
-## Complete environment wiring before deployment
+## Optional Configuration and Upgrades
 
-The base manifests do not automatically pass every application setting. Add the required environment entries to the `server` container in your `skillhub-server` Deployment overlay:
+Keep the original public URL and signing secret during upgrades. If your own overlay supplies them, verify the values match before migrating them to `public-base-url` and `download-anon-cookie-secret`. Keep the public URL, Ingress host, TLS and secure-cookie settings aligned.
 
-```yaml
-- name: SKILLHUB_PUBLIC_BASE_URL
-  value: https://skills.example.com
-- name: SKILLHUB_DOWNLOAD_ANON_COOKIE_SECRET
-  valueFrom:
-    secretKeyRef:
-      name: skillhub-secret
-      key: download-anon-cookie-secret
-```
-
-Add `download-anon-cookie-secret` under `stringData` in your private `base/secret.yaml`, using a random value of at least 32 characters. Replace the public URL. Startup rejects the default anonymous-download secret placeholder. Keep the public URL, Ingress host, TLS and secure-cookie settings aligned; Ingress does not issue certificates automatically.
+If an old Secret contains blank OAuth keys, run `kubectl edit secret skillhub-secret -n skillhub`, remove the Client ID and secret keys for disabled providers from `data`, then roll the Deployment. For external standalone Redis, remove any legacy blank Sentinel keys. The `with-infra` overlay runs standalone Redis and ignores leftover Sentinel and Cluster settings.
 
 For S3 storage, also map the Secret keys `skillhub-storage-s3-access-key` and `skillhub-storage-s3-secret-key` through `secretKeyRef` to `SKILLHUB_STORAGE_S3_ACCESS_KEY` and `SKILLHUB_STORAGE_S3_SECRET_KEY`. Merely adding keys to a Secret does not inject them into the process. Explicitly wire settings absent from the base manifest, including Suite review and Bundle confirmation controls; Compose defaults do not apply here.
 
 ## Upgrade and verify
 
-1. Pin application image `newTag` values in `base/kustomization.yaml`. Preserve the previous version and overlay, and back up the database, storage and private Secrets.
+1. Pin application images by digest in the selected overlay. Preserve the previous version and overlay, and back up the database, storage and private Secrets.
 2. Render the selected overlay locally. Check images, environment references, Ingress, PVCs and namespace; do not publish rendered Secrets.
 3. Apply configuration, wait for `kubectl rollout status deployment/skillhub-server -n skillhub`, then inspect Pod events and logs. ConfigMap/Secret changes do not automatically refresh running process environments; roll affected Deployments during an appropriate maintenance window.
 4. From the actual entrypoint, verify login, search, a test publication and its scan/review, and an exact-version download. Ready probes alone do not establish business acceptance.

@@ -14,3 +14,50 @@ resources:
 labels:
   - pairs:
       app.kubernetes.io/deployment: with-infra
+
+patches:
+  # The bundled Redis is standalone. Ignore topology options left in older Secrets or ConfigMaps.
+  - target:
+      kind: Deployment
+      name: skillhub-server
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: skillhub-server
+      spec:
+        template:
+          spec:
+            initContainers:
+              - name: wait-for-postgres
+                image: postgres:16-alpine
+                imagePullPolicy: IfNotPresent
+                command:
+                  - sh
+                  - -ec
+                  - |
+                    for attempt in $(seq 1 60); do
+                      if pg_isready -h postgres -p 5432 -t 2; then
+                        exit 0
+                      fi
+                      sleep 2
+                    done
+                    echo 'Bundled PostgreSQL did not become ready' >&2
+                    exit 1
+            containers:
+              - name: server
+                env:
+                  - name: SPRING_DATA_REDIS_CLUSTER_NODES
+                    $patch: delete
+                  - name: SPRING_DATA_REDIS_CLUSTER_MAX_REDIRECTS
+                    $patch: delete
+                  - name: SPRING_DATA_REDIS_SENTINEL_MASTER
+                    $patch: delete
+                  - name: SPRING_DATA_REDIS_SENTINEL_NODES
+                    $patch: delete
+                  - name: SPRING_DATA_REDIS_SENTINEL_USERNAME
+                    $patch: delete
+                  - name: SPRING_DATA_REDIS_SENTINEL_PASSWORD
+                    $patch: delete
+                  - name: SKILLHUB_REDIS_SENTINEL_CHECK_SENTINELS_LIST
+                    $patch: delete

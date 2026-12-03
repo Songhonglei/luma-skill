@@ -51,9 +51,10 @@ kubectl create namespace skillhub
 cd deploy/k8s
 
 # 复制示例文件
-cp base/secret.yaml.example base/secret.yaml
+install -m 600 base/secret.yaml.example base/secret.yaml
 
-# 编辑 secret.yaml，修改敏感配置
+# 编辑 base/secret.yaml，替换数据库密码、管理员密码和下载签名密钥
+# 可用 openssl rand -hex 32 生成独立的下载签名密钥
 ```
 
 **Secret 配置项**：
@@ -64,6 +65,7 @@ cp base/secret.yaml.example base/secret.yaml
 | spring-datasource-username | 数据库用户名 | 是 |
 | spring-datasource-password | 数据库密码 | 是 |
 | bootstrap-admin-password | 管理员密码 | 是 |
+| download-anon-cookie-secret | 匿名下载签名密钥，至少 32 字符的随机值 | 是 |
 | oauth2-github-client-id | GitHub OAuth ID | 否 |
 | oauth2-github-client-secret | GitHub OAuth 密钥 | 否 |
 | skill-scanner-llm-api-key | LLM API 密钥 | 否 |
@@ -76,13 +78,25 @@ cp base/secret.yaml.example base/secret.yaml
 kubectl apply -n skillhub -f base/secret.yaml
 ```
 
-还需在自己的部署覆盖层为后端补充公开地址与匿名下载签名密钥，见下文“部署前补齐环境配置”。
+未启用的 OAuth 登录方式保留注释。启用时同时填写对应的 Client ID 和 Secret。将 `base/configmap.yaml` 的 `public-base-url` 设为用户实际访问的地址。集群使用自定义 DNS 域名时，修改 `cluster-domain`。
 
-### 3. 选择部署方式
+### 3. 配置镜像并选择部署方式
+
+默认的 Server 和 Web 镜像名用于本地导入。使用 [固定版本 Release](https://github.com/Songhonglei/luma-skill/releases) 时，核验安装包校验值，再从 `release.json` 读取完整镜像引用。在所选部署方式的 `kustomization.yaml` 中加入以下 `images`，分别替换摘要占位，并在 `base/configmap.yaml` 中设置 `service-version`。
+
+```yaml
+images:
+  - name: localhost/luma-skill-hub/skillhub-server
+    newName: ghcr.io/songhonglei/luma-skill/skillhub-server
+    digest: sha256:<Server 摘要>
+  - name: localhost/luma-skill-hub/skillhub-web
+    newName: ghcr.io/songhonglei/luma-skill/skillhub-web
+    digest: sha256:<Web 摘要>
+```
 
 **方式一：完整部署（包含 PostgreSQL + Redis）**
 
-适合全新环境，自动部署数据库：
+适合全新环境。Server 会等内置 PostgreSQL 可连接后再启动。
 
 ```bash
 kubectl apply -k overlays/with-infra/
@@ -125,12 +139,16 @@ kubectl wait --for=condition=ready pod --all -n skillhub --timeout=300s
 ```bash
 # 前端
 kubectl port-forward svc/skillhub-web -n skillhub 8080:80
-
-# 后端 API
-kubectl port-forward svc/skillhub-server -n skillhub 8081:8080
 ```
 
-访问 http://localhost:8080
+在另一个终端检查 Web 到后端的代理链路，再打开 [本地入口](http://localhost:8080) 登录。
+
+```bash
+curl -fsS --noproxy '*' --max-time 10 -o /dev/null -w 'HTTP %{http_code}\n' \
+  http://localhost:8080/api/v1/auth/providers
+```
+
+使用 Ingress 或自定义子路径时，改用实际访问地址，并确认 Web API 返回 HTTP 200。通过端口转发验收时，Web Pod 重建后需重新运行端口转发命令。
 
 **方式二：Ingress 域名访问**
 
@@ -144,6 +162,19 @@ spec:
 ```bash
 kubectl apply -k overlays/with-infra/  # 或 overlays/external/
 ```
+
+## 受限网络部署
+
+先在可联网的准备环境同步 Server、Web、扫描器、PostgreSQL 和 Redis。保存每个目标镜像的完整引用和对应节点架构，应用镜像沿用所选 Release 的摘要。同步后对照源端和目标仓库的摘要。镜像工具若重组了多架构索引，逐个平台比较可运行镜像的 manifest，再记录目标索引摘要。
+
+- **可访问内网仓库**。在 `with-infra` 的 `images` 中替换五个镜像的 `newName` 和 `digest`。私有仓库按集群方式配置 CA 和拉取凭据。用 `kubectl kustomize` 核对渲染结果中的全部容器和初始化容器。
+- **节点只使用预加载镜像**。选择 `overlays/preloaded`，在其 `images` 中配置节点已导入的完整引用。`postgres` 同时覆盖数据库和后端等待容器。此方式使用 `imagePullPolicy: Never`。若出现 `ErrImageNeverPull`，先在被调度的节点补齐对应架构和引用，再观察 Pod 重试。K3s 系统组件也需事先备好镜像。参见 [K3s 镜像导入](https://docs.k3s.io/add-ons/import-images)。
+
+镜像映射、缓存检查和集群命令见 [Kustomize 运维说明](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/deploy/k8s/README.md#受限网络部署)。
+
+## 同版备份与恢复
+
+内置 PostgreSQL 和本地技能文件可用 `deploy/k8s/snapshot.sh` 打成同一批快照，存到操作者的受控目录。先暂停写入，按[备份与恢复步骤](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/deploy/k8s/README.md#备份与恢复)在新命名空间和空卷恢复。用原账号核对权限、审核记录和历史 ZIP，再发布一个新版本验证。外部数据库和对象存储沿用对应系统的备份方案。
 
 ## 部署架构
 
@@ -169,8 +200,8 @@ kubectl apply -k overlays/with-infra/  # 或 overlays/external/
 │  ┌─────────────────────────────────────────────────────────┐ │
 │  │              PersistentVolumeClaims                      │ │
 │  │  - skillhub-storage-pvc (10Gi)                          │ │
-│  │  - postgres-data-0 (10Gi) - with-infra only             │ │
-│  │  - redis-data-0 (5Gi) - with-infra only                 │ │
+│  │  - postgres-data-postgres-0 (10Gi) - with-infra only    │ │
+│  │  - redis-data-redis-0 (5Gi) - with-infra only           │ │
 │  └─────────────────────────────────────────────────────────┘ │
 └─────────────────────────────────────────────────────────────┘
 ```
@@ -182,6 +213,9 @@ kubectl apply -k overlays/with-infra/  # 或 overlays/external/
 | 键 | 默认值 | 说明 |
 |---|---|---|
 | redis-host | redis | Redis 主机地址 |
+| cluster-domain | cluster.local | Kubernetes 集群 DNS 域名 |
+| public-base-url | http://localhost:8080 | 用户实际访问的完整地址 |
+| service-version | unknown | 对应发布版本 |
 | redis-port | 6379 | Redis 端口 |
 | storage-base-path | /var/lib/skillhub/storage | 技能存储路径 |
 | skillhub-storage-provider | local | 存储类型（local/s3） |
@@ -239,8 +273,6 @@ skillhub-storage-s3-secret-key: your-secret-key
 | 后端服务 | localhost/luma-skill-hub/skillhub-server:local |
 | 前端服务 | localhost/luma-skill-hub/skillhub-web:local |
 | 扫描器 | ghcr.io/iflytek/skillhub-scanner:v0.2.28 |
-
-集群节点需提前加载 Luma 镜像，或用 Kustomize overlay 的 `images` 设置可访问的仓库和固定标签。Scanner 单独固定上游标签。
 | PostgreSQL | postgres:16-alpine |
 | Redis | redis:7-alpine |
 
@@ -267,14 +299,12 @@ kubectl describe node <node-name>
 
 ### 镜像拉取失败
 
-如果镜像私有，需要创建拉取凭证：
+使用受控的 Docker 认证文件创建拉取凭据。认证文件应包含仓库的 `auths`，供节点直接使用。在需要拉取私有镜像的 Deployment 或 StatefulSet 的 `spec.template.spec.imagePullSecrets` 中引用 `skillhub-registry`。
 
 ```bash
-kubectl create secret docker-registry ghcr-secret \
-  --docker-server=ghcr.io \
-  --docker-username=<GitHub用户名> \
-  --docker-password=<GitHub Token> \
-  -n skillhub
+kubectl -n skillhub create secret generic skillhub-registry \
+  --type=kubernetes.io/dockerconfigjson \
+  --from-file=.dockerconfigjson="$registry_config_file"
 ```
 
 ### 数据库连接失败
@@ -312,27 +342,17 @@ kubectl delete -k overlays/with-infra/  # 或 overlays/external/
 kubectl delete namespace skillhub
 ```
 
-## 部署前补齐环境配置
+## 可选配置与旧版升级
 
-当前基础清单未自动透传所有应用设置。为自己的覆盖层中的 `skillhub-server` Deployment、`server` 容器添加所需 `env`（核对容器名，勿误加到扫描器）：
+旧实例升级时，保留原公开地址和签名密钥。若通过自有覆盖层注入，迁移到 `public-base-url` 和 `download-anon-cookie-secret` 前先确认值一致。公开地址、Ingress 域名、TLS 和安全 Cookie 配置应一致。
 
-```yaml
-- name: SKILLHUB_PUBLIC_BASE_URL
-  value: https://skills.example.com
-- name: SKILLHUB_DOWNLOAD_ANON_COOKIE_SECRET
-  valueFrom:
-    secretKeyRef:
-      name: skillhub-secret
-      key: download-anon-cookie-secret
-```
-
-在私有 `base/secret.yaml` 的 `stringData` 中增加 `download-anon-cookie-secret`，填入至少 32 字符的随机值。替换公开地址为实际入口。应用启动会拒绝匿名下载密钥的默认占位值。公开地址、Ingress 域名、TLS 和安全 Cookie 配置应一致；Ingress 不会自动替你签发证书。
+如果旧 Secret 包含空字符串形式的 OAuth 键，用 `kubectl edit secret skillhub-secret -n skillhub` 从 `data` 中移除未启用提供方的 `oauth2-<provider>-client-id` 和 `oauth2-<provider>-client-secret`，保存后按下文滚动重启。外部单机 Redis 同理，移除旧的空 Sentinel 键。`with-infra` 使用内置单机 Redis，会忽略遗留的 Sentinel 和 Cluster 设置。
 
 S3 模式除了 endpoint、bucket、region，还必须把 Secret 中的 `skillhub-storage-s3-access-key`、`skillhub-storage-s3-secret-key` 分别通过 `secretKeyRef` 映射到 `SKILLHUB_STORAGE_S3_ACCESS_KEY`、`SKILLHUB_STORAGE_S3_SECRET_KEY`。只添加 Secret 键不会注入进程。使用基础清单没有声明的开关（例如 Suite 审核、Bundle 确认）同样需要显式透传，不能套用 Compose 的默认值。
 
 ## 升级与验收
 
-1. 固定 `base/kustomization.yaml` 中应用镜像的 `newTag`，保存旧版本与覆盖层；备份数据库、存储和私有 Secret。
+1. 在所选覆盖层固定应用镜像摘要，保存旧版本与覆盖层；备份数据库、存储和私有 Secret。
 2. 先本地渲染所选 overlay，确认镜像、环境引用、Ingress、PVC 与目标 namespace；不要公开渲染后的 Secret。
 3. 应用配置后等待 `kubectl rollout status deployment/skillhub-server -n skillhub` 完成，检查 Pod 事件和日志。ConfigMap/Secret 修改并不自动更新已运行进程的环境，必要时在维护窗口滚动重启受影响 Deployment。
 4. 从实际入口登录、搜索、发布测试版本、跟踪扫描审核并下载固定版本。Pod Ready 仅说明探针通过。

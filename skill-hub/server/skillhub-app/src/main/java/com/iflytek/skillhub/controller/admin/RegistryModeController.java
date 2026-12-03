@@ -46,12 +46,6 @@ public class RegistryModeController extends BaseApiController {
     }
 
     @PreAuthorize("hasRole('SUPER_ADMIN')")
-    @GetMapping("/api/v1/admin/system-config/registry-mode/health")
-    public ApiResponse<RegistryModeAppService.QueueHealth> health() {
-        return ok("response.success.read", settings.queueHealth());
-    }
-
-    @PreAuthorize("hasRole('SUPER_ADMIN')")
     @GetMapping("/api/v1/admin/system-config/registry-mode/preview")
     public ApiResponse<RegistryModeAppService.Preview> preview(@RequestParam RegistryMode target) {
         return ok("response.success.read", settings.preview(target));

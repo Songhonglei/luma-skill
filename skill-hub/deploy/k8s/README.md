@@ -44,12 +44,12 @@ kubectl create namespace skillhub
 ### 2. 配置 Secret
 
 ```bash
-cd deploy/k8s/base
+cd deploy/k8s
 
 # 复制示例文件
-cp secret.yaml.example secret.yaml
+install -m 600 base/secret.yaml.example base/secret.yaml
 
-# 编辑 secret.yaml，修改敏感配置
+# 编辑 base/secret.yaml，替换数据库密码、管理员密码和下载签名密钥
 ```
 
 **Secret 配置项**：
@@ -62,6 +62,7 @@ cp secret.yaml.example secret.yaml
 | redis-password | Redis 数据节点密码 | 否 |
 | redis-sentinel-password | Redis Sentinel 独立密码 | 否 |
 | bootstrap-admin-password | 管理员密码 | 是 |
+| download-anon-cookie-secret | 匿名下载签名密钥，至少 32 字符的随机值 | 是 |
 | github-sync-service-token | 可选 Go 采集服务与 Java 之间的共享服务密钥，启用时至少 32 字符 | 仅启用采集时必填 |
 | github-sync-credential-keys | 系统级 GitHub Token 加密密钥环，格式 `v1=<32 字节随机密钥的 Base64>` | 后台配置 Token 时必填 |
 | github-sync-active-credential-key-version | 写入新密文时使用的密钥版本，例如 `v1` | 配置加密密钥环时必填 |
@@ -71,11 +72,17 @@ cp secret.yaml.example secret.yaml
 | skill-scanner-llm-base-url | 本地/自定义 LLM 服务地址 | 否 |
 | skill-scanner-llm-model | Scanner 使用的 LLM 模型名 | 否 |
 
+保留未启用的 OAuth 键为注释，填写 `base/configmap.yaml` 中的 `public-base-url`。自定义集群 DNS 域名时配置 `cluster-domain`。创建 Secret 后按[部署指南](../../docs/skillhub/guide/kubernetes.md)为所选覆盖层设置镜像摘要。
+
+```bash
+kubectl apply -n skillhub -f base/secret.yaml
+```
+
 ### 3. 选择部署方式
 
 **方式一：完整部署（包含 PostgreSQL + Redis）**
 
-适合全新环境，自动部署数据库：
+适合全新环境。Server 会等内置 PostgreSQL 可连接后再启动。
 
 ```bash
 kubectl apply -k overlays/with-infra/
@@ -147,12 +154,14 @@ kubectl wait --for=condition=ready pod --all -n skillhub --timeout=300s
 ```bash
 # 前端
 kubectl port-forward svc/skillhub-web -n skillhub 8080:80
-
-# 后端 API
-kubectl port-forward svc/skillhub-server -n skillhub 8081:8080
 ```
 
-访问 http://localhost:8080
+在另一个终端验证 Web API，然后访问 http://localhost:8080。
+
+```bash
+curl -fsS --noproxy '*' --max-time 10 -o /dev/null -w 'HTTP %{http_code}\n' \
+  http://localhost:8080/api/v1/auth/providers
+```
 
 **方式二：Ingress 域名访问**
 
@@ -202,8 +211,8 @@ Go Pod 通过 `skillhub-server:8080` 领取任务。S3/MinIO 模式还要把 `SK
 │  ┌─────────────────────────────────────────────────────────┐ │
 │  │              PersistentVolumeClaims                      │ │
 │  │  - skillhub-storage-pvc (10Gi)                          │ │
-│  │  - postgres-data-0 (10Gi) - with-infra only             │ │
-│  │  - redis-data-0 (5Gi) - with-infra only                 │ │
+│  │  - postgres-data-postgres-0 (10Gi) - with-infra only    │ │
+│  │  - redis-data-redis-0 (5Gi) - with-infra only           │ │
 │  └─────────────────────────────────────────────────────────┘ │
 └─────────────────────────────────────────────────────────────┘
 ```
@@ -214,6 +223,9 @@ Go Pod 通过 `skillhub-server:8080` 领取任务。S3/MinIO 模式还要把 `SK
 
 | 键 | 默认值 | 说明 |
 |---|---|---|
+| public-base-url | http://localhost:8080 | 用户实际访问的完整地址 |
+| cluster-domain | cluster.local | 集群 DNS 域名 |
+| service-version | unknown | 对应发布版本 |
 | redis-host | redis | Redis 主机地址 |
 | redis-port | 6379 | Redis 端口 |
 | redis-cluster-nodes | 未设置 | 外部 Redis Cluster 节点，逗号分隔的 `host:port` |
@@ -291,8 +303,8 @@ skillhub-storage-s3-secret-key: your-secret-key
 | PVC | 大小 | 说明 |
 |-----|------|------|
 | skillhub-storage-pvc | 10Gi | 技能文件存储 |
-| postgres-data-0 | 10Gi | PostgreSQL 数据（with-infra only） |
-| redis-data-0 | 5Gi | Redis 数据（with-infra only） |
+| postgres-data-postgres-0 | 10Gi | PostgreSQL 数据（with-infra only） |
+| redis-data-redis-0 | 5Gi | Redis 数据（with-infra only） |
 
 #### PostgreSQL 数据目录兼容性
 
@@ -307,10 +319,70 @@ skillhub-storage-s3-secret-key: your-secret-key
 | 后端服务 | localhost/luma-skill-hub/skillhub-server:local |
 | 前端服务 | localhost/luma-skill-hub/skillhub-web:local |
 | 扫描器 | ghcr.io/iflytek/skillhub-scanner:v0.2.28 |
-
-集群节点需提前加载 Luma 镜像，或用 Kustomize overlay 的 `images` 设置可访问的仓库和固定标签。Scanner 单独固定上游标签。
 | PostgreSQL | postgres:16-alpine |
 | Redis | redis:7-alpine |
+
+应用镜像可预先导入，或按[部署指南](../../docs/skillhub/guide/kubernetes.md)在覆盖层配置可访问的仓库和固定摘要。扫描器使用固定的上游版本。
+
+### 受限网络部署
+
+内网仓库可按[部署指南](../../docs/skillhub/guide/kubernetes.md#受限网络部署)替换全部镜像引用。已有 Kubernetes 集群且镜像只从节点缓存读取时，选择 `overlays/preloaded`。在这个覆盖层中配置五个镜像，`images.name` 分别为 `localhost/luma-skill-hub/skillhub-server`、`localhost/luma-skill-hub/skillhub-web`、`ghcr.io/iflytek/skillhub-scanner`、`postgres`、`redis`。同一个 `postgres` 引用同时用于数据库和 Server 的等待容器。配置目标命名空间、Secret、访问地址后，执行 `kubectl kustomize overlays/preloaded/` 核对每个 `image` 与 `imagePullPolicy: Never`，随后执行 `kubectl apply -k overlays/preloaded/`。
+
+在所有可调度节点中预先导入对应架构、可按完整引用读取的镜像。以下例子在已备齐镜像的 K3s 准备节点运行，`images.txt` 每行一个完整引用，共五行。其他架构替换平台及文件名。将清单、镜像包及校验文件一起传到目标节点。
+
+```bash
+mapfile -t images < images.txt
+sudo k3s ctr images export --platform linux/amd64 luma-runtime-amd64.tar "${images[@]}"
+sha256sum luma-runtime-amd64.tar > luma-runtime-amd64.tar.sha256
+```
+
+在目标节点校验并导入。最后一行应没有输出，任何列出的引用都需要在该节点补齐。
+
+```bash
+sha256sum -c luma-runtime-amd64.tar.sha256 && \
+  sudo k3s ctr images import --platform linux/amd64 luma-runtime-amd64.tar
+sudo k3s ctr images ls -q > available-images.txt
+comm -23 <(sort -u images.txt) <(sort -u available-images.txt)
+```
+
+遇到 `ErrImageNeverPull`，用 `kubectl describe pod` 确认具体节点和引用，补齐后等待 Pod 重试。K3s 系统镜像和存储插件需先准备好。参见 [K3s 镜像导入](https://docs.k3s.io/add-ons/import-images)。
+
+## 备份与恢复
+
+`snapshot.sh` 用于 `with-infra` 或其 `preloaded` 覆盖层的内置 PostgreSQL 和本地技能文件。它将数据库和本地 PVC 文件写到操作者侧的同一目录，附 SHA-256、源命名空间和镜像引用。保管时将快照视为私有数据。部署覆盖层和 Secret 通过原有私密渠道单独备份，Redis 会话不随快照恢复。外部数据库或对象存储按其原有备份机制执行。
+
+从 `deploy/k8s` 运行以下命令。用 `kubectl config get-contexts` 确认目标集群，再填写 `context`、源 `source_ns`、恢复 `target_ns` 和一个尚未存在的快照目录 `snapshot_dir`。命令需要读取命名空间、Deployment、ConfigMap 和 Pod，能创建、等待、进入和清理快照 Pod，并能进入 `postgres-0`。
+
+### 1. 备份
+
+在维护窗口暂停发布，处理完在途审核和扫描。暂停会写入数据库或文件的外部任务。如果启用了 GitHub 同步，先记录其副本数并缩到零。暂停可能自动恢复副本数的控制器，记下 Server 原副本数。快照命令会检查 Server 和 GitHub Sync 的 Pod 已完全退出。
+
+```bash
+kubectl --context "$context" -n "$source_ns" scale deployment/skillhub-server --replicas=0
+bash snapshot.sh backup "$context" "$source_ns" "$snapshot_dir"
+kubectl --context "$context" -n "$source_ns" scale deployment/skillhub-server --replicas=1
+```
+
+仅在源 Server 的原副本数为 `1` 时直接使用最后一行。若命令提示仍有 Pod，等其退出再运行备份。如果备份失败，使用新目录重试，或先恢复源端写服务。带完整 `SHA256SUMS` 的目录才可用于恢复。恢复源端工作负载后，重新启用已暂停的任务。
+
+### 2. 恢复到新命名空间
+
+1. 使用新的命名空间和空 PVC。复制源端覆盖层并设置新命名空间。在恢复覆盖层加上下面的 `replicas`，让 Server 在首次应用资源时保持停止。在目标 ConfigMap 设置 `bootstrap-admin-enabled: "false"` 和新的 `public-base-url`，保持 Server、PostgreSQL 镜像引用与快照一致。
+
+   ```yaml
+   replicas:
+     - name: skillhub-server
+       count: 0
+   ```
+
+2. 创建目标命名空间和私有 Secret，确保数据库连接指向目标数据库。应用恢复覆盖层，等目标 `postgres-0` Ready。暂缓 Ingress 切流和外部定时任务。
+3. 运行恢复命令。脚本会先检查快照、空库和空文件卷。恢复成功后，把覆盖层副本数改回预期值，重新应用。若数据库已恢复但文件解包失败，保留故障环境用于排查，换一个空目标重试。
+
+   ```bash
+   bash snapshot.sh restore "$context" "$target_ns" "$snapshot_dir"
+   ```
+
+4. 用原账号重新登录，核对原权限、审核记录和历史 ZIP 的 SHA-256。用测试账号发布一个新版本，走完扫描、审核和下载再切流。需要升级时，先完成同版恢复验证，再安排数据库迁移。
 
 ## 默认管理员
 
@@ -335,14 +407,12 @@ kubectl describe node <node-name>
 
 ### 镜像拉取失败
 
-如果镜像私有，需要创建拉取凭证：
+使用受控的 Docker 认证文件创建拉取凭据。认证文件应包含仓库的 `auths`，供节点直接使用。在需要拉取私有镜像的 Deployment 或 StatefulSet 的 `spec.template.spec.imagePullSecrets` 中引用 `skillhub-registry`。
 
 ```bash
-kubectl create secret docker-registry ghcr-secret \
-  --docker-server=ghcr.io \
-  --docker-username=<GitHub用户名> \
-  --docker-password=<GitHub Token> \
-  -n skillhub
+kubectl -n skillhub create secret generic skillhub-registry \
+  --type=kubernetes.io/dockerconfigjson \
+  --from-file=.dockerconfigjson="$registry_config_file"
 ```
 
 ### 数据库连接失败
@@ -351,8 +421,8 @@ kubectl create secret docker-registry ghcr-secret \
 # 检查 PostgreSQL 是否就绪
 kubectl logs postgres-0 -n skillhub
 
-# 检查 Secret 配置
-kubectl get secret skillhub-secret -n skillhub -o yaml
+# 确认 Secret 已创建，避免输出其内容
+kubectl get secret skillhub-secret -n skillhub
 ```
 
 ### 查看日志

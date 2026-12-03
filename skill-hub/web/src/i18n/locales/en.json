@@ -67,10 +67,48 @@
       "CANCELLED": "Skill transfer cancelled"
     }
   },
+  "adminAlerts": {
+    "title": "Alerts",
+    "item": "Item",
+    "submitter": "Submitted by",
+    "contact": "Contact",
+    "submittedAt": "Submitted at",
+    "failedAt": "Scan time",
+    "suite": "Suite",
+    "metadata": "Skill details",
+    "loading": "Loading details…",
+    "empty": "No alerts in this category",
+    "summaryError": "Could not load alert counts",
+    "summaryRefreshError": "Could not refresh alert counts. Showing the previous results.",
+    "refresh": "Refresh",
+    "refreshInterval": "Updates every {{minutes}} minutes while this page is visible. Return to this page or select Refresh to update now.",
+    "lastRefresh": "Last updated {{time}}",
+    "detailError": "Could not load alert details",
+    "retry": "Retry",
+    "categories": {
+      "WAITING_OVER_DAY": {
+        "title": "Pending over 24 hours",
+        "description": "These requests are still pending after 24 hours. Contact the current reviewer to follow up."
+      },
+      "WITHOUT_REVIEWER": {
+        "title": "No eligible reviewer",
+        "description": "No one can review these requests at the current step. Contact the skill owner or the responsible space or platform admin."
+      },
+      "SCAN_FAILED": {
+        "title": "Scan failed",
+        "description": "Security scans failed for these skill versions. Contact the scanner operator to investigate or ask the submitter to check the package."
+      }
+    },
+    "roles": {
+      "SKILL_OWNER": "Skill owner",
+      "SPACE_REVIEWER": "Space reviewer",
+      "SPACE_OWNER": "Space owner",
+      "PLATFORM_REVIEWER": "Platform review admin",
+      "SCAN_OPERATOR": "Scanner operator"
+    }
+  },
   "registry": {
     "withdraw": "Withdraw",
-    "queueHealth": "Waiting over a day {{waitingOverDay}} · No reviewer {{withoutReviewer}} · Scan failures {{scanFailed}}",
-    "openReviews": "Review center",
     "search": "Search skill names or descriptions",
     "title": "Operating mode",
     "current": "Current",

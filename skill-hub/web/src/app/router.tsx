@@ -225,6 +225,11 @@ const SystemConfigPage = createRoleProtectedRouteComponent(
   'SystemConfigPage',
   ['SUPER_ADMIN'],
 )
+const AdminAlertsPage = createRoleProtectedRouteComponent(
+  () => import('@/pages/admin/alerts'),
+  'AdminAlertsPage',
+  ['SUPER_ADMIN'],
+)
 const AdminNamespacesPage = createRoleProtectedRouteComponent(
   () => import('@/pages/admin/namespaces'),
   'AdminNamespacesPage',
@@ -772,6 +777,13 @@ const systemConfigRoute = createRoute({
   component: SystemConfigPage,
 })
 
+const adminAlertsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: 'admin/alerts',
+  beforeLoad: requireAuth,
+  component: AdminAlertsPage,
+})
+
 const adminNamespacesRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: 'admin/namespaces',
@@ -841,6 +853,7 @@ const routeTree = rootRoute.addChildren([
   adminLabelsRoute,
   systemConfigRoute,
   adminNamespacesRoute,
+  adminAlertsRoute,
 ])
 
 export const router = createRouter({
