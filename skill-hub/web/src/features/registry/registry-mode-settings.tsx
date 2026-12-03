@@ -1,8 +1,6 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { fetchJson } from '@/api/client'
-import { Link } from '@tanstack/react-router'
 import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
@@ -14,11 +12,6 @@ export function RegistryModeSettings() {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
   const current = useRegistryMode()
-  const health = useQuery({
-    queryKey: ['registry-mode-health'],
-    queryFn: () => fetchJson<{ waitingOverDay: number; withoutReviewer: number; scanFailed: number }>(
-      '/api/v1/admin/system-config/registry-mode/health'),
-  })
   const [target, setTarget] = useState<RegistryMode>()
   const [impact, setImpact] = useState<RegistryPreview>()
   const [spaceContent, setSpaceContent] = useState<SpaceContent>('RETAIN')
@@ -62,12 +55,6 @@ export function RegistryModeSettings() {
           </div>
         ))}
       </fieldset>
-      {health.data && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted/50 px-3 py-2 text-sm">
-          <p className="text-muted-foreground">{t('registry.queueHealth', health.data)}</p>
-          <Link to="/dashboard/reviews" className="whitespace-nowrap text-primary hover:underline">{t('registry.openReviews')}</Link>
-        </div>
-      )}
       <div className="flex flex-wrap items-center justify-end gap-3">
         {message && <p role="status" className="text-sm text-muted-foreground">{message}</p>}
         {error && !impact && <p role="alert" className="text-sm text-destructive">{error.message}</p>}

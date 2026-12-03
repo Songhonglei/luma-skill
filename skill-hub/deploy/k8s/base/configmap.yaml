@@ -3,6 +3,11 @@ kind: ConfigMap
 metadata:
   name: skillhub-config
 data:
+  # Web Service DNS and the URL that users open.
+  cluster-domain: cluster.local
+  public-base-url: http://localhost:8080
+  service-version: unknown
+
   # Redis 配置
   # 使用外部 Redis：修改为外部主机地址
   # 使用内置 Redis（overlays/with-infra）：保持 redis

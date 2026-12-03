@@ -5,6 +5,7 @@
 
   installer=docs/skillhub/.vitepress/theme/install-local.sh
   mode=${1:-}
+  offline=${2:-}
   stage=preflight
   configured=false
 
@@ -19,7 +20,7 @@
     if [ "$configured" = true ]; then
       printf 'In %s, reuse .env.release and the same Docker context.\n' "$PWD" >&2
       printf 'Inspect: bash %s --ps or bash %s --logs\n' "$installer" "$installer" >&2
-      printf 'After addressing the error: bash %s --resume\n' "$installer" >&2
+      printf 'After addressing the error: bash %s --resume%s\n' "$installer" "${offline:+ --offline}" >&2
     fi
     exit "$exit_code"
   }
@@ -34,7 +35,13 @@
       SSL_CERT_FILE="${SSL_CERT_FILE:-}" SSL_CERT_DIR="${SSL_CERT_DIR:-}" docker "$@"
   }
 
-  case "$mode" in ''|--prebuilt|--resume|--ps|--logs) ;; *) fail "Usage: bash $installer [--prebuilt|--resume|--ps|--logs]" ;; esac
+  usage="Usage: bash $installer [--prebuilt [--offline]|--resume [--offline]|--ps|--logs]"
+  case "$mode" in ''|--prebuilt|--resume|--ps|--logs) ;; *) fail "$usage" ;; esac
+  case "$mode:$offline" in
+    *:|--prebuilt:--offline|--resume:--offline) ;;
+    *) fail "$usage" ;;
+  esac
+  [ "$#" -le 2 ] || fail "$usage"
   if [ "$mode" = "--prebuilt" ]; then
     [ -f compose.release.yml ] && [ -f compose.pinned.yml ] && [ -f .env.release.example ] ||
       fail 'Open the unpacked Luma release directory before running --prebuilt.'
@@ -43,6 +50,7 @@
   elif [ -n "$mode" ]; then
     [ -f .env.release ] && { [ -f compose.luma.yml ] || [ -f compose.pinned.yml ]; } ||
       fail 'Open the original luma-skill/skill-hub directory with its .env.release.'
+    [ -z "$offline" ] || [ -f compose.pinned.yml ] || fail 'Offline mode requires a fixed-version release kit.'
     install_id=$(sed -n '1s/^COMPOSE_PROJECT_NAME=//p' .env.release)
     printf '%s\n' "$install_id" | grep -Eq '^luma-local-[a-f0-9]{12}$' ||
       fail 'This .env.release was not created by the local installer.'
@@ -149,10 +157,28 @@ except (KeyError, TypeError, ValueError) as error:
 print(site)
 ') || stop "$?"
   if [ "$compose_overlay" = compose.pinned.yml ]; then
-    stage=pull
-    luma_compose pull --policy missing server web || stop "$?"
+    if [ "$offline" = --offline ]; then
+      stage=check-images
+      images=$(luma_compose config --images) || stop "$?"
+      missing=false
+      while IFS= read -r image; do
+        [ -n "$image" ] || continue
+        if ! local_docker image inspect "$image" </dev/null >/dev/null 2>&1; then
+          printf 'Missing local image: %s\n' "$image" >&2
+          missing=true
+        fi
+      done <<EOF
+$images
+EOF
+      [ "$missing" = false ] || fail 'Import the missing images into this Docker Engine and retry.'
+      set -- --pull never
+    else
+      stage=pull
+      luma_compose pull --policy missing server web || stop "$?"
+      set --
+    fi
     stage=start
-    luma_compose up -d --no-build --wait --wait-timeout 300 || stop "$?"
+    luma_compose up -d --no-build "$@" --wait --wait-timeout 300 || stop "$?"
   else
     stage=build
     luma_compose build server web || stop "$?"

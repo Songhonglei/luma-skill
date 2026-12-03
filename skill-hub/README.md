@@ -33,6 +33,7 @@
 | --- | --- |
 | 自动检查 | GitHub Actions 运行 Web、Server、Compose、Python 客户端、本机安装器和端到端检查。 [CI 记录](https://github.com/Songhonglei/luma-skill/actions/workflows/skill-hub-checks.yml?query=branch%3Amain) |
 | 固定版本 | GitHub Releases 提供安装包、同批 CLI、`SHA256SUMS` 和 GHCR 镜像摘要。 [固定版发布](https://github.com/Songhonglei/luma-skill/releases) |
+| 安装与恢复 | Compose 支持预加载镜像后离线安装。K3s 已验证从缓存启动，并将 PostgreSQL 和技能文件恢复到新卷。 [固定版安装](docs/fixed-release.md) · [Kubernetes 运维](deploy/k8s/README.md) |
 | 客户端与认证 | Python 客户端通过 PyPI 分发，支持 Python 3.10 及以上。已在隔离环境验证 OIDC 登录、ClawHub 当前版安装和 DSH 保存配置后重启安装。 [接入与独立验收](docs/skillhub/guide/delivery-evidence.md) |
 
 ## 运营与审核
@@ -43,9 +44,13 @@
 
 选择方式和降档影响见 [运营模式](docs/skillhub/guide/operating-modes.md)。申请人从「控制台 → 申请与审核 → 我的申请」跟进，处理人从「审核中心」处理审核或接受技能转交。
 
-## 本地运行
+超级管理员在「后台管理 → 异常告警」查看超时待审、无人可审和扫描失败，点击指标卡查看明细和联系对象。页面可见时每 5 分钟自动刷新，也可手动刷新。[审核与异常告警](docs/skillhub/guide/review.md)
 
-准备 Git、OpenSSL、Python 3 和指向本机的 Docker Engine 与 Compose v2。在空目录打开 Bash 或 Zsh，从[落地页的「Docker 安装」](https://songhonglei.github.io/luma-skill/skill-hub/#local-install)复制并执行脚本。脚本从当前 `main` 源码构建 Server 和 Web，生成权限为 `600` 的 `.env.release`。Web 默认在 `http://127.0.0.1:18080`，管理员账号和随机密码在配置文件中。
+## 安装
+
+固定版部署从 [GitHub Releases](https://github.com/Songhonglei/luma-skill/releases/latest) 下载并校验安装包，使用预构建镜像。受限网络可提前导入镜像，使用 `--prebuilt --offline` 安装，失败后用 `--resume --offline` 续跑。[固定版本安装](docs/fixed-release.md)
+
+从源码体验时，准备 Git、OpenSSL、Python 3、Docker Engine 和 Compose v2。在空目录的 Bash 或 Zsh 中，执行[落地页的「Docker 安装」脚本](https://songhonglei.github.io/luma-skill/skill-hub/#local-install)。Web 默认在 `http://127.0.0.1:18080`，管理员账号和随机密码保存到权限为 `600` 的 `.env.release`。
 
 安装中断时，在原 `luma-skill/skill-hub` 目录按[部署指南](docs/skillhub/guide/deployment.md#安装失败后继续)检查并续跑。正式部署及升级同样从[部署指南](docs/skillhub/guide/deployment.md)开始，并按[备份与恢复](#备份与恢复)保留数据。
 
@@ -56,6 +61,8 @@
 GitHub 仓库归档下载上限为 20 MiB，技能包还受解压大小及文件数量限制。归档过大时，可单独下载目标文件夹，保留根目录的 `SKILL.md`，再走「本地上传」。
 
 ## 备份与恢复
+
+Kubernetes 使用内置 PostgreSQL 和本地存储时，可用 `deploy/k8s/snapshot.sh` 做同版备份和独立恢复。[Kustomize 备份与恢复](deploy/k8s/README.md#备份与恢复)
 
 自带 PostgreSQL 和本地文件存储的部署需成套备份。启用 S3 时，将文件存储步骤换为相同时间窗口的桶快照或备份，并保留对象键和前缀。
 

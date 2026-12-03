@@ -2,6 +2,8 @@
 
 ## 本机试用
 
+使用发布包安装或在受限网络部署时，见[固定版本安装](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/docs/fixed-release.md#受限网络安装)。
+
 准备 Git、OpenSSL、Python 3 和指向本机 Unix socket 的 Docker Engine 与 Compose v2。在空目录打开 Bash 或 Zsh，执行[落地页的「Docker 安装」](../index.md#local-install)脚本。它从当前 `main` 构建 Server 和 Web，生成权限为 `600` 的 `.env.release`。扫描器、PostgreSQL 和 Redis 使用模板中的镜像。
 
 脚本启动前核对四个端口均绑定到 `127.0.0.1`。打开终端打印的地址，默认为 `http://127.0.0.1:18080`。管理员账号和随机密码保存在 `.env.release`。

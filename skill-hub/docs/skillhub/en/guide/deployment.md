@@ -2,6 +2,8 @@
 
 ## Try it locally
 
+For release bundles and preloaded images, see the [fixed-version installation guide](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/docs/fixed-release.md#受限网络安装).
+
 Use Git, OpenSSL, Python 3, and Docker Engine with Compose v2 on a local Unix socket. In a new directory, start Bash or Zsh and run the [Docker script from the landing page](../index.md#local-install). It builds Server and Web from the current `main` source and writes a private `.env.release` file with mode `600`. The scanner, PostgreSQL, and Redis use the configured images.
 
 Before startup the script checks that all four ports bind to `127.0.0.1`. Open the URL printed on success, usually `http://127.0.0.1:18080`. The generated administrator credentials are in `.env.release`.
