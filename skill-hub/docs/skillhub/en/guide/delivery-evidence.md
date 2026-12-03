@@ -15,7 +15,7 @@ In December 2026, independent tests used the public `v1.5.2` artifacts or pinned
 
 | Path | Verified result |
 | --- | --- |
-| Pinned installation | On Linux arm64, the first resume after releasing a conflicting port restored the Web endpoint and sign-in. The original configuration also survived a one-time pull failure. The first uncached install hit a Docker Hub network failure and recovered once the dependency images were reachable. The Linux amd64 manifests were checked, and an independent run is pending. |
+| Pinned installation | On Linux arm64, the first resume after releasing a conflicting port restored the Web endpoint and sign-in. The original configuration also survived a one-time pull failure. The first uncached install hit a Docker Hub network failure and recovered once the dependency images were reachable. The Linux amd64 release artifacts and image manifests passed verification. The installation is pending because the test environment lacked Docker Engine. |
 | Luma CLI `0.3.3` | A new process used the saved registry to search and install a historical version. All paths and file bytes, including hidden files, matched the exact-version ZIP. |
 | ClawHub CLI `0.23.3` | Search, inspection and installation worked for the current release. Use the Luma CLI for historical versions. |
 | DeepSeek Harness Web `0.2.1-rc.3` | The plugin `0.6.4` built from Luma source started disconnected in a clean profile. It read back the registry address after a full restart, and the installed files matched the registry ZIP. |

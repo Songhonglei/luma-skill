@@ -1,5 +1,18 @@
 # 固定版本安装
 
+## 环境预检
+
+在实际运行安装器的主机上执行以下命令，确认当前账号能访问 Docker Engine，且 Docker Compose v2 插件可用。
+
+```sh
+docker info --format '{{.OSType}}/{{.Architecture}}'
+docker compose version
+```
+
+安装器需要通过本机 Unix socket 连接 Docker Engine，同时需要 Python 3 和 OpenSSL。若 Agent 容器内没有可用的本机引擎，请转到已配置 Docker 的主机或虚拟机执行。做 amd64 冷安装验收时，应使用独占的 Linux x86_64 环境和无相关镜像缓存的引擎。
+
+## 下载与校验
+
 在 [GitHub Releases](https://github.com/Songhonglei/luma-skill/releases) 选择一个包含以下文件的版本。
 
 - `luma-skill-hub-<tag>.tar.gz` 包含安装脚本和固定镜像配置。
@@ -10,7 +23,7 @@
 
 ## 本机服务
 
-需要 Docker Compose v2、Python 3 和 OpenSSL。解包后进入发布目录，运行以下命令。
+解包后进入发布目录，运行以下命令。
 
 ```sh
 bash docs/skillhub/.vitepress/theme/install-local.sh --prebuilt
