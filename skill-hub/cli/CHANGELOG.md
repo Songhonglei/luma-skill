@@ -30,6 +30,12 @@ All notable CLI behavior changes are documented in this file.
   会话直发保持原行为。来源不明的 Bundle 空快照不能通过提权重试补权，应重新创建明确授权的操作。
 - 省略 scopes 的宽默认值已弃用，下一个次版本收紧为仅 read。
 
+## 0.3.4
+
+### Fixed
+
+- Show the exact `--version` option in `skillhub install --help` and `skillhub suite --help`.
+
 ## 0.3.0
 
 ### Changed

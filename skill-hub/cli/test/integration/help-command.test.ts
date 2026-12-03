@@ -22,6 +22,14 @@ describe('help command', () => {
     expect(result.stdout).toContain('team--my-skill')
   })
 
+  test.each(['install', 'suite'])('lists the exact version flag in %s --help', async command => {
+    const result = await runCli([command, '--help'])
+
+    expect(result.exitCode).toBe(0)
+    expect(result.stderr).toBe('')
+    expect(result.stdout).toMatch(/^\s+--version <v>\s+Exact /m)
+  })
+
   test('prints namespaced local remove contract in command help', async () => {
     const result = await runCli(['help', 'remove'])
     expect(result.exitCode).toBe(0)

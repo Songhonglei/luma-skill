@@ -13,6 +13,8 @@
 
 从 [Luma v1.5.2 Release](https://github.com/Songhonglei/luma-skill/releases/tag/v1.5.2) 下载 `luma-skillhub-cli-v1.5.2.tgz`，按[固定版本指南](./fixed-release.md)校验并安装。该包的 CLI 版本为 `0.3.3`。验收其他发布版时使用对应的包。以下命令中的实例、技能和版本应换成自己的值。
 
+`0.3.4` 起，`skillhub install --help` 显示 `--version`。使用 `0.3.3` 时可运行 `skillhub help install` 查看。安装后核对库存，并与目标版本 ZIP 逐文件比对。
+
 ```sh
 skillhub version --json
 skillhub onboard --registry https://skills.example.com/hub --json

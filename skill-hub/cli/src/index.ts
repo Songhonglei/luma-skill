@@ -286,7 +286,7 @@ cli
 cli
   .command('install <coordinate>', 'Install a skill locally')
   .option('--namespace <slug>', 'Namespace for a bare skill slug')
-  .option('--version <v>', 'Version')
+  .option('--version <v>', 'Exact skill version to install')
   .option('--scope <scope>', 'Install scope: user or project')
   .option('--agent <profile>', 'Agent profile (repeatable)')
   .option('--dir <path>', 'Install directory')
@@ -425,7 +425,16 @@ cli
     return runCommand(() => publishCommand(path, options), Boolean(options.json))
   })
 
-cli.help()
+cli.help(sections => {
+  // CAC hides options named "version" from subcommand help.
+  const command = cli.matchedCommand
+  const version = command?.options.find(option => option.name === 'version')
+  const options = sections.find(section => section.title === 'Options')
+  if (!command || !version || !options) return
+
+  const width = Math.max(...[...command.options, ...cli.globalCommand.options].map(option => option.rawName.length))
+  options.body = `  ${version.rawName.padEnd(width)}  ${version.description}\n${options.body}`
+})
 
 if (import.meta.main) {
   const args = process.argv.slice(2)

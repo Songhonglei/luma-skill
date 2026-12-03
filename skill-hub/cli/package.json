@@ -1,6 +1,6 @@
 {
   "name": "@astron-team/skillhub",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "description": "Manage and install skills for AI coding agents",
   "keywords": [
     "skillhub",
