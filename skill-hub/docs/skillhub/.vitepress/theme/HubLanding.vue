@@ -10,11 +10,11 @@ const english = computed(() => lang.value === 'en')
 const guide = computed(() => english.value ? '/en/guide/' : '/guide/')
 
 const deliverySources = [
-  { title: 'GitHub Actions', url: 'https://github.com/Songhonglei/luma-skill/actions/workflows/skill-hub-checks.yml?query=branch%3Amain' },
-  { title: 'PyPI', url: 'https://pypi.org/project/luma-skill-hub-client/' },
-  { title: 'GitHub Releases', url: 'https://github.com/Songhonglei/luma-skill/releases' },
-  { title: 'OIDC / OAuth', anchor: '#identity-integrations' },
-  { title: 'Apache-2.0', url: 'https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/LICENSE' },
+  { title: 'GitHub Actions', mark: 'github-invertocat.svg', url: 'https://github.com/Songhonglei/luma-skill/actions/workflows/skill-hub-checks.yml?query=branch%3Amain' },
+  { title: 'PyPI', mark: 'python.svg', url: 'https://pypi.org/project/luma-skill-hub-client/' },
+  { title: 'GitHub Releases', mark: 'github-invertocat.svg', url: 'https://github.com/Songhonglei/luma-skill/releases' },
+  { title: 'OIDC / OAuth', mark: 'sign-in.svg', anchor: '#identity-integrations' },
+  { title: 'Apache-2.0', mark: 'license.svg', url: 'https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/LICENSE' },
 ]
 const evidencePage = computed(() => withBase(guide.value + 'delivery-evidence.html'))
 
@@ -323,8 +323,13 @@ onBeforeUnmount(() => {
         <ul class="hub-delivery-list">
           <li v-for="(source, index) in deliverySources" :key="source.title">
             <a :href="source.url || evidencePage + source.anchor">
-              <strong>{{ source.title }}</strong>
-              <span>{{ copy.deliveryDetails[index] }}</span>
+              <span class="hub-delivery-mark">
+                <img :src="withBase('/delivery/' + source.mark)" width="22" height="22" alt="">
+              </span>
+              <span class="hub-delivery-label">
+                <strong>{{ source.title }}</strong>
+                <span class="hub-delivery-detail">{{ copy.deliveryDetails[index] }}</span>
+              </span>
             </a>
           </li>
         </ul>
@@ -661,8 +666,9 @@ onBeforeUnmount(() => {
 
 .hub-delivery-list a {
   display: grid;
-  align-content: center;
-  gap: .15rem;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: .625rem;
   min-height: 100%;
   padding: .625rem .75rem;
   border: 1px solid var(--hub-border);
@@ -670,12 +676,33 @@ onBeforeUnmount(() => {
   background: var(--vp-c-bg);
 }
 
+.hub-delivery-mark {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 1px solid #dbe3ef;
+  border-radius: .5rem;
+  background: #f4f7fb;
+}
+
+.hub-delivery-mark img {
+  width: 1.375rem;
+  height: 1.375rem;
+  object-fit: contain;
+}
+
+.hub-delivery-label {
+  display: grid;
+  gap: .15rem;
+}
+
 .hub-delivery-list strong {
   color: var(--hub-link);
   font-size: .875rem;
 }
 
-.hub-delivery-list span {
+.hub-delivery-detail {
   color: var(--hub-muted);
   font-size: .8125rem;
   line-height: 1.4;

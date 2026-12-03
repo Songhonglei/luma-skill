@@ -35,4 +35,6 @@ Server、Web 和可选 GitHub 同步镜像由 Luma 源码构建。Docker 基础�
 - [内置技能](../builtin-skills/README.md)的原作者、来源和许可以各技能的 `NOTICE.md` 和 `LICENSE.txt` 为准。
 - [DeepSeek Harness 插件](../plugins/dsh/THIRD_PARTY_NOTICES.md)与[设计系统图标和组件](../design-system/skillhub/THIRD_PARTY_NOTICES.md)各自保留声明。
 - Web 自托管 Inter 和 JetBrains Mono。字体及许可证位于 [Web fonts](../web/public/fonts/)。
+- 落地页的[交付与验证标识](skillhub/public/delivery/)随站点托管。GitHub Actions 和 Releases 使用 GitHub 官方 Invertocat，链接到对应的工作流与发布页。[GitHub 品牌指南](https://brand.github.com/foundations/logo)
+- PyPI 卡片使用 Python Software Foundation 的官方 Python 图形标识，表示客户端以 Python 实现，卡片链接到 PyPI 上的实际发行包。[Python 标识来源](https://www.python.org/community/logos/)
 - 兼容 API、注册中心包名、迁移和测试夹具保留上游标识。它们用于客户端兼容或回归，公开的当前使用说明统一指向本仓库。
