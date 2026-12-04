@@ -5,7 +5,7 @@
 | Item | Evidence |
 | --- | --- |
 | GitHub Actions | Web, server, Python client and Compose checks, with end-to-end tests for local installation, data recovery and review workflows. [CI runs](https://github.com/Songhonglei/luma-skill/actions/workflows/skill-hub-checks.yml?query=branch%3Amain) |
-| Pinned release | Each pinned release includes an installer, a CLI archive from the same build and `SHA256SUMS`. The release notes list the source commit, build run and two GHCR image digests. [Latest release artifacts](https://github.com/Songhonglei/luma-skill/releases/latest) |
+| Pinned release | Starting with `v1.5.5`, pinned releases include a lightweight installer, two architecture-specific offline archives, a CLI archive from the same build and `SHA256SUMS`. The release notes list the source commit, build run and two GHCR image digests. [Latest release artifacts](https://github.com/Songhonglei/luma-skill/releases/latest) |
 | PyPI | Python client `0.1.2` ships a wheel and source distribution for Python 3.10 or later. Both public downloads matched the SHA-256 hashes of the tested artifacts. [Files and hashes](https://pypi.org/project/luma-skill-hub-client/0.1.2/#files) · [Release changes](https://github.com/Songhonglei/luma-skill/pull/76) |
 | Source license | The application source is licensed under Apache-2.0. Component licenses and upstream attribution ship with the source. [License](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/LICENSE) · [Source and licenses](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/UPSTREAM.md) |
 
@@ -22,10 +22,11 @@ In December 2026, independent tests used public release artifacts or pinned imag
 
 The Python client was tested separately against two isolated registries. The tests covered submissions from the same client, publication after review, instance-specific tokens and historical ZIP downloads. See the [client acceptance guide](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/docs/client-acceptance.md) for the steps and version boundaries.
 
-## Deployment candidate tests
+## Pinned deployment verification
 
-- On Linux arm64, the pinned installer listed missing images and resumed offline. With the images in the cache, it started the service and verified the Web API and administrator sign-in. [Pinned installation](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/docs/fixed-release.md#受限网络安装)
-- On Linux amd64 K3s, all five images could be archived and used from cache. Restoring PostgreSQL and skill files into a new namespace and volumes preserved historical ZIP bytes, permissions and review records. Publishing a new version and refreshing admin alerts every five minutes passed. [Kubernetes deployment and restore](./kubernetes.md)
+- **Public v1.5.5 artifacts.** All four archives were downloaded anonymously and verified against SHA-256. Each offline archive contains five images for its target architecture. The published ARM64 archive started offline with Docker Compose and with preloaded images on single-node K3s on native ARM64. Both Web API probes returned HTTP 200. [v1.5.5 Release](https://github.com/Songhonglei/luma-skill/releases/tag/v1.5.5) · [Release checks](https://github.com/Songhonglei/luma-skill/actions/runs/47288757847)
+- **Pre-release recovery drills.** The candidates passed Docker Compose installation and resume on Linux x86_64 and native Linux ARM64. The single-node K3s drills paused writers for backup and restored to a new namespace and empty volumes. The database test record and file SHA-256 matched on both architectures. [Acceptance scope](https://github.com/Songhonglei/luma-skill/pull/82) · [Kubernetes deployment and recovery](./kubernetes.md)
+- **v1.5.4 business readback.** After K3s recovery to new volumes, historical ZIPs, permissions and review records were checked, and a new version was published. Admin alert access and the five-minute refresh were also verified. [v1.5.4 Release](https://github.com/Songhonglei/luma-skill/releases/tag/v1.5.4)
 
 ## Identity integrations {#identity-integrations}
 

@@ -5,7 +5,7 @@
 | 项目 | 可核验的内容 |
 | --- | --- |
 | GitHub Actions | Web、Server、Python 客户端和 Compose 检查，以及本机安装、备份恢复和审核流程的端到端测试。 [CI 运行记录](https://github.com/Songhonglei/luma-skill/actions/workflows/skill-hub-checks.yml?query=branch%3Amain) |
-| 固定版本 | 每个固定版提供安装包、同批 CLI 和 `SHA256SUMS`。发布说明列出源提交、构建记录和 Server、Web 两份 GHCR 镜像摘要。 [最新固定版制品](https://github.com/Songhonglei/luma-skill/releases/latest) |
+| 固定版本 | 自 `v1.5.5` 起，固定版提供轻量安装包、两份分架构离线包、同批 CLI 和 `SHA256SUMS`。发布说明列出源提交、构建记录和 Server、Web 两份 GHCR 镜像摘要。 [最新固定版制品](https://github.com/Songhonglei/luma-skill/releases/latest) |
 | PyPI | Python 客户端 `0.1.2` 提供 wheel 和源码包，要求 Python 3.10 及以上。公开下载的两个文件均与验收制品的 SHA-256 一致。 [PyPI 文件与哈希](https://pypi.org/project/luma-skill-hub-client/0.1.2/#files) · [发布变更](https://github.com/Songhonglei/luma-skill/pull/76) |
 | 源码许可 | 应用源码采用 Apache-2.0。组件许可及上游归属随源码提供。 [许可证](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/LICENSE) · [来源与许可](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/UPSTREAM.md) |
 
@@ -22,10 +22,11 @@
 
 Python 客户端另用两个隔离实例验证同一对象提交、经过审核后发布、跨实例 Token 隔离及历史 ZIP 下载。按[客户端验收指南](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/docs/client-acceptance.md)可复查步骤和版本边界。
 
-## 部署候选验证
+## 固定版本部署验证
 
-- 固定安装器在 Linux arm64 验证了缺镜像提示及离线续跑。全部镜像到位后，安装器从缓存启动，并核对 Web API 和管理员登录。[固定版本安装](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/docs/fixed-release.md#受限网络安装)
-- Linux amd64 K3s 验证了五镜像归档和缓存启动。数据库和技能文件恢复到新命名空间与新卷后，两版历史 ZIP 字节一致，权限和审核记录可读回，新版本可以发布。异常告警的访问权限及五分钟刷新通过。[Kubernetes 部署与恢复](./kubernetes.md)
+- **v1.5.5 正式产物**。四个压缩包均已匿名完整下载，SHA-256 校验通过。两个离线包各含目标架构的五个镜像。正式 ARM64 包在原生环境完成 Docker Compose 断网启动和单节点 K3s 预加载启动，两条链路的 Web API 均返回 HTTP 200。[v1.5.5 Release](https://github.com/Songhonglei/luma-skill/releases/tag/v1.5.5) · [发布检查](https://github.com/Songhonglei/luma-skill/actions/runs/47288757847)
+- **发布前恢复演练**。Linux x86_64 和原生 Linux ARM64 的候选包完成 Docker Compose 安装及续跑。单节点 K3s 停写备份后恢复到新命名空间和空卷，数据库测试记录与文件 SHA-256 一致。[验收范围](https://github.com/Songhonglei/luma-skill/pull/82) · [Kubernetes 部署与恢复](./kubernetes.md)
+- **v1.5.4 业务读回**。K3s 新卷恢复后，历史 ZIP、权限和审核记录通过核对，并完成新版本发布。异常告警访问权限和五分钟刷新通过。[v1.5.4 Release](https://github.com/Songhonglei/luma-skill/releases/tag/v1.5.4)
 
 ## 身份接入 {#identity-integrations}
 
