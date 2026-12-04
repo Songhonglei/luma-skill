@@ -13,13 +13,16 @@ docker compose version
 
 ## 下载与校验
 
-在 [GitHub Releases](https://github.com/Songhonglei/luma-skill/releases) 选择一个包含以下文件的版本。
+在 [GitHub Releases](https://github.com/Songhonglei/luma-skill/releases) 选定版本。安装包只选一种。
 
-- `luma-skill-hub-<tag>.tar.gz` 包含安装脚本和固定镜像配置。
-- `luma-skillhub-cli-<tag>.tgz` 是同一提交构建的 Node.js CLI。
-- `SHA256SUMS` 列出两个安装包的校验值。
+| 文件 | 用途 |
+| --- | --- |
+| `luma-skill-hub-<tag>.tar.gz` | 轻量安装包，含安装脚本和清单。部署时拉取镜像 |
+| `luma-skill-hub-<tag>-offline-x86_64.tar.gz` | Linux x86_64 离线完整包，Docker 平台为 `linux/amd64` |
+| `luma-skill-hub-<tag>-offline-arm64.tar.gz` | Linux ARM64 离线完整包，Docker 平台为 `linux/arm64` |
+| `luma-skillhub-cli-<tag>.tgz` | 可选的同批 Node.js CLI |
 
-下载这三个文件后，使用 `sha256sum -c SHA256SUMS`（Linux）或 `shasum -a 256 -c SHA256SUMS`（macOS）校验。
+下载所选安装包和 `SHA256SUMS`，解包前用 `sha256sum --ignore-missing -c SHA256SUMS`（Linux）或 `shasum -a 256 --ignore-missing -c SHA256SUMS`（macOS），确认所选文件显示 `OK`。旧版 Release 按其资产清单选包。
 
 ## 本机服务
 
@@ -29,7 +32,7 @@ docker compose version
 bash docs/skillhub/.vitepress/theme/install-local.sh --prebuilt
 ```
 
-安装包中的 `release.json` 记录版本、源提交和 Server、Web 镜像摘要。首次安装需要 Docker 能访问 GHCR（Server、Web 和扫描器）及 Docker Hub（PostgreSQL 和 Redis）。如遇授权端点超时或镜像层拉取中断，先恢复 Docker 到对应镜像源的连通性。已有受控镜像缓存时，可先将匹配配置的镜像准备到同一个 Docker Engine。随后在原目录检查状态和日志，再用原配置续跑。
+安装包中的 `release.json` 记录版本、源提交和 Server、Web 镜像摘要。轻量包首次安装会先检查四个回环端口，再从 GHCR（Server、Web 和扫描器）及 Docker Hub（PostgreSQL 和 Redis）补齐镜像。镜像拉取默认连续 300 秒无新进展即停止，报告受影响的镜像和服务。慢速网络可临时设置 `LUMA_PULL_IDLE_TIMEOUT=600`。处理端口占用或恢复仓库连通性后，在原目录用原配置续跑。若改了 Web 端口，同时更新 `SKILLHUB_PUBLIC_BASE_URL`。
 
 ```sh
 bash docs/skillhub/.vitepress/theme/install-local.sh --ps
@@ -42,6 +45,19 @@ bash docs/skillhub/.vitepress/theme/install-local.sh --resume
 新制品会将发布版本写入 `SKILLHUB_SERVICE_VERSION`。运营模式 API 的 `release` 读取该配置。验收旧制品时以 `release.json` 和实际镜像摘要为准。
 
 ### 受限网络安装
+
+按服务器架构选择离线完整包。包内含 Server、Web、扫描器、PostgreSQL、Redis 及同版本安装清单。Docker Engine 与 Compose 需要事先安装。校验并解包后进入目录运行：
+
+```sh
+bash load-offline-images.sh docker
+bash docs/skillhub/.vitepress/theme/install-local.sh --prebuilt --offline
+# 中断后在原目录续跑
+bash docs/skillhub/.vitepress/theme/install-local.sh --resume --offline
+```
+
+导入命令先核对 Docker Engine 的架构，再加载镜像并核对镜像身份。离线安装会按镜像汇总缺项和受影响的服务，全部齐备后才启动。K3s 导入同一个完整包，步骤见 [Kubernetes 受限网络部署](https://songhonglei.github.io/luma-skill/skill-hub/guide/kubernetes.html#受限网络部署)。
+
+#### 使用内网仓库或已有缓存
 
 支持 `--offline` 的安装包可以直接使用本机镜像。先在解包目录列出本次部署所需的镜像，包含 Server、Web、扫描器、PostgreSQL 和 Redis：
 
@@ -76,6 +92,6 @@ skillhub onboard --registry http://127.0.0.1:18080
 
 ## 构建与发布
 
-从已通过检查的 `main` 手动启动 GitHub Actions 的 **Skill Hub fixed release**，填入新版本号。工作流构建同一源代码的 Linux amd64 和 arm64 镜像，匿名核验清单，再验证安装、首次登录和原配置续跑。Release 说明会列出构建记录、源提交和两份镜像引用。
+从已通过检查的 `main` 手动启动 GitHub Actions 的 **Skill Hub fixed release**，填入新版本号。工作流构建同一源代码的 Linux amd64 和 arm64 镜像，匿名核验清单，按平台选择并校验每个镜像摘要，分别构建两个离线包。发布前检查两个包的镜像身份，并运行 x86_64 离线启动及轻量包首次登录和续跑。Release 说明列出构建记录、源提交、镜像引用和下载体积。
 
 首次建立 GHCR 包时，如果匿名校验因镜像可见性失败，在 GitHub Packages 将 Server 和 Web 包设为公开，再重跑同一工作流。确认 Release 尚未创建时可沿用原版本号。扫描器使用部署依赖中单独固定的版本。

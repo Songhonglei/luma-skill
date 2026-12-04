@@ -326,7 +326,16 @@ skillhub-storage-s3-secret-key: your-secret-key
 
 ### 受限网络部署
 
-内网仓库可按[部署指南](../../docs/skillhub/guide/kubernetes.md#受限网络部署)替换全部镜像引用。已有 Kubernetes 集群且镜像只从节点缓存读取时，选择 `overlays/preloaded`。在这个覆盖层中配置五个镜像，`images.name` 分别为 `localhost/luma-skill-hub/skillhub-server`、`localhost/luma-skill-hub/skillhub-web`、`ghcr.io/iflytek/skillhub-scanner`、`postgres`、`redis`。同一个 `postgres` 引用同时用于数据库和 Server 的等待容器。配置目标命名空间、Secret、访问地址后，执行 `kubectl kustomize overlays/preloaded/` 核对每个 `image` 与 `imagePullPolicy: Never`，随后执行 `kubectl apply -k overlays/preloaded/`。
+单节点 K3s 可从 [GitHub Releases](https://github.com/Songhonglei/luma-skill/releases) 下载与节点架构匹配的离线完整包，仅选择 `x86_64` 或 `arm64`。校验后解包，在节点上进入包目录。K3s 本身需已安装并具备相应系统镜像，见 [K3s 离线安装指南](https://docs.k3s.io/installation/airgap)。
+
+```sh
+bash load-offline-images.sh k3s
+bash deploy/k8s/preflight.sh "$context" --local-images offline-images.json
+```
+
+预检会等待节点注册并 Ready，检查默认 StorageClass，并确认本机 K3s 的五个精确镜像引用与所选上下文一致。命令需要 Python 3、可连接目标集群的 kubectl，以及在节点上直接使用 K3s 管理命令的权限（非 root 用户使用 `sudo -n k3s`）。通过后按快速开始配置命名空间、Secret 和访问地址，应用包内的 `deploy/k8s/overlays/preloaded`。包内覆盖层保留镜像的原仓库和部署引用，并限制节点架构。Server 和 Web 按摘要引用，预检按包内记录核对依赖标签的实际摘要。若节点已有同标签的不同摘要，导入会停止并提示冲突。若镜像检查通过但 Pod 仍报 `ErrImageNeverPull`，请核对集群的镜像凭据策略，需在线校验时使用内网仓库部署。
+
+使用内网镜像仓库或现有集群时，可先运行 `bash preflight.sh "$context"` 检查节点和默认 StorageClass。内网仓库可按[部署指南](../../docs/skillhub/guide/kubernetes.md#受限网络部署)替换全部镜像引用。已有 Kubernetes 集群且镜像只从节点缓存读取时，选择 `overlays/preloaded`。在这个覆盖层中配置五个镜像，`images.name` 分别为 `localhost/luma-skill-hub/skillhub-server`、`localhost/luma-skill-hub/skillhub-web`、`ghcr.io/iflytek/skillhub-scanner`、`postgres`、`redis`。同一个 `postgres` 引用同时用于数据库和 Server 的等待容器。配置目标命名空间、Secret、访问地址后，执行 `kubectl kustomize overlays/preloaded/` 核对每个 `image` 与 `imagePullPolicy: Never`，随后执行 `kubectl apply -k overlays/preloaded/`。
 
 在所有可调度节点中预先导入对应架构、可按完整引用读取的镜像。以下例子在已备齐镜像的 K3s 准备节点运行，`images.txt` 每行一个完整引用，共五行。其他架构替换平台及文件名。将清单、镜像包及校验文件一起传到目标节点。
 
@@ -355,15 +364,14 @@ comm -23 <(sort -u images.txt) <(sort -u available-images.txt)
 
 ### 1. 备份
 
-在维护窗口暂停发布，处理完在途审核和扫描。暂停会写入数据库或文件的外部任务。如果启用了 GitHub 同步，先记录其副本数并缩到零。暂停可能自动恢复副本数的控制器，记下 Server 原副本数。快照命令会检查 Server 和 GitHub Sync 的 Pod 已完全退出。
+在维护窗口暂停外部写入和自动调整副本的控制器，先处理在途审核和扫描。`backup-managed` 会将 GitHub Sync（如已部署）与 Server 缩到零，等 Pod 退出后备份，再恢复原副本数。备份或检查失败也会尝试恢复副本数。需要自行控制停写时，保持写入方已停止后使用原有的 `backup` 命令。
 
 ```bash
-kubectl --context "$context" -n "$source_ns" scale deployment/skillhub-server --replicas=0
-bash snapshot.sh backup "$context" "$source_ns" "$snapshot_dir"
-kubectl --context "$context" -n "$source_ns" scale deployment/skillhub-server --replicas=1
+bash snapshot.sh backup-managed "$context" "$source_ns" "$snapshot_dir"
+bash snapshot.sh verify "$snapshot_dir"
 ```
 
-仅在源 Server 的原副本数为 `1` 时直接使用最后一行。若命令提示仍有 Pod，等其退出再运行备份。如果备份失败，使用新目录重试，或先恢复源端写服务。带完整 `SHA256SUMS` 的目录才可用于恢复。恢复源端工作负载后，重新启用已暂停的任务。
+只有校验通过的快照可用于恢复。失败后核对源端工作负载，选择新快照目录重试。确认源端恢复后再启用外部任务。
 
 ### 2. 恢复到新命名空间
 
@@ -375,11 +383,11 @@ kubectl --context "$context" -n "$source_ns" scale deployment/skillhub-server --
        count: 0
    ```
 
-2. 创建目标命名空间和私有 Secret，确保数据库连接指向目标数据库。应用恢复覆盖层，等目标 `postgres-0` Ready。暂缓 Ingress 切流和外部定时任务。
-3. 运行恢复命令。脚本会先检查快照、空库和空文件卷。恢复成功后，把覆盖层副本数改回预期值，重新应用。若数据库已恢复但文件解包失败，保留故障环境用于排查，换一个空目标重试。
+2. 创建目标命名空间和私有 Secret，确保数据库连接指向目标数据库。应用恢复覆盖层，保留 Server 为零副本。暂缓 Ingress 切流和外部定时任务。
+3. 运行恢复命令。脚本检查快照、PVC、空库和空技能目录，导入后将目标 Server 启到一个副本，并通过本机临时端口转发检查 Web API。成功后将覆盖层副本数同步为计划值。若数据库已恢复但文件解包失败，保留故障环境用于排查并换空目标重试。若数据已导入、仅启动或 Web 探测失败，修复现有目标后运行 `bash snapshot.sh probe "$context" "$target_ns"`。需要分开控制导入和启动时仍可使用原有的 `restore`。
 
    ```bash
-   bash snapshot.sh restore "$context" "$target_ns" "$snapshot_dir"
+   bash snapshot.sh restore-start "$context" "$target_ns" "$snapshot_dir"
    ```
 
 4. 用原账号重新登录，核对原权限、审核记录和历史 ZIP 的 SHA-256。用测试账号发布一个新版本，走完扫描、审核和下载再切流。需要升级时，先完成同版恢复验证，再安排数据库迁移。

@@ -12,6 +12,7 @@ Luma Skill Hub 源自 iFlytek SkillHub v0.2.28。原始提交和 Apache-2.0 许�
 | TanStack、Radix、i18next、Markdown 和图表工具 | Web 请求状态、导航、交互、翻译及文档预览 | Web manifest 和锁文件，包括按需加载模块与传递依赖 |
 | Scanner、Cisco AI Skill Scanner | 扫描上传的技能和文件 | Compose、Helm 和 Kustomize 默认固定为 `ghcr.io/iflytek/skillhub-scanner:v0.2.28`。Compose 用 `SKILLHUB_SCANNER_VERSION` 独立锁定标签。源码构建使用 [Scanner Dockerfile](../scanner/Dockerfile) |
 | Node.js、Bun、CLI 库 | 构建、连接实例与本地安装技能 | [CLI manifest](../cli/package.json)、[锁文件](../cli/bun.lock)。上游 npm 包是兼容分发选项 |
+| Skopeo | 固定版本发版时按摘要复制单架构 OCI 镜像 | 从发版运行器的软件源安装，仅用于构建离线归档。[Skopeo](https://github.com/containers/skopeo) |
 | VitePress、Vue | 构建中英文使用指南和落地页 | [文档 manifest](skillhub/package.json)、[锁文件](skillhub/package-lock.json)。仅用于文档构建 |
 | Python、Requests | Python 示例客户端对接 Registry | [包元数据](../examples/python/pyproject.toml)。与服务端部署独立 |
 | Shields.io | GitHub README 展示 PyPI 当前版本徽章 | 仅用于公开 README。版本详情以 [PyPI 项目页](https://pypi.org/project/luma-skill-hub-client/)为准 |

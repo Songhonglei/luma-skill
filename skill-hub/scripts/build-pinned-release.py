@@ -3,10 +3,15 @@
 
 import argparse
 import json
+import os
 from pathlib import Path
 import re
+import shutil
+import subprocess
 import tarfile
 import tempfile
+
+from offline_release import PLATFORMS, SERVICES, fetch_source, stage_offline
 
 ROOT = Path(__file__).resolve().parents[1]
 INSTALLER = Path("docs/skillhub/.vitepress/theme/install-local.sh")
@@ -28,6 +33,8 @@ def main():
     parser.add_argument("--server-image", required=True)
     parser.add_argument("--web-image", required=True)
     parser.add_argument("--output-dir", type=Path, required=True)
+    parser.add_argument("--offline-arch", action="append", choices=PLATFORMS, default=[],
+                        help="also build a complete one-platform offline archive (repeatable)")
     args = parser.parse_args()
     if not VERSION.fullmatch(args.version) or not REVISION.fullmatch(args.revision):
         parser.error("provide a vMAJOR.MINOR.PATCH release tag and a full commit SHA")
@@ -59,8 +66,57 @@ def main():
         (stage / "release.json").write_text(json.dumps(
             {"version": args.version, "revision": args.revision, "images": images},
             indent=2) + "\n")
-        with tarfile.open(args.output_dir / f"{name}.tar.gz", "w:gz") as archive:
+        stage_kubernetes(stage, args.version)
+        write_archive(stage, args.output_dir, name)
+        if args.offline_arch:
+            rendered = json.loads(subprocess.check_output(
+                ["docker", "compose", "--env-file", ".env.release.example", "-f", "compose.release.yml",
+                 "-f", "compose.pinned.yml", "config", "--format", "json"],
+                cwd=stage, env={key: os.environ[key] for key in ("PATH", "HOME", "DOCKER_CONFIG")
+                                if key in os.environ},
+            ))["services"]
+            sources = {service: rendered[service]["image"] for service in SERVICES}
+            indexes = {source: fetch_source(source) for source in set(sources.values())}
+            for architecture in dict.fromkeys(args.offline_arch):
+                offline_stage = stage.parent / f"{stage.name}-{architecture}"
+                try:
+                    shutil.copytree(stage, offline_stage)
+                    stage_offline(offline_stage, ROOT / "scripts", sources, indexes, architecture)
+                    write_archive(offline_stage, args.output_dir, f"{name}-offline-{architecture}")
+                finally:
+                    if offline_stage.exists():
+                        shutil.rmtree(offline_stage)
+
+
+def stage_kubernetes(stage, version):
+    source = ROOT / "deploy" / "k8s"
+    target = stage / "deploy" / "k8s"
+    files = [
+        "base/kustomization.yaml", "base/configmap.yaml", "base/services.yaml",
+        "base/backend-deployment.yaml", "base/frontend-deployment.yaml",
+        "base/scanner-deployment.yaml", "base/ingress.yaml", "base/secret.yaml.example",
+        "overlays/with-infra/kustomization.yaml", "overlays/with-infra/postgres-statefulset.yaml",
+        "overlays/with-infra/redis-statefulset.yaml", "overlays/external/kustomization.yaml",
+        "overlays/preloaded/kustomization.yaml", "README.md", "snapshot.sh", "preflight.sh",
+    ]
+    for name in files:
+        destination = target / name
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source / name, destination)
+    config = target / "base" / "configmap.yaml"
+    content, count = re.subn(r'(?m)^  service-version: .*$', f'  service-version: "{version}"', config.read_text())
+    if count != 1:
+        raise ValueError("Expected one Kustomize service-version setting")
+    config.write_text(content)
+
+
+def write_archive(stage, output, name):
+    # Most image layers are already compressed. A fast outer gzip also keeps extraction portable.
+    with tempfile.TemporaryDirectory(dir=output) as directory:
+        archive_path = Path(directory) / (name + ".tar.gz")
+        with tarfile.open(archive_path, "w:gz", compresslevel=1) as archive:
             archive.add(stage, arcname=name)
+        archive_path.replace(output / archive_path.name)
 
 
 if __name__ == "__main__":
