@@ -165,7 +165,16 @@ kubectl apply -k overlays/with-infra/  # 或 overlays/external/
 
 ## 受限网络部署
 
-先在可联网的准备环境同步 Server、Web、扫描器、PostgreSQL 和 Redis。保存每个目标镜像的完整引用和对应节点架构，应用镜像沿用所选 Release 的摘要。同步后对照源端和目标仓库的摘要。镜像工具若重组了多架构索引，逐个平台比较可运行镜像的 manifest，再记录目标索引摘要。
+单节点 K3s 已安装时，从 [GitHub Releases](https://github.com/Songhonglei/luma-skill/releases) 选择 `x86_64` 或 `arm64` 离线完整包。校验后解包，在节点上运行：
+
+```bash
+bash load-offline-images.sh k3s
+bash deploy/k8s/preflight.sh "$context" --local-images offline-images.json
+```
+
+`context` 使用目标 Kubernetes 上下文。检查通过后配置 Secret 和访问地址，应用同包的 `deploy/k8s/overlays/preloaded`。从裸机离线安装 K3s 时，另外准备对应版本的二进制和系统镜像。详见 [K3s 离线安装指南](https://docs.k3s.io/installation/airgap)。
+
+自行准备镜像时，先在可联网的准备环境同步 Server、Web、扫描器、PostgreSQL 和 Redis。保存每个目标镜像的完整引用和对应节点架构，应用镜像沿用所选 Release 的摘要。同步后对照源端和目标仓库的摘要。镜像工具若重组了多架构索引，逐个平台比较可运行镜像的 manifest，再记录目标索引摘要。
 
 - **可访问内网仓库**。在 `with-infra` 的 `images` 中替换五个镜像的 `newName` 和 `digest`。私有仓库按集群方式配置 CA 和拉取凭据。用 `kubectl kustomize` 核对渲染结果中的全部容器和初始化容器。
 - **节点只使用预加载镜像**。选择 `overlays/preloaded`，在其 `images` 中配置节点已导入的完整引用。`postgres` 同时覆盖数据库和后端等待容器。此方式使用 `imagePullPolicy: Never`。若出现 `ErrImageNeverPull`，先在被调度的节点补齐对应架构和引用，再观察 Pod 重试。K3s 系统组件也需事先备好镜像。参见 [K3s 镜像导入](https://docs.k3s.io/add-ons/import-images)。
@@ -174,7 +183,7 @@ kubectl apply -k overlays/with-infra/  # 或 overlays/external/
 
 ## 同版备份与恢复
 
-内置 PostgreSQL 和本地技能文件可用 `deploy/k8s/snapshot.sh` 打成同一批快照，存到操作者的受控目录。先暂停写入，按[备份与恢复步骤](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/deploy/k8s/README.md#备份与恢复)在新命名空间和空卷恢复。用原账号核对权限、审核记录和历史 ZIP，再发布一个新版本验证。外部数据库和对象存储沿用对应系统的备份方案。
+内置 PostgreSQL 和本地技能文件可用 `deploy/k8s/snapshot.sh` 打成同一批快照，存到操作者的受控目录。在维护窗口使用 `backup-managed` 暂停写入并备份，通过 `restore-start` 检查目标、恢复、启动和探测 Web。按[备份与恢复步骤](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/deploy/k8s/README.md#备份与恢复)在新命名空间和空卷恢复。用原账号核对权限、审核记录和历史 ZIP，再发布一个新版本验证。外部数据库和对象存储沿用对应系统的备份方案。
 
 ## 部署架构
 

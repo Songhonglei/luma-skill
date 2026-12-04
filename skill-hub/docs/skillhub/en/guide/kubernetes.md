@@ -163,13 +163,22 @@ kubectl apply -k overlays/with-infra/  # or overlays/external/
 
 ## Restricted networks
 
+For an existing single-node K3s cluster, download the matching `x86_64` or `arm64` offline archive from [GitHub Releases](https://github.com/Songhonglei/luma-skill/releases). Verify and extract it, then run these commands on the node:
+
+```bash
+bash load-offline-images.sh k3s
+bash deploy/k8s/preflight.sh "$context" --local-images offline-images.json
+```
+
+Set `context` to the target Kubernetes context. Configure the Secret and public URL, then apply the packaged `deploy/k8s/overlays/preloaded` overlay. On a fresh air-gapped host, prepare the matching K3s binary and system image archive separately. See the [K3s air-gap guide](https://docs.k3s.io/installation/airgap).
+
 Prepare all five images (Server, Web, scanner, PostgreSQL, and Redis) on a connected host. Keep the release's application digests and verify runnable manifests for the target platforms when copying to a private registry. Record the exact references used by the deployment. Map the private references through `images` in `overlays/with-infra` and verify the rendered init container as well as the main containers.
 
 On clusters with preloaded images, configure the exact references in `overlays/preloaded`. This overlay uses `imagePullPolicy: Never` for all workloads and the PostgreSQL wait container. Import the required images on every eligible node. If a Pod reports `ErrImageNeverPull`, inspect the scheduled node and the expected reference, then import that image before retrying. Prepare platform services such as K3s system images separately. See [K3s image import](https://docs.k3s.io/add-ons/import-images).
 
 ## Backup and restore
 
-For the bundled PostgreSQL and local skill storage, use `deploy/k8s/snapshot.sh` and the [recovery procedure](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/deploy/k8s/README.md#备份与恢复). Restore the snapshot to an empty database and new volumes in a different namespace using the same Server and PostgreSQL references. Sign in with an existing account and verify permissions, audit history, historical ZIP checksums, and a new publication. Use the database or storage operator's backup tools for external PostgreSQL or object storage.
+For the bundled PostgreSQL and local skill storage, use `backup-managed` to pause writers and back up, and `restore-start` to restore, start and probe the Web API. Follow the [recovery procedure](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/deploy/k8s/README.md#备份与恢复). Restore the snapshot to an empty database and new volumes in a different namespace using the same Server and PostgreSQL references. Sign in with an existing account and verify permissions, audit history, historical ZIP checksums, and a new publication. Use the database or storage operator's backup tools for external PostgreSQL or object storage.
 
 ## Deployment Architecture
 

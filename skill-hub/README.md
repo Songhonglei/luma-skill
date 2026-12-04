@@ -32,7 +32,7 @@
 | 核验项 | 可查阅的依据 |
 | --- | --- |
 | 自动检查 | GitHub Actions 运行 Web、Server、Compose、Python 客户端、本机安装器和端到端检查。 [CI 记录](https://github.com/Songhonglei/luma-skill/actions/workflows/skill-hub-checks.yml?query=branch%3Amain) |
-| 固定版本 | GitHub Releases 提供安装包、同批 CLI、`SHA256SUMS` 和 GHCR 镜像摘要。 [固定版发布](https://github.com/Songhonglei/luma-skill/releases) |
+| 固定版本 | 固定版发布流程生成轻量安装包、分架构离线包、同批 CLI 和 `SHA256SUMS`。 [固定版发布](https://github.com/Songhonglei/luma-skill/releases) |
 | 安装与恢复 | Compose 支持预加载镜像后离线安装。K3s 已验证从缓存启动，并将 PostgreSQL 和技能文件恢复到新卷。 [固定版安装](docs/fixed-release.md) · [Kubernetes 运维](deploy/k8s/README.md) |
 | 客户端与认证 | Python 客户端通过 PyPI 分发，支持 Python 3.10 及以上。已在隔离环境验证 OIDC 登录、ClawHub 当前版安装和 DSH 保存配置后重启安装。 [接入与独立验收](docs/skillhub/guide/delivery-evidence.md) |
 
@@ -48,7 +48,7 @@
 
 ## 安装
 
-固定版部署从 [GitHub Releases](https://github.com/Songhonglei/luma-skill/releases/latest) 下载并校验安装包，使用预构建镜像。受限网络可提前导入镜像，使用 `--prebuilt --offline` 安装，失败后用 `--resume --offline` 续跑。[固定版本安装](docs/fixed-release.md)
+固定版部署从 [GitHub Releases](https://github.com/Songhonglei/luma-skill/releases/latest) 下载并校验安装包，使用预构建镜像。受限网络可从提供离线包的版本中选择 `x86_64` 或 `arm64`，导入镜像后直接安装，失败后可在原目录续跑。[固定版本安装](docs/fixed-release.md)
 
 从源码体验时，准备 Git、OpenSSL、Python 3、Docker Engine 和 Compose v2。在空目录的 Bash 或 Zsh 中，执行[落地页的「Docker 安装」脚本](https://songhonglei.github.io/luma-skill/skill-hub/#local-install)。Web 默认在 `http://127.0.0.1:18080`，管理员账号和随机密码保存到权限为 `600` 的 `.env.release`。
 
