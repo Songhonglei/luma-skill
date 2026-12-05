@@ -1,5 +1,7 @@
 # Team-only Automatic Publication
 
+[简体中文](../../guide/team-auto-publication.md) · **English**
+
 Team-only automatic publication is a permission granted to an individual ordinary member of a `TEAM` namespace. After it is granted, that member's eligible team-only submissions in the namespace are approved and published by the system once the **current security scan round is explicitly safe**. It is not a new role, a namespace switch or a token scope. A review task is still created and retained; the system records the approval decision.
 
 ## Scope

@@ -1,5 +1,7 @@
 # 交付与验证
 
+**简体中文** · [English](../en/guide/delivery-evidence.md)
+
 ## 公开制品
 
 | 项目 | 可核验的内容 |

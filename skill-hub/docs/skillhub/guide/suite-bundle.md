@@ -1,5 +1,7 @@
 # 通过 Bundle 导入技能套装
 
+**简体中文** · [English](../en/guide/suite-bundle.md)
+
 Suite Bundle 用一次 ZIP 或文件夹上传，为 Suite 创建首个版本，或基于一个已发布版本创建新版本。系统先展示成员差异，只有用户明确确认后才进入成员 Skill 的正常发布和审核流程。
 
 安装和调用请先阅读[技能套装使用指南](./skill-suites)。本页面向批量导入内容的作者。`SUITE.yaml`（`kind: SkillSuiteBundle`）与套装设计中的 `suite.yaml`（`kind: SkillSuite`）不是同一种文件。

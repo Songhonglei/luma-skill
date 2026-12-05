@@ -1,5 +1,7 @@
 # CLI reference
 
+[简体中文](../../guide/cli.md) · **English**
+
 SkillHub CLI is the official command-line tool for SkillHub, designed for searching, installing, managing, and publishing Agent skill packages.
 
 ## Choose the object you are managing

@@ -1,5 +1,7 @@
 # Runtime 集成：解析版本、下载与合规快照
 
+**简体中文** · [English](../en/guide/runtime-integration.md)
+
 ## 职责边界
 
 SkillHub 和 Agent Runtime 的职责分开：

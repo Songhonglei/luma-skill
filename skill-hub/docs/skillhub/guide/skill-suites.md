@@ -1,5 +1,7 @@
 # 管理技能套装
 
+**简体中文** · [English](../en/guide/skill-suites.md)
+
 Skill Suite（技能套装）把一组已发布 Skill 的精确版本组织成一个有独立名称和版本的集合，并指定一个 Entry Skill（入口技能）。安装后，每个成员仍是独立的技能目录。
 
 ## Skill、Suite 和 Bundle 的区别

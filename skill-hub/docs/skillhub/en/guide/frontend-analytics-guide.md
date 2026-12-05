@@ -1,5 +1,7 @@
 # Detailed setup (Chinese)
 
+[简体中文](../../guide/frontend-analytics-guide.md) · **English**
+
 The detailed setup instructions below are currently available in Chinese. Validate the example in an isolated environment first.
 
 [← Back to overview](./frontend-analytics.md)

@@ -1,6 +1,8 @@
 # Kubernetes Deployment: Kustomize Configuration and Verification
 
-This page follows the Kustomize manifests under `deploy/k8s/`. Helm is a separate deployment path: use the [Chart README](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/charts/skillhub/README.md) for values, Secrets and upgrades. Choose one path for an installation; do not apply both resource sets to the same release. Return to the [Docker deployment guide](./deployment.html) for that deployment path.
+[简体中文](../../guide/kubernetes.md) · **English**
+
+This page follows the Kustomize manifests under `deploy/k8s/`. Helm is a separate deployment path: use the [Chart README (Chinese)](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/charts/skillhub/README.md) for values, Secrets and upgrades. Choose one path for an installation; do not apply both resource sets to the same release. Return to the [Docker deployment guide](./deployment.html) for that deployment path.
 
 ## Prerequisites
 
@@ -178,7 +180,40 @@ On clusters with preloaded images, configure the exact references in `overlays/p
 
 ## Backup and restore
 
-For the bundled PostgreSQL and local skill storage, use `backup-managed` to pause writers and back up, and `restore-start` to restore, start and probe the Web API. Follow the [recovery procedure](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/deploy/k8s/README.md#备份与恢复). Restore the snapshot to an empty database and new volumes in a different namespace using the same Server and PostgreSQL references. Sign in with an existing account and verify permissions, audit history, historical ZIP checksums, and a new publication. Use the database or storage operator's backup tools for external PostgreSQL or object storage.
+Use `snapshot.sh` for bundled PostgreSQL and local skill files in the `with-infra` or `preloaded` overlay. It writes the database dump and local volume files to one directory on the operator's machine, along with SHA-256 checksums, the source namespace, and image references. Treat the snapshot as private data. Back up the overlay and Secrets separately through your usual secure process. Redis sessions are excluded. Use the storage or database provider's backup procedure for external PostgreSQL or object storage.
+
+Run these commands from `deploy/k8s`. Use `kubectl config get-contexts` to confirm the cluster. Set `context`, the source namespace `source_ns`, the recovery namespace `target_ns`, and a new snapshot path `snapshot_dir`. Your account needs access to read namespaces, Deployments, ConfigMaps, and Pods, to create, wait for, access, and clean up snapshot Pods, and to access `postgres-0`.
+
+### Back up
+
+During a maintenance window, pause external writes and controllers that change replica counts. Let active reviews and scans finish. `backup-managed` scales Server and GitHub Sync (if deployed) to zero, waits for their Pods to exit, takes the backup, then restores the previous replica counts. It attempts to restore replica counts even if backup or verification fails. If you manage the write pause yourself, use `backup` after stopping the writers.
+
+```bash
+bash snapshot.sh backup-managed "$context" "$source_ns" "$snapshot_dir"
+bash snapshot.sh verify "$snapshot_dir"
+```
+
+Restore only verified snapshots. After a failure, check the source workloads and retry with a new snapshot directory. Resume external jobs after confirming the source is running again.
+
+### Restore to a new namespace
+
+1. Use a new namespace and empty PVCs. Copy the source overlay, set the new namespace, and add the replica override below to keep Server stopped when first applying resources. Set `bootstrap-admin-enabled: "false"` and a new `public-base-url` in the target ConfigMap. Use the Server and PostgreSQL image references from the snapshot.
+
+   ```yaml
+   replicas:
+     - name: skillhub-server
+       count: 0
+   ```
+
+2. Create the target namespace and its private Secret. Verify that the database connection points to the target database. Apply the recovery overlay and keep Server at zero replicas. Leave Ingress traffic and external jobs disabled during recovery.
+3. Run the restore. It checks the snapshot, PVCs, empty database, and empty skill directory, then imports data, starts one Server replica, and checks the Web API through a temporary local port forward.
+
+   ```bash
+   bash snapshot.sh restore-start "$context" "$target_ns" "$snapshot_dir"
+   ```
+
+   After success, update the overlay to the intended replica count. If the database restore succeeds and file extraction fails, keep the failed environment for diagnosis and retry with a fresh target. If import completes and only startup or the Web probe fails, fix the existing target and run `bash snapshot.sh probe "$context" "$target_ns"`. Use `restore` when you need to manage import and startup as separate steps.
+4. Sign in with an existing account and check permissions, review records, and historical ZIP checksums. With a test account, publish, scan, review, and download a new version before switching traffic. For upgrades, complete same-version recovery verification before running database migrations.
 
 ## Deployment Architecture
 

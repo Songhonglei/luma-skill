@@ -1,8 +1,10 @@
 # Deploy with Docker Compose
 
+[简体中文](../../guide/deployment.md) · **English**
+
 ## Try it locally
 
-For release bundles and preloaded images, see the [fixed-version installation guide](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/docs/fixed-release.md#受限网络安装).
+For release bundles and preloaded images, see the [fixed-version installation guide](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/docs/fixed-release-en.md#restricted-network-installation).
 
 Use Git, OpenSSL, Python 3, and Docker Engine with Compose v2 on a local Unix socket. In a new directory, start Bash or Zsh and run the [Docker script from the landing page](../index.md#local-install). It builds Server and Web from the current `main` source and writes a private `.env.release` file with mode `600`. The scanner, PostgreSQL, and Redis use the configured images.
 
@@ -53,6 +55,6 @@ Record the images and configuration. Back up the database and package files in t
 
 Set `BOOTSTRAP_ADMIN_ENABLED=false` in the recovery configuration before starting the server on a restored database. Sign in with an existing account from the source instance. If bootstrap must remain enabled, use the matching user ID and username from the source database.
 
-Check Flyway compatibility before rolling back an application image. Run the [isolated restore exercise](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/docs/luma-pilot-delivery.md) against an empty database and new storage. For S3, back up and restore objects from the same window.
+Check Flyway compatibility before rolling back an application image. Run the [isolated restore exercise](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/docs/luma-pilot-delivery-en.md) against an empty database and new storage. For S3, back up and restore objects from the same window.
 
 The upstream `runtime.sh` and bare `compose.release.yml` use upstream images by default. Build with both Compose files for the Luma application.

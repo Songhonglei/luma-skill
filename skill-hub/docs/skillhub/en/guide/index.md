@@ -1,5 +1,7 @@
 # Documentation map
 
+[简体中文](../../guide/index.md) · **English**
+
 Select the required task. [Quick Start](../quickstart.html) covers the first installation; deployment and development guides are not prerequisites.
 
 ## Start

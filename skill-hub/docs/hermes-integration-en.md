@@ -1,5 +1,7 @@
 # Hermes Agent Integration Guide
 
+[简体中文](hermes-integration.md) · **English**
+
 This guide explains how to install skills from SkillHub into [NousResearch Hermes Agent](https://github.com/NousResearch/hermes-agent), then discover, load, update, and remove those skills in Hermes.
 
 “Hermes” in this guide means `NousResearch/hermes-agent`; it does not cover other projects with the same name.

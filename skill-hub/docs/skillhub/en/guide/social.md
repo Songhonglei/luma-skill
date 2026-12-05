@@ -1,5 +1,7 @@
 # Favorites, Ratings, and Notifications
 
+[简体中文](../../guide/social.md) · **English**
+
 This page explains how a signed-in account saves Skills, submits feedback, and manages in-app notifications. Favorites, ratings, subscriptions, and notifications serve different purposes. None grants resource access or executes a Skill. Platform review actions and deployment-side email configuration are outside this page.
 
 ## Prerequisites and Object Boundaries

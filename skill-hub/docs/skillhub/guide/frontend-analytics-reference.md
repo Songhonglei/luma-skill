@@ -1,5 +1,7 @@
 # 接口与隐私契约（英文）
 
+**简体中文** · [English](../en/guide/frontend-analytics-reference.md)
+
 本页契约正文为英文，详细操作步骤见中文指南。
 
 [← 返回接入概览](./frontend-analytics.md)

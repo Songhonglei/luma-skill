@@ -1,5 +1,7 @@
 # 前端动作统计：部署与接入
 
+**简体中文** · [English](../en/guide/frontend-analytics.md)
+
 SkillHub 支持通过配置接入 Umami 或 DataFinder。默认关闭；开启后按已配置的动作规则采集，正常业务不等待统计平台。不需要修改业务 JS 或手写 Nginx。
 
 请先使用**包含本功能的 Web 镜像**。脚本文件版本与镜像标签需要分别选择并匹配；只更新 `runtime.sh` 不会让旧镜像获得新的采集模块。完整命令、配置示例和排障见[详细接入指南](./frontend-analytics-guide.md)，字段与隐私边界见[接口契约](./frontend-analytics-reference.md)。

@@ -1,5 +1,7 @@
 # 详细接入操作（中文）
 
+**简体中文** · [English](../en/guide/frontend-analytics-guide.md)
+
 以下是只改配置的接入步骤，请先在隔离环境验证。
 
 [← 返回接入概览](./frontend-analytics.md)

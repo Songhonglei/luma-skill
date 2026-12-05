@@ -1,5 +1,7 @@
 # FAQ
 
+[简体中文](../faq.md) · **English**
+
 ## Q: What is the difference between SkillHub and ClawHub?
 
 A: SkillHub provides a self-hosted registry, namespace permissions, publication review, scanning and audit. Third-party capabilities change; do not assume another service lacks review or scanning. See [OpenClaw integration](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/docs/openclaw-integration-en.md) for compatibility.

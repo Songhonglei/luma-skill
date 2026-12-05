@@ -1,5 +1,7 @@
 # DeepSeek Harness Integration Guide
 
+[简体中文](dsh-integration.md) · **English**
+
 This guide explains how to install SkillHub packages into
 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness), whose CLI is `dsh`.
 

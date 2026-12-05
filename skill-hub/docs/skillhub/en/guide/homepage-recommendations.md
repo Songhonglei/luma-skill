@@ -1,5 +1,7 @@
 # Homepage picks and collections
 
+[简体中文](../../guide/homepage-recommendations.md) · **English**
+
 Super administrators manage recommendations under **Account menu (top right) → System settings → Picks & collections**. Visitors and ordinary users see published content only.
 
 ## Content and navigation

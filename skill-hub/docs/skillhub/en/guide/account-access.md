@@ -1,5 +1,7 @@
 # Sign In and Manage Access Tokens
 
+[简体中文](../../guide/account-access.md) · **English**
+
 This guide covers web login, CLI authorization, and API tokens for scripts. Browser sessions, stored CLI credentials, and third-party credentials used by a skill are separate objects. Creating a SkillHub token does not inject external service credentials into skills.
 
 ## Choose a sign-in method

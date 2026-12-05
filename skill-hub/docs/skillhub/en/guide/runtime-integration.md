@@ -1,5 +1,7 @@
 # Runtime Integration: Version Resolution, Downloads, and Compliance Snapshots
 
+[简体中文](../../guide/runtime-integration.md) · **English**
+
 ## Responsibility Boundary
 
 SkillHub and Agent Runtime own different facts:

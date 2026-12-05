@@ -1,5 +1,7 @@
 # Luma Skill Hub 本机试点验收
 
+**简体中文** · [English](luma-pilot-delivery-en.md)
+
 以下命令在 `skill-hub` 目录运行。需要 Docker Compose v2、Python 3、Node、pnpm 和 Playwright Chromium。请为每轮验收使用新的 Compose 项目名和端口。示例用独立测试账号和数据卷。
 
 ## 首次安装与业务验收

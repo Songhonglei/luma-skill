@@ -1,5 +1,7 @@
 # Interface and privacy contract
 
+[简体中文](../../guide/frontend-analytics-reference.md) · **English**
+
 This contract is in English. Detailed setup instructions are currently available in Chinese.
 
 [← Back to overview](./frontend-analytics.md)
