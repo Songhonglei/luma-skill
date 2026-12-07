@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="420" height="304" viewBox="0 0 420 304" role="img" aria-labelledby="title desc">
+  <title id="title">How search results are ordered</title>
+  <desc id="desc">A keyword query returns matching skills the current account can access. Sort by relevance, downloads, or publication date.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+      <path d="M0 0 L8 4 L0 8" fill="none" stroke="#475569" stroke-width="1.4"/>
+    </marker>
+  </defs>
+  <rect x="1" y="1" width="418" height="302" rx="12" fill="#f8fafc" stroke="#cbd5e1"/>
+  <g font-family="system-ui,sans-serif">
+    <text x="20" y="33" font-size="21" font-weight="650" fill="#0f172a">How search results are ordered</text>
+    <rect x="20" y="54" width="380" height="59" rx="8" fill="#ffffff" stroke="#94a3b8"/>
+    <text x="34" y="78" font-size="17" font-weight="600" fill="#0f172a">Enter a keyword</text>
+    <text x="34" y="99" font-size="15" fill="#334155">Add a label or space filter if needed.</text>
+    <path d="M210 116 V128" fill="none" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+    <rect x="20" y="132" width="380" height="59" rx="8" fill="#ffffff" stroke="#94a3b8"/>
+    <text x="34" y="156" font-size="17" font-weight="600" fill="#0f172a">Find matching skills</text>
+    <text x="34" y="177" font-size="15" fill="#334155">Results respect the current account’s access.</text>
+    <path d="M210 194 V206" fill="none" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+    <rect x="20" y="210" width="380" height="59" rx="8" fill="#ffffff" stroke="#94a3b8"/>
+    <text x="34" y="234" font-size="17" font-weight="600" fill="#0f172a">Choose a sort order</text>
+    <text x="34" y="255" font-size="15" fill="#334155">Sort by relevance, downloads, or newest.</text>
+  </g>
+</svg>

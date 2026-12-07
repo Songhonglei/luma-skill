@@ -69,8 +69,8 @@ GET /api/web/skills?q=pdf&namespace=team&label=data-processing&sort=downloads&pa
 
 ## Visual walkthrough
 
-![Concept Diagram](/diagrams/skill-discovery-concept.png)
+![Search filters and result-card details](/diagrams/skill-discovery-concept-en.svg)
 
-![Screenshot](/screenshots/skill-discovery-search.png)
+![Search results for notes in the English skill library](/screenshots/en/skill-discovery-search.png)
 
-![Flow Diagram](/diagrams/skill-discovery-flow.png)
+![Search, matching, and sorting](/diagrams/skill-discovery-flow-en.svg)

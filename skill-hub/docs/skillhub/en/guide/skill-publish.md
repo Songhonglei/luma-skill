@@ -153,7 +153,7 @@ file: skill-package.zip
 visibility: PUBLIC
 ```
 
-![Ordinary public and private publication paths](/diagrams/skill-publish-lifecycle-sketch.png)
+![Ordinary public and private publication paths](/diagrams/skill-publish-lifecycle-en.svg)
 
 The diagram covers ordinary uploads; scan failures, review rejection and privileged publishing are described below.
 

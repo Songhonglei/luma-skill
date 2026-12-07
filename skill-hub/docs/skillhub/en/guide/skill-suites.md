@@ -14,7 +14,7 @@ A Skill Suite is a separately versioned collection of exact published Skill vers
 
 A [Bundle](./suite-bundle) is an authoring format. A Suite is not a workflow runtime: coordination depends on the entry and member instructions. A Skill can still be installed independently.
 
-![Suite installation and entry-skill usage](/diagrams/skill-suite-usage-sketch.png)
+![Suite installation and entry-skill usage](/diagrams/skill-suite-usage-en.svg)
 
 Installation ends at separate member files. Agent usage starts with an explicit task.
 

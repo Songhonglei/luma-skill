@@ -12,7 +12,7 @@ Luma Skill Hub is a self-hosted registry for agent skills. Teams can publish, re
 
 [Fixed releases](https://github.com/Songhonglei/luma-skill/releases) · [Independent verification](docs/skillhub/en/guide/delivery-evidence.md) · [Apache-2.0 application license](LICENSE)
 
-![Luma Skill Hub home page with search, top downloads, and recent releases](docs/skillhub/public/screenshots/luma-home.png)
+![Luma Skill Hub home page with search, top downloads, and recent releases](docs/skillhub/public/screenshots/en/luma-home.png)
 
 Browse and search from the home page. Open a skill to see its versions, files, and install commands. Screenshots use sample data from local acceptance testing.
 
@@ -21,11 +21,11 @@ Browse and search from the home page. Open a skill to see its versions, files, a
 
 **Operating modes** · Super administrators can compare Agile, Standard, and Advanced modes and preview the impact of switching.
 
-![Three operating modes in the administration settings](docs/skillhub/public/screenshots/luma-operating-modes.png)
+![Three operating modes in the administration settings](docs/skillhub/public/screenshots/en/luma-operating-modes.png)
 
 **Publishing on mobile** · Upload a package, set its visibility, and submit it.
 
-<img src="docs/skillhub/public/screenshots/luma-publish-mobile.png" width="300" alt="Uploading and publishing a skill package on mobile">
+<img src="docs/skillhub/public/screenshots/en/luma-publish-mobile.png" width="300" alt="Uploading and publishing a skill package on mobile">
 
 </details>
 
