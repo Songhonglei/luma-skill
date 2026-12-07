@@ -1,5 +1,9 @@
 # Documentation map
 
+[简体中文](README.zh-CN.md) · **English**
+
+[Project README](../README.en.md) · [Project website](https://songhonglei.github.io/luma-skill/skill-hub/en/)
+
 Use the documentation site for user workflows, repository guides for engineering and operations, and source/tests for exact current behavior. Numbered design documents are not a chronological tutorial or a promise that every proposed feature is implemented.
 
 ## Users and authors
@@ -17,12 +21,12 @@ Use the documentation site for user workflows, repository guides for engineering
 ## Operators
 
 - [Operating modes](skillhub/en/guide/operating-modes.md) / [运营模式](skillhub/guide/operating-modes.md)
-- [Third-party dependencies and external services](dependencies.md)
-
+- [Fixed-version installation](fixed-release-en.md) · [Delivery and verification](skillhub/en/guide/delivery-evidence.md)
+- [Third-party dependencies and external services](dependencies-en.md)
 - [Docker deployment and upgrades](skillhub/en/guide/deployment.md) / [中文](skillhub/guide/deployment.md)
 - [Kubernetes](skillhub/en/guide/kubernetes.md) / [中文](skillhub/guide/kubernetes.md)
 - [Optional frontend analytics](skillhub/en/guide/frontend-analytics.md) / [前端动作统计](skillhub/guide/frontend-analytics.md)
-- [Deployment reference](09-deployment.md), [object storage](object-storage.md), [SMTP and password reset](19-smtp-password-reset-email-setup.md)
+- [Deployment reference](09-deployment.md) (Chinese), [object storage](object-storage.md), [SMTP and password reset](19-smtp-password-reset-email-setup.md)
 - [Security scanning](security-scanning.md), [observability](observability-developer-guide.md), [private SSO integration](12-private-sso-integration-playbook.md)
 
 ## Contributors and integrators
@@ -34,9 +38,9 @@ Use the documentation site for user workflows, repository guides for engineering
 
 ## Plans and historical evidence
 
-- [Luma web redesign record](luma-enterprise-plan.md) and [isolated acceptance and upgrade checks](luma-pilot-delivery.md)
-- [Python client and PyPI preparation](../examples/python/README.md)
+- [Luma web redesign record](luma-enterprise-plan.md) and [isolated acceptance and upgrade checks](luma-pilot-delivery-en.md)
+- [Client setup and acceptance](client-acceptance-en.md) · [Python client](../examples/python/README.md)
 
-Roadmaps, files titled `plan`, dated design proposals, research under `research/`, and test reports record decisions or evidence at a point in time. Check their implementation status against current code before treating them as supported features. Examples include the [delivery roadmap](10-delivery-roadmap.md), [starter skills plan](21-official-starter-skills-plan.md), and [observability construction plan](2026-07-31-observability-construction-plan.md).
+Roadmaps, files titled `plan`, dated design proposals, research under `research/`, and test reports record decisions or evidence at a point in time. Check their implementation status against current code before treating them as supported features. Examples include the [delivery roadmap](10-delivery-roadmap-en.md), [starter skills plan](21-official-starter-skills-plan.md), and [observability construction plan](2026-07-31-observability-construction-plan.md).
 
-For documentation changes, update both language journeys and navigation, verify commands against the source, then run `npm ci` and `npm run build` from `docs/skillhub`. A documentation build checks rendering and links, not deployment or live registry behavior.
+For documentation changes, update both versions of paired documents and their navigation, verify commands against the source, then run `npm ci` and `npm run build` from `docs/skillhub`. A documentation build checks rendering and links, not deployment or live registry behavior.

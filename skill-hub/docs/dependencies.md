@@ -1,5 +1,7 @@
 # 第三方依赖与外部服务
 
+**简体中文** · [English](dependencies-en.md)
+
 Luma Skill Hub 源自 iFlytek SkillHub v0.2.28。原始提交和 Apache-2.0 许可见 [来源说明](../UPSTREAM.md)。LumaSkill 标识使用独立的 [MIT 许可证](../../assets/brand/LICENSE)。
 
 ## 运行与构建

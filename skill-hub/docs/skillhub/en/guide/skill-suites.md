@@ -1,5 +1,7 @@
 # Manage Skill Suites
 
+[简体中文](../../guide/skill-suites.md) · **English**
+
 A Skill Suite is a separately versioned collection of exact published Skill versions with one Entry Skill. Each member remains an independent Skill after installation.
 
 ## Choose the right resource

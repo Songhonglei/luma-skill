@@ -1,5 +1,7 @@
 # Hermes Agent 集成指南
 
+**简体中文** · [English](hermes-integration-en.md)
+
 本文档说明如何把 SkillHub 中的技能安装到 [NousResearch Hermes Agent](https://github.com/NousResearch/hermes-agent)，并在 Hermes 中发现、加载、更新和移除这些技能。
 
 本文中的 “Hermes” 特指 `NousResearch/hermes-agent`，不适用于其他同名项目。

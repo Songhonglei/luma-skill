@@ -4,4 +4,4 @@ Use [private vulnerability reporting](https://github.com/Songhonglei/luma-skill/
 
 For an incident limited to a self-hosted instance, contact the operator. For questions about using or installing Luma Skill Hub, use [GitHub Issues](https://github.com/Songhonglei/luma-skill/issues).
 
-Upstream components retain their provenance in [UPSTREAM.md](UPSTREAM.md) and [third-party dependencies](docs/dependencies.md).
+Upstream components retain their provenance in [UPSTREAM.md](UPSTREAM.md) and [third-party dependencies](docs/dependencies-en.md).

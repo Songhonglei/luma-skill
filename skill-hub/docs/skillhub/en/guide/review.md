@@ -1,5 +1,7 @@
 # Review Skills and Suites
 
+[简体中文](../../guide/review.md) · **English**
+
 This page covers pending-content inspection, decision submission and result verification for authorized reviewers. Authors can use the responsibility table to track submissions. A decision applies to a specific request and version; it does not replace Agent execution testing, compliance certification or global promotion approval.
 
 ## Prerequisites and Responsibilities

@@ -1,5 +1,7 @@
 # Delivery and verification
 
+[简体中文](../../guide/delivery-evidence.md) · **English**
+
 ## Public artifacts
 
 | Item | Evidence |
@@ -20,7 +22,7 @@ In December 2026, independent tests used public release artifacts or pinned imag
 | ClawHub CLI `0.23.3` | Search, inspection and installation worked for the current release. Use the Luma CLI for historical versions. |
 | DeepSeek Harness Web `0.2.1-rc.3` | The plugin `0.6.4` built from Luma source started disconnected in a clean profile. It read back the registry address after a full restart, and the installed files matched the registry ZIP. |
 
-The Python client was tested separately against two isolated registries. The tests covered submissions from the same client, publication after review, instance-specific tokens and historical ZIP downloads. See the [client acceptance guide](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/docs/client-acceptance.md) for the steps and version boundaries.
+The Python client was tested separately against two isolated registries. The tests covered submissions from the same client, publication after review, instance-specific tokens and historical ZIP downloads. See the [client acceptance guide](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/docs/client-acceptance-en.md) for the steps and version boundaries.
 
 ## Pinned deployment verification
 
@@ -30,4 +32,4 @@ The Python client was tested separately against two isolated registries. The tes
 
 ## Identity integrations {#identity-integrations}
 
-Deployments can configure OpenID Connect (OIDC) enterprise SSO and GitHub OAuth sign-in. OIDC sign-in passed in an isolated environment. For production, verify the actual identity provider and role mapping. The available sign-in methods depend on the deployment configuration. [Identity configuration](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/docs/09-deployment.md#8-oidc-登录配置) · [Enterprise pilot guide](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/docs/luma-pilot-delivery.md)
+Deployments can configure OpenID Connect (OIDC) enterprise SSO and GitHub OAuth sign-in. OIDC sign-in passed in an isolated environment. For production, verify the actual identity provider and role mapping. The available sign-in methods depend on the deployment configuration. [Identity configuration (Chinese)](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/docs/09-deployment.md#8-oidc-登录配置) · [Enterprise pilot guide](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/docs/luma-pilot-delivery-en.md)

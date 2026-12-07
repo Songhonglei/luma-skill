@@ -1,5 +1,7 @@
 # Luma Skill Hub 交付路线图
 
+**简体中文** · [English](10-delivery-roadmap-en.md)
+
 ## 当前交付
 
 - **固定版本**。[v1.5.5](https://github.com/Songhonglei/luma-skill/releases/tag/v1.5.5) 已发布轻量安装包、`x86_64` 和 `arm64` 离线完整包、同批 CLI `0.3.4` 及校验清单。四个压缩包均已匿名完整下载并通过 SHA-256 校验。见[固定版本安装](./fixed-release.md)。

@@ -1,5 +1,7 @@
 # Luma Skill Hub
 
+**简体中文** · [English](README.en.md)
+
 [![Skill Hub CI](https://github.com/Songhonglei/luma-skill/actions/workflows/skill-hub-checks.yml/badge.svg?branch=main&event=push)](https://github.com/Songhonglei/luma-skill/actions/workflows/skill-hub-checks.yml?query=branch%3Amain)
 [![Skill Hub Pages](https://github.com/Songhonglei/luma-skill/actions/workflows/skill-hub-pages.yml/badge.svg?branch=main&event=workflow_dispatch)](https://github.com/Songhonglei/luma-skill/actions/workflows/skill-hub-pages.yml?query=branch%3Amain)
 [![Python 客户端 PyPI 版本](https://img.shields.io/pypi/v/luma-skill-hub-client.svg?label=PyPI)](https://pypi.org/project/luma-skill-hub-client/)
@@ -105,7 +107,7 @@ pnpm test
 pnpm build
 ```
 
-- [文档总览](docs/README.md)与[界面改版记录](docs/luma-enterprise-plan.md)
+- [文档总览](docs/README.zh-CN.md) · [交付路线图](docs/10-delivery-roadmap.md) · [界面改版记录](docs/luma-enterprise-plan.md)
 - [本机试点交付与验收](docs/luma-pilot-delivery.md)
 - [部署配置参考](docs/09-deployment.md)
 - [上游源码与许可](UPSTREAM.md) · [报告安全问题](SECURITY.md)

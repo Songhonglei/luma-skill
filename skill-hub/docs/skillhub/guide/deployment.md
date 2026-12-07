@@ -1,5 +1,7 @@
 # Docker Compose 部署
 
+**简体中文** · [English](../en/guide/deployment.md)
+
 ## 本机试用
 
 使用发布包安装或在受限网络部署时，见[固定版本安装](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/docs/fixed-release.md#受限网络安装)。

@@ -1,5 +1,7 @@
 # 常见问题
 
+**简体中文** · [English](./en/faq.md)
+
 ## Q: SkillHub 和 ClawHub 有什么区别？
 
 A: SkillHub 提供自托管注册中心、命名空间权限、发布审核、安全扫描和审计。第三方服务的能力会变化，不应将“无审核/无扫描”作为固定比较结论。兼容范围见 [OpenClaw 集成](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/docs/openclaw-integration.md)。

@@ -1,5 +1,7 @@
 # Operating modes
 
+[简体中文](../../guide/operating-modes.md) · **English**
+
 Sign in as a super administrator and open **Administration → System Configuration → Operating Mode**. Preview the impact before confirming. A site without a selected mode follows its legacy rules.
 
 | Mode | Spaces and members | Publish or update your public skill | Contribute to another public skill |

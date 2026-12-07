@@ -1,5 +1,7 @@
 # Configure and Inspect Security Scans
 
+[简体中文](../../guide/scanner.md) · **English**
+
 This page explains how Skill authors and reviewers interpret version scan reports and how deployment operators configure and diagnose Scanner. Reports provide findings and execution evidence, not approval or a guarantee of behavior inside an Agent. Avatar moderation is a separate processing path; see [Skill Avatars and Moderation](./skill-avatars.html).
 
 ## Prerequisites and Responsibilities

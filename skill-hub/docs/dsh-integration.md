@@ -1,5 +1,7 @@
 # DeepSeek Harness 集成指南
 
+**简体中文** · [English](dsh-integration-en.md)
+
 本文说明如何把 SkillHub 中的技能安装到
 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（CLI 名为 `dsh`）。
 

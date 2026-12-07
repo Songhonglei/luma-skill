@@ -1,5 +1,7 @@
 # 登录账号与管理访问令牌
 
+**简体中文** · [English](../en/guide/account-access.md)
+
 本页说明如何登录网页、为 CLI 授权，以及管理供脚本使用的 API Token。网页会话、CLI 保存的凭据和技能执行时所需的第三方密钥是不同的对象；创建 SkillHub Token 不会给技能自动注入外部服务凭据。
 
 ## 选择登录方式

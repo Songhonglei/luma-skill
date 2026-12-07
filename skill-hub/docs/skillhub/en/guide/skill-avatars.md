@@ -1,5 +1,7 @@
 # Skill avatars and moderation
 
+[简体中文](../../guide/skill-avatars.md) · **English**
+
 This page explains avatar submission by skill owners and application handling by authorized reviewers. Skill avatars do not include account profile pictures. Image moderation and skill-package security scanning are independent checks. Deployment operators configure services, credentials, and containers through [Configure avatar machine moderation](./avatar-moderation-configuration.html).
 
 ## Prerequisites and responsibilities

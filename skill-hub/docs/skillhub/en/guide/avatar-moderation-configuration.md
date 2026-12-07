@@ -1,5 +1,7 @@
 # Configure avatar machine moderation
 
+[简体中文](../../guide/avatar-moderation-configuration.md) · **English**
+
 This page is for deployment operators. It covers service activation, credential injection, service updates, and actual-call verification for avatar moderation. A running registry and an image containing this feature are prerequisites. It does not deploy a separate moderation engine or explain owner uploads. Submission, policy, and review entry points are covered by [Skill avatars and moderation](./skill-avatars.html).
 
 ## Prerequisites and responsibilities

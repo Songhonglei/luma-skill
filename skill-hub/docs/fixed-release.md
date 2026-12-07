@@ -1,5 +1,7 @@
 # 固定版本安装
 
+**简体中文** · [English](fixed-release-en.md)
+
 ## 环境预检
 
 在实际运行安装器的主机上执行以下命令，确认当前账号能访问 Docker Engine，且 Docker Compose v2 插件可用。

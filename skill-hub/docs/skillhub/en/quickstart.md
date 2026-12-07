@@ -1,5 +1,7 @@
 # Quickstart: install and use a skill
 
+[简体中文](../quickstart.md) · **English**
+
 This page starts from an existing accessible registry and covers installation, Agent discovery and a first-use check for one skill. It does not cover registry deployment or skill publication. The endpoint is an Agent reading the skill and completing a concrete task, rather than only a successful CLI installation message.
 
 ![Sequence for selecting a registry, installing files, checking discovery and assessing execution](/diagrams/first-install-flow-en.svg)
