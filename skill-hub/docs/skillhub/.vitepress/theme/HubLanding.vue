@@ -21,9 +21,9 @@ const evidencePage = computed(() => withBase(guide.value + 'delivery-evidence.ht
 const screenshots = [
   { file: 'luma-home.png', width: 1440, height: 860 },
   { file: 'skill-discovery-search.png', width: 1440, height: 650 },
-  { file: 'luma-publish.png', width: 1440, height: 1333 },
-  { file: 'luma-skill-review.png', width: 1440, height: 550 },
-  { file: 'luma-version-diff.png', width: 1440, height: 550 },
+  { file: 'luma-publish.png', width: 1440, height: 1333, englishHeight: 1353 },
+  { file: 'luma-skill-review.png', width: 1440, height: 550, englishHeight: 680 },
+  { file: 'luma-version-diff.png', width: 1440, height: 550, englishHeight: 600 },
   { file: 'luma-console.png', width: 1440, height: 900 },
   { file: 'luma-space-management.png', width: 1440, height: 900 },
   { file: 'luma-platform-admin.png', width: 1440, height: 900 },
@@ -292,8 +292,8 @@ onBeforeUnmount(() => {
               role="group" :aria-roledescription="copy.slide" :aria-label="slideLabel(index)"
             >
               <img
-                :src="withBase('/screenshots/' + slide.file)" :alt="slide.description"
-                :width="slide.width" :height="slide.height" :loading="index === 0 ? 'eager' : 'lazy'"
+                :src="withBase((english ? '/screenshots/en/' : '/screenshots/') + slide.file)" :alt="slide.description"
+                :width="slide.width" :height="english ? (slide.englishHeight ?? slide.height) : slide.height" :loading="index === 0 ? 'eager' : 'lazy'"
                 :fetchpriority="index === 0 ? 'high' : 'low'"
               >
             </figure>

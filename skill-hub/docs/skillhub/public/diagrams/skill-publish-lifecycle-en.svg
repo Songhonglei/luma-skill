@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="420" height="382" viewBox="0 0 420 382" role="img" aria-labelledby="title desc">
+  <title id="title">Public and private publishing</title>
+  <desc id="desc">Both paths submit a skill package. Public publication follows the operating mode rules. Private publication skips manual review.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+      <path d="M0 0 L8 4 L0 8" fill="none" stroke="#475569" stroke-width="1.4"/>
+    </marker>
+  </defs>
+  <rect x="1" y="1" width="418" height="380" rx="12" fill="#f8fafc" stroke="#cbd5e1"/>
+  <g font-family="system-ui,sans-serif">
+    <text x="20" y="33" font-size="21" font-weight="650" fill="#0f172a">Public and private publishing</text>
+    <rect x="20" y="54" width="380" height="59" rx="8" fill="#ffffff" stroke="#94a3b8"/>
+    <text x="34" y="78" font-size="17" font-weight="600" fill="#0f172a">1. Upload a package</text>
+    <text x="34" y="99" font-size="15" fill="#334155">Include SKILL.md and any supporting files.</text>
+    <path d="M210 116 V128" fill="none" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+    <rect x="20" y="132" width="380" height="59" rx="8" fill="#ffffff" stroke="#94a3b8"/>
+    <text x="34" y="156" font-size="17" font-weight="600" fill="#0f172a">2. Choose visibility and submit</text>
+    <text x="34" y="177" font-size="15" fill="#334155">The registry checks the package.</text>
+    <rect x="20" y="210" width="380" height="59" rx="8" fill="#ffffff" stroke="#94a3b8"/>
+    <text x="34" y="234" font-size="17" font-weight="600" fill="#0f172a">Public skill</text>
+    <text x="34" y="255" font-size="15" fill="#334155">Review follows the current operating mode.</text>
+    <rect x="20" y="288" width="380" height="59" rx="8" fill="#ffffff" stroke="#94a3b8"/>
+    <text x="34" y="312" font-size="17" font-weight="600" fill="#0f172a">Private skill</text>
+    <text x="34" y="333" font-size="15" fill="#334155">Confirm publication without manual review.</text>
+  </g>
+</svg>
