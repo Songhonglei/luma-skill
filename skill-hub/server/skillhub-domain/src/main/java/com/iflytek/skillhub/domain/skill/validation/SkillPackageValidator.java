@@ -168,6 +168,8 @@ public class SkillPackageValidator {
 
     private String formatMetadataError(LocalizedDomainException exception) {
         return switch (exception.messageCode()) {
+            case "error.skill.metadata.version.invalid" ->
+                    "version must start with an ASCII letter or digit and contain 1-64 characters (A-Z, a-z, 0-9, . _ + -)";
             case "error.skill.metadata.requiredField.missing" ->
                     "missing required field \"" + exception.messageArgs()[0] + "\"";
             case "error.skill.metadata.frontmatter.missingStart" ->

@@ -16,6 +16,7 @@ import com.iflytek.skillhub.domain.audit.AuditDetail;
 import com.iflytek.skillhub.domain.audit.AuditLogService;
 import com.iflytek.skillhub.domain.namespace.NamespaceRole;
 import com.iflytek.skillhub.domain.shared.exception.DomainNotFoundException;
+import com.iflytek.skillhub.domain.shared.exception.DomainNotImplementedException;
 import com.iflytek.skillhub.domain.skill.SkillVersion;
 import com.iflytek.skillhub.domain.skill.SkillVisibility;
 import com.iflytek.skillhub.domain.skill.service.SkillPublishService;
@@ -56,6 +57,7 @@ public class ClawHubCompatAppService {
     private final SkillStarService skillStarService;
     private final RequestIdAccessor requestIdAccessor;
     private final SkillLabelProjectionService skillLabelProjectionService;
+    private final ClawHubModerationService moderation;
 
     public ClawHubCompatAppService(CanonicalSlugMapper mapper,
                                    SkillSearchAppService skillSearchAppService,
@@ -67,7 +69,8 @@ public class ClawHubCompatAppService {
                                    CompatSkillLookupService compatSkillLookupService,
                                    SkillStarService skillStarService,
                                    RequestIdAccessor requestIdAccessor,
-                                   SkillLabelProjectionService skillLabelProjectionService) {
+                                   SkillLabelProjectionService skillLabelProjectionService,
+                                   ClawHubModerationService moderation) {
         this.mapper = mapper;
         this.skillSearchAppService = skillSearchAppService;
         this.skillQueryService = skillQueryService;
@@ -79,6 +82,7 @@ public class ClawHubCompatAppService {
         this.skillStarService = skillStarService;
         this.requestIdAccessor = requestIdAccessor;
         this.skillLabelProjectionService = skillLabelProjectionService;
+        this.moderation = moderation;
     }
 
     public ClawHubSearchResponse search(String q,
@@ -292,16 +296,16 @@ public class ClawHubCompatAppService {
                 skillInfo,
                 versionInfo,
                 null,
-                new ClawHubSkillResponse.ModerationInfo(false, false, "clean", new String[0], null, null, null)
+                moderation.forVersion(latestVersionEntity)
         );
     }
 
     public ClawHubDeleteResponse deleteSkill() {
-        return new ClawHubDeleteResponse();
+        throw new DomainNotImplementedException("compat.delete.notImplemented");
     }
 
     public ClawHubDeleteResponse undeleteSkill() {
-        return new ClawHubDeleteResponse();
+        throw new DomainNotImplementedException("compat.undelete.notImplemented");
     }
 
     public ClawHubStarResponse starSkill(String canonicalSlug, PlatformPrincipal principal) {

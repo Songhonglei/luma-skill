@@ -4,7 +4,11 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -13,6 +17,7 @@ import com.iflytek.skillhub.compat.dto.ClawHubSkillResponse;
 import com.iflytek.skillhub.domain.namespace.NamespaceMemberRepository;
 import com.iflytek.skillhub.domain.namespace.NamespaceRole;
 import com.iflytek.skillhub.domain.shared.exception.DomainNotFoundException;
+import com.iflytek.skillhub.domain.shared.exception.DomainNotImplementedException;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -38,6 +43,22 @@ class ClawHubCompatControllerSecurityTest {
 
     @MockBean
     private ClawHubCompatAppService clawHubCompatAppService;
+
+    @Test
+    void authenticatedCompatibilityWritesReportUnsupportedAndKeepCsrfChecks() throws Exception {
+        when(clawHubCompatAppService.deleteSkill()).thenThrow(new DomainNotImplementedException("compat.delete.notImplemented"));
+        when(clawHubCompatAppService.undeleteSkill()).thenThrow(new DomainNotImplementedException("compat.undelete.notImplemented"));
+
+        mockMvc.perform(delete("/api/v1/skills/demo").with(user("author")))
+                .andExpect(status().isUnauthorized());
+        verify(clawHubCompatAppService, org.mockito.Mockito.never()).deleteSkill();
+        mockMvc.perform(delete("/api/v1/skills/demo").with(user("author")).with(csrf().asHeader()))
+                .andExpect(status().isNotImplemented())
+                .andExpect(jsonPath("$.code").value(501));
+        mockMvc.perform(post("/api/v1/skills/demo/undelete").with(user("author")).with(csrf().asHeader()))
+                .andExpect(status().isNotImplemented())
+                .andExpect(jsonPath("$.code").value(501));
+    }
 
     @Test
     void getPackagePreviewSlugStillUsesCompatibilityEndpoint() throws Exception {

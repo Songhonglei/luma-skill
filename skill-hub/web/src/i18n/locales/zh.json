@@ -73,7 +73,6 @@
     "submitter": "提交人",
     "contact": "联系对象",
     "submittedAt": "提交时间",
-    "failedAt": "扫描时间",
     "suite": "套件",
     "metadata": "技能资料",
     "loading": "正在加载明细…",
@@ -96,7 +95,13 @@
       },
       "SCAN_FAILED": {
         "title": "扫描失败",
-        "description": "安全扫描失败的技能版本。可联系扫描运维人员排查，也可向提交人核实技能包。"
+        "description": "安全扫描失败的技能版本。可联系扫描运维人员排查，也可向提交人核实技能包。",
+        "timeLabel": "扫描时间"
+      },
+      "SCAN_TIMEOUT": {
+        "title": "扫描超时",
+        "description": "本轮扫描超过时限仍无结果。请联系扫描运维人员检查队列和扫描服务。",
+        "timeLabel": "提交扫描时间"
       }
     },
     "roles": {
@@ -105,7 +110,10 @@
       "SPACE_OWNER": "空间负责人",
       "PLATFORM_REVIEWER": "平台审核管理员",
       "SCAN_OPERATOR": "扫描运维人员"
-    }
+    },
+    "timeoutHelp": "本轮扫描已等待 {{duration}}，仍无结果。请联系扫描运维人员检查队列和扫描服务。",
+    "minutes_other": "{{count}} 分钟",
+    "seconds_other": "{{count}} 秒"
   },
   "registry": {
     "withdraw": "撤回",

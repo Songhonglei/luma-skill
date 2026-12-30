@@ -233,6 +233,7 @@ class SkillPublishServiceTest {
 
     @Test
     void rereleaseOfTeamOnlySkillReappliesPolicyAndPublicRereleaseDoesNot() throws Exception {
+        when(skillMetadataParser.parseForRerelease(anyString(), anyString())).thenCallRealMethod();
         for (SkillVisibility visibility : List.of(SkillVisibility.NAMESPACE_ONLY, SkillVisibility.PUBLIC)) {
             reset(reviewTaskRepository);
             when(reviewTaskRepository.save(any(ReviewTask.class))).thenAnswer(invocation -> invocation.getArgument(0));
@@ -1335,6 +1336,7 @@ class SkillPublishServiceTest {
         when(skillRepository.findByNamespaceIdAndSlugAndOwnerId(1L, "demo-skill", publisherId))
                 .thenReturn(Optional.of(skill));
         when(skillPackageValidator.validate(anyList())).thenReturn(ValidationResult.pass());
+        when(skillMetadataParser.parseForRerelease(anyString(), anyString())).thenCallRealMethod();
         when(skillMetadataParser.parse(anyString())).thenReturn(rereleaseMetadata);
         when(prePublishValidator.validate(any())).thenReturn(ValidationResult.pass());
         when(skillVersionRepository.save(any(SkillVersion.class))).thenAnswer(invocation -> {
@@ -1439,6 +1441,7 @@ class SkillPublishServiceTest {
         when(skillFileRepository.findByVersionId(sourceVersion.getId())).thenReturn(List.of(skillMdFile));
         when(objectStorageService.getObject(skillMdFile.getStorageKey())).thenReturn(new java.io.ByteArrayInputStream(sourceSkillMd.getBytes(StandardCharsets.UTF_8)));
         when(skillPackageValidator.validate(anyList())).thenReturn(ValidationResult.pass());
+        when(skillMetadataParser.parseForRerelease(anyString(), anyString())).thenCallRealMethod();
         when(skillMetadataParser.parse(anyString())).thenReturn(rereleaseMetadata);
         when(prePublishValidator.validate(any())).thenReturn(ValidationResult.pass());
         when(skillVersionRepository.save(any(SkillVersion.class))).thenAnswer(invocation -> {
@@ -1498,6 +1501,7 @@ class SkillPublishServiceTest {
         when(skillFileRepository.findByVersionId(sourceVersion.getId())).thenReturn(List.of(skillMdFile));
         when(objectStorageService.getObject(skillMdFile.getStorageKey())).thenReturn(new java.io.ByteArrayInputStream(sourceSkillMd.getBytes(StandardCharsets.UTF_8)));
         when(skillPackageValidator.validate(anyList())).thenReturn(ValidationResult.pass());
+        when(skillMetadataParser.parseForRerelease(anyString(), anyString())).thenCallRealMethod();
         when(skillMetadataParser.parse(anyString())).thenReturn(rereleaseMetadata);
         when(prePublishValidator.validate(any())).thenReturn(ValidationResult.warn(List.of(
                 "SKILL.md line 5 contains a value that looks like a secret or token.")));
@@ -1542,6 +1546,7 @@ class SkillPublishServiceTest {
         when(skillFileRepository.findByVersionId(sourceVersion.getId())).thenReturn(List.of(skillMdFile));
         when(objectStorageService.getObject(skillMdFile.getStorageKey())).thenReturn(new java.io.ByteArrayInputStream(sourceSkillMd.getBytes(StandardCharsets.UTF_8)));
         when(skillPackageValidator.validate(anyList())).thenReturn(ValidationResult.pass());
+        when(skillMetadataParser.parseForRerelease(anyString(), anyString())).thenCallRealMethod();
         when(skillMetadataParser.parse(anyString())).thenReturn(rereleaseMetadata);
         when(prePublishValidator.validate(any())).thenReturn(ValidationResult.warn(List.of(
                 "SKILL.md line 5 contains a value that looks like a secret or token.")));

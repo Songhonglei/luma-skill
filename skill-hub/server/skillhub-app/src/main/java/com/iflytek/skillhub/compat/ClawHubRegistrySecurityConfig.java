@@ -51,6 +51,8 @@ public class ClawHubRegistrySecurityConfig {
                                 new AntPathRequestMatcher("/api/v1/download"),
                                 new AntPathRequestMatcher("/api/v1/skills/*")),
                         new NegatedRequestMatcher(new OrRequestMatcher(
+                                // Route writes through the normal authenticated session and CSRF checks.
+                                new AntPathRequestMatcher("/api/v1/skills/*", HttpMethod.DELETE.name()),
                                 new AntPathRequestMatcher("/api/v1/skills/package-preview", HttpMethod.POST.name()),
                                 new AntPathRequestMatcher("/api/v1/skills/external-package", HttpMethod.POST.name()),
                                 new AntPathRequestMatcher("/api/v1/skills/avatar-uploads", HttpMethod.POST.name())))

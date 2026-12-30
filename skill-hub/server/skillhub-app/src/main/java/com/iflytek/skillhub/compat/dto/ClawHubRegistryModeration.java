@@ -11,15 +11,8 @@ public record ClawHubRegistryModeration(
         String engineVersion,
         String summary
 ) {
-    public static ClawHubRegistryModeration clean() {
-        return new ClawHubRegistryModeration(
-                false,
-                false,
-                "clean",
-                List.of(),
-                null,
-                null,
-                null
-        );
+    public static ClawHubRegistryModeration from(ClawHubSkillResponse.ModerationInfo status) {
+        return new ClawHubRegistryModeration(status.isSuspicious(), status.isMalwareBlocked(), status.verdict(),
+                List.of(status.reasonCodes()), status.updatedAt(), status.engineVersion(), status.summary());
     }
 }

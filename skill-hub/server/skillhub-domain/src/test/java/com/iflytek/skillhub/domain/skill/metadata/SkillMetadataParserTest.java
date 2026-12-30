@@ -353,4 +353,30 @@ class SkillMetadataParserTest {
         );
         assertEquals("error.skill.metadata.frontmatter.missingEnd", exception.messageCode());
     }
+
+    @Test
+    void validatesPortableVersionAtBothSupportedLocations() {
+        String header = "---\nname: sample\ndescription: Example\n";
+        for (String field : java.util.List.of("version: ", "metadata:\n  version: ")) {
+            for (String valid : java.util.List.of("v19.1", "2.0", "20261230.120000", "1.0-rc_1+build", "v".repeat(64))) {
+                assertEquals(valid, parser.parse(header + field + "'" + valid + "'\n---\nContent").version());
+            }
+            for (String invalid : java.util.List.of("-1", ".2", "a/b", "1.0 beta", "版本1", "v".repeat(65))) {
+                var error = assertThrows(DomainBadRequestException.class,
+                        () -> parser.parse(header + field + "'" + invalid + "'\n---\nContent"));
+                assertEquals("error.skill.metadata.version.invalid", error.messageCode());
+            }
+        }
+    }
+
+    @Test
+    void rereleaseValidatesTheNewVersionWithoutRejectingLegacySourceVersions() {
+        String legacy = "---\nname: demo\ndescription: Demo\nversion: '2025 beta'\n---\nReport";
+        assertThrows(DomainBadRequestException.class, () -> parser.parse(legacy));
+        var rewritten = parser.parseForRerelease(legacy, "v2.0");
+        assertEquals("v2.0", rewritten.frontmatter().get("version"));
+        assertEquals("v2.0", rewritten.version());
+        assertEquals("Report", rewritten.body());
+        assertThrows(DomainBadRequestException.class, () -> parser.parseForRerelease(legacy, "-invalid"));
+    }
 }

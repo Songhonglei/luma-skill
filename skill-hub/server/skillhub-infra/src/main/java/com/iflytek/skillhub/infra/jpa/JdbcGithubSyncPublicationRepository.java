@@ -85,9 +85,11 @@ public class JdbcGithubSyncPublicationRepository implements GithubSyncPublicatio
     @Override
     @Transactional
     public boolean requestRejectedRetry(long namespaceId, long sourceId, String skillPath, Instant now) {
+        // Ingestion timestamps come from PostgreSQL. Use the same clock for the retry
+        // boundary so a slightly faster application host cannot exclude fresh work.
         int updated = jdbc.update("""
                 UPDATE github_source_skill_binding binding
-                SET retry_requested_at = ?,
+                SET retry_requested_at = clock_timestamp(),
                     retry_scheduled_at = NULL,
                     updated_at = ?
                 FROM github_sync_package_ingestion ingestion
@@ -110,7 +112,7 @@ public class JdbcGithubSyncPublicationRepository implements GithubSyncPublicatio
                                  AND pending.status IN ('RECEIVED', 'VALIDATING', 'RETRY_WAIT',
                                                         'VALIDATED', 'READY_FOR_REVIEW')))
                       )
-                """, Timestamp.from(now), Timestamp.from(now), namespaceId, sourceId, skillPath);
+                """, Timestamp.from(now), namespaceId, sourceId, skillPath);
         if (updated == 1) {
             int queued = jdbc.update("""
                     UPDATE github_sync_task

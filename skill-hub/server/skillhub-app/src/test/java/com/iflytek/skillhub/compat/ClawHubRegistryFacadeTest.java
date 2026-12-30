@@ -32,7 +32,8 @@ class ClawHubRegistryFacadeTest {
                 skillSearchAppService,
                 skillQueryService,
                 compatSkillLookupService,
-                userAccountRepository
+                userAccountRepository,
+                mock(ClawHubModerationService.class)
         );
 
         Instant updatedAt = Instant.parse("2026-03-18T09:00:00Z");

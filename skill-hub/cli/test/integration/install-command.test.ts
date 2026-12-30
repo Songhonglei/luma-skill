@@ -173,6 +173,13 @@ describe('install command — P1', () => {
     expect(JSON.parse(list.stdout).items).toMatchObject([
       { namespace: 'global', slug: 'pdf-parser', version: '1.0.0', installDir: skillDir, status: 'ok' }
     ])
+
+    await writeFile(join(skillDir, '.example'), 'local change')
+    const modified = await runCli(['list', '--dir', installDir, '--json'], processEnv)
+    expect(JSON.parse(modified.stdout).items[0]).toMatchObject({
+      status: 'modified', changedFiles: [`${skillDir}:.example`]
+    })
+    expect((await readdir(skillDir)).sort()).toEqual(['.example', 'SKILL.md', 'fixture.txt'])
   })
 
   // -------------------------------------------------------------------------
@@ -1190,6 +1197,60 @@ describe('install command — --scope', () => {
     const metaPath = join(env.home, '.codex', 'skills', 'foo', '.skillhub', 'metadata.json')
     const meta = JSON.parse(await readFile(metaPath, 'utf-8'))
     expect(meta.slug).toBe('foo')
+  })
+
+  test('--scope user --agent opencode installs to <home>/.config/opencode/skills', async () => {
+    const env = await createTempHome()
+    registry = await startFakeRegistry({
+      token: 'sk_ok',
+      user: { handle: 'u1', displayName: 'User One' },
+      skills: [{ namespace: 'global', slug: 'foo', version: '1.0.0', zipBytes: makeSkillZip() }]
+    })
+
+    await runCli(
+      ['login', '--registry', registry.url, '--token', 'sk_ok'],
+      { HOME: env.home, USERPROFILE: env.home }
+    )
+
+    const result = await runCli(
+      ['install', 'foo', '--scope', 'user', '--agent', 'opencode',
+        '--registry', registry.url, '--token', 'sk_ok'],
+      { HOME: env.home, USERPROFILE: env.home },
+      { cwd: env.cwd }
+    )
+
+    expect(result.exitCode).toBe(0)
+    const metaPath = join(env.home, '.config', 'opencode', 'skills', 'foo', '.skillhub', 'metadata.json')
+    const meta = JSON.parse(await readFile(metaPath, 'utf-8'))
+    expect(meta.slug).toBe('foo')
+    expect(meta.agent).toBe('opencode')
+  })
+
+  test('--scope project --agent opencode installs to <cwd>/.opencode/skills', async () => {
+    const env = await createTempHome()
+    registry = await startFakeRegistry({
+      token: 'sk_ok',
+      user: { handle: 'u1', displayName: 'User One' },
+      skills: [{ namespace: 'global', slug: 'foo', version: '1.0.0', zipBytes: makeSkillZip() }]
+    })
+
+    await runCli(
+      ['login', '--registry', registry.url, '--token', 'sk_ok'],
+      { HOME: env.home, USERPROFILE: env.home }
+    )
+
+    const result = await runCli(
+      ['install', 'foo', '--scope', 'project', '--agent', 'opencode',
+        '--registry', registry.url, '--token', 'sk_ok'],
+      { HOME: env.home, USERPROFILE: env.home },
+      { cwd: env.cwd }
+    )
+
+    expect(result.exitCode).toBe(0)
+    const metaPath = join(env.cwd, '.opencode', 'skills', 'foo', '.skillhub', 'metadata.json')
+    const meta = JSON.parse(await readFile(metaPath, 'utf-8'))
+    expect(meta.slug).toBe('foo')
+    expect(meta.agent).toBe('opencode')
   })
 
   test('--scope user clean env falls back to <home>/.agents/skills', async () => {

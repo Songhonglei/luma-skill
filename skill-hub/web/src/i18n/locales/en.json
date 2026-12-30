@@ -73,7 +73,6 @@
     "submitter": "Submitted by",
     "contact": "Contact",
     "submittedAt": "Submitted at",
-    "failedAt": "Scan time",
     "suite": "Suite",
     "metadata": "Skill details",
     "loading": "Loading details…",
@@ -96,7 +95,13 @@
       },
       "SCAN_FAILED": {
         "title": "Scan failed",
-        "description": "Security scans failed for these skill versions. Contact the scanner operator to investigate or ask the submitter to check the package."
+        "description": "Security scans failed for these skill versions. Contact the scanner operator to investigate or ask the submitter to check the package.",
+        "timeLabel": "Scan time"
+      },
+      "SCAN_TIMEOUT": {
+        "title": "Scan timeout",
+        "description": "No result within the configured time. Ask the scan operator to check the queue and scanner.",
+        "timeLabel": "Scan requested"
       }
     },
     "roles": {
@@ -105,7 +110,12 @@
       "SPACE_OWNER": "Space owner",
       "PLATFORM_REVIEWER": "Platform review admin",
       "SCAN_OPERATOR": "Scanner operator"
-    }
+    },
+    "timeoutHelp": "No result after {{duration}}. Ask the scan operator to check the queue and scanner.",
+    "minutes_one": "{{count}} minute",
+    "minutes_other": "{{count}} minutes",
+    "seconds_one": "{{count}} second",
+    "seconds_other": "{{count}} seconds"
   },
   "registry": {
     "withdraw": "Withdraw",

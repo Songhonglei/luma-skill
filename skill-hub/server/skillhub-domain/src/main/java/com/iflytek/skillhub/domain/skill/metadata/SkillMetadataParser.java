@@ -7,6 +7,7 @@ import org.yaml.snakeyaml.constructor.SafeConstructor;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 /**
  * Parses `SKILL.md` frontmatter and body content into the normalized metadata model used by the
@@ -19,7 +20,23 @@ public class SkillMetadataParser {
     private static final int MAX_YAML_NESTING_DEPTH = 20;
     private static final int MAX_YAML_CODE_POINTS = 200_000;
 
+    // Match the portable suite version format, including v19.1 and date-based versions.
+    private static final Pattern VERSION_PATTERN = Pattern.compile("[A-Za-z0-9][A-Za-z0-9._+-]{0,63}");
+
     public SkillMetadata parse(String content) {
+        return parse(content, null);
+    }
+
+    // Older published packages may carry version strings that predate the portable format.
+    // Replace the historical value in memory before validating the new release.
+    public SkillMetadata parseForRerelease(String content, String targetVersion) {
+        if (targetVersion == null || targetVersion.isBlank()) {
+            throw new DomainBadRequestException("error.skill.metadata.version.invalid");
+        }
+        return parse(content, targetVersion);
+    }
+
+    private SkillMetadata parse(String content, String targetVersion) {
         if (content == null || content.isBlank()) {
             throw new DomainBadRequestException("error.skill.metadata.content.empty");
         }
@@ -54,11 +71,17 @@ public class SkillMetadataParser {
 
         String name = extractRequiredField(frontmatter, "name");
         String description = extractRequiredField(frontmatter, "description");
+        if (targetVersion != null) {
+            frontmatter.put("version", targetVersion);
+        }
         String version = extractOptionalField(frontmatter, "version");
         if (version == null) {
             version = extractNestedOptionalField(frontmatter, "metadata", "version");
         }
 
+        if (version != null && !version.isBlank() && !VERSION_PATTERN.matcher(version).matches()) {
+            throw new DomainBadRequestException("error.skill.metadata.version.invalid");
+        }
         validateDisplayName(frontmatter);
         String shortDescription = extractNestedOptionalField(frontmatter, "metadata", "short-description");
         String overview = extractNestedOptionalField(frontmatter, "metadata", "overview");

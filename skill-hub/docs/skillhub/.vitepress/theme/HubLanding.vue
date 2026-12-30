@@ -64,7 +64,7 @@ const copy = computed(() => english.value ? {
   features: [
     { title: 'Find the right skill', description: 'Search by keyword or tag, then read the instructions before you install.', label: 'Browse skills', path: 'skill-discovery' },
     { title: 'Publish what already works', description: 'Upload a ZIP or folder, or import from a supported link.', label: 'Publish a skill', path: 'skill-publish' },
-    { title: 'Keep reviews moving', description: 'See overdue reviews, missing reviewers and failed scans in one admin view.', label: 'See reviews and alerts', path: 'review' },
+    { title: 'Keep reviews moving', description: 'See overdue reviews, missing reviewers and scan issues in one admin view.', label: 'See reviews and alerts', path: 'review' },
     { title: 'Keep track of changes', description: 'Read the file diff and install a specific version when consistency matters.', label: 'Work with versions', path: 'cli', anchor: '#install' },
     { title: 'Give each team its own space', description: 'Set who can see a skill and who can approve it. Choose from three operating modes.', label: 'Compare operating modes', path: 'operating-modes' },
     { title: 'Install your toolkit together', description: 'Bundle the skills your team uses together so colleagues can install them as a suite.', label: 'Explore suites', path: 'skill-suites' },
@@ -128,7 +128,7 @@ const copy = computed(() => english.value ? {
   features: [
     { title: '好用的技能，搜得到', description: '按关键词和标签找技能，打开详情先看怎么用。', label: '浏览技能', path: 'skill-discovery' },
     { title: '把现成的技能发出来', description: 'ZIP、文件夹或支持的外链，都能直接提交。', label: '发布技能', path: 'skill-publish' },
-    { title: '审核进度清楚可查', description: '提交人可查进度，管理员集中查看超时待审、无人可审和扫描失败。', label: '查看审核与告警', path: 'review' },
+    { title: '审核进度清楚可查', description: '提交人可查进度，管理员集中查看超时待审、无人可审和扫描异常。', label: '查看审核与告警', path: 'review' },
     { title: '每次更新都有据可查', description: '逐文件看增删变化，需要稳定环境时就锁定版本安装。', label: '按版本安装', path: 'cli', anchor: '#install' },
     { title: '团队有自己的空间', description: '成员和技能按空间管理，发布审核可按需选用敏捷、普通或高级模式。', label: '查看三档规则', path: 'operating-modes' },
     { title: '常用技能，成套装', description: '把同一项工作要用的技能放进套件，团队成员可以一起安装。', label: '了解套件', path: 'skill-suites' },

@@ -6,8 +6,10 @@ import com.iflytek.skillhub.dto.AdminAlertResponse.ContactRole;
 import com.iflytek.skillhub.dto.PageResponse;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.List;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Isolation;
@@ -52,38 +54,62 @@ public class AdminAlertQueryRepository {
             """;
     private static final String OVER_DAY = "p.submitted_at < CURRENT_TIMESTAMP - INTERVAL '24 hours'";
     private static final String WITHOUT_REVIEWER = "NOT EXISTS (" + REVIEWERS + ")";
-    private static final String FAILED_SCAN_FROM = """
+    private static final String SCAN_FROM = """
             FROM skill_version v JOIN skill s ON s.id = v.skill_id
             JOIN namespace n ON n.id = s.namespace_id
             """;
-    private static final String FAILED_SCAN_FILTER = """
-            WHERE v.status = 'SCAN_FAILED'
+    private static final String VISIBLE_SPACE = """
                 AND (n.type = 'GLOBAL' OR NOT EXISTS (
                     SELECT 1 FROM registry_operating_mode WHERE mode IN ('AGILE', 'STANDARD')
                 ))
             """;
 
-    private final JdbcTemplate jdbc;
+    private static final String FAILED_SCAN_FILTER = " WHERE v.status = 'SCAN_FAILED' " + VISIBLE_SPACE;
 
-    public AdminAlertQueryRepository(JdbcTemplate jdbc) {
+    // Start the timer at the current attempt, including scans of auto-published versions.
+    // A retry supersedes an older pending attempt without changing the version creation time.
+    private static final String TIMED_OUT_SCANS = SCAN_FROM + """
+            JOIN security_audit a ON a.skill_version_id = v.id
+            WHERE v.status IN ('SCANNING', 'PUBLISHED') AND a.scanner_type = 'SKILL_SCANNER'
+              AND a.deleted_at IS NULL AND a.scanned_at IS NULL
+              AND a.created_at <= CURRENT_TIMESTAMP - (? * INTERVAL '1 millisecond')
+              AND NOT EXISTS (
+                  SELECT 1 FROM security_audit newer
+                  WHERE newer.skill_version_id = v.id AND newer.scanner_type = a.scanner_type
+                    AND newer.deleted_at IS NULL AND (newer.created_at, newer.id) > (a.created_at, a.id)
+              )
+            """ + VISIBLE_SPACE;
+
+    private final JdbcTemplate jdbc;
+    private final long timeoutMillis;
+
+    public AdminAlertQueryRepository(JdbcTemplate jdbc,
+            @Value("${skillhub.security.stream.max-unavailable-age:PT1H}") Duration timeout) {
         this.jdbc = jdbc;
+        this.timeoutMillis = timeout.toMillis();
     }
 
     public AdminAlertResponse.AdminAlertSummaryResponse summary() {
         return jdbc.queryForObject(PENDING + """
                 SELECT COUNT(*) FILTER (WHERE %s) AS older,
                     COUNT(*) FILTER (WHERE %s) AS without_reviewer,
-                    (SELECT COUNT(*) %s %s) AS failed
+                    (SELECT COUNT(*) %s %s) AS failed,
+                    (SELECT COUNT(*) %s) AS timed_out
                 FROM pending p
-                """.formatted(OVER_DAY, WITHOUT_REVIEWER, FAILED_SCAN_FROM, FAILED_SCAN_FILTER),
+                """.formatted(OVER_DAY, WITHOUT_REVIEWER, SCAN_FROM, FAILED_SCAN_FILTER, TIMED_OUT_SCANS),
                 (rs, row) -> new AdminAlertResponse.AdminAlertSummaryResponse(
-                        rs.getLong("older"), rs.getLong("without_reviewer"), rs.getLong("failed")));
+                        rs.getLong("older"), rs.getLong("without_reviewer"), rs.getLong("failed"),
+                        rs.getLong("timed_out"), Math.ceilDiv(timeoutMillis, 1000L)), timeoutMillis);
     }
 
     public PageResponse<AdminAlertResponse> list(Category category, int page, int size) {
         long offset = (long) page * size;
+        if (category == Category.SCAN_TIMEOUT) {
+            long total = jdbc.queryForObject("SELECT COUNT(*) " + TIMED_OUT_SCANS, Long.class, timeoutMillis);
+            return new PageResponse<>(offset >= total ? List.of() : timedOutScans(size, offset), total, page, size);
+        }
         if (category == Category.SCAN_FAILED) {
-            long total = count("SELECT COUNT(*) " + FAILED_SCAN_FROM + FAILED_SCAN_FILTER);
+            long total = count("SELECT COUNT(*) " + SCAN_FROM + FAILED_SCAN_FILTER);
             return new PageResponse<>(offset >= total ? List.of() : failedScans(size, offset), total, page, size);
         }
 
@@ -129,6 +155,16 @@ public class AdminAlertQueryRepository {
                         JpaReviewQueueQueryRepository.FROM, REVIEWERS), AdminAlertQueryRepository::toAlert, size, offset);
     }
 
+    private List<AdminAlertResponse> timedOutScans(int size, long offset) {
+        return jdbc.query("""
+                SELECT v.id, 'SKILL_VERSION' AS subject_type, COALESCE(s.display_name, s.slug) AS title,
+                    n.slug AS namespace, s.slug, v.version, a.created_at AS occurred_at,
+                    (SELECT display_name FROM user_account WHERE id = v.created_by) AS submitter,
+                    'SCAN_OPERATOR' AS contact_role, NULL AS contact_name
+                """ + TIMED_OUT_SCANS + " ORDER BY a.created_at, v.id LIMIT ? OFFSET ?",
+                AdminAlertQueryRepository::toAlert, timeoutMillis, size, offset);
+    }
+
     private List<AdminAlertResponse> failedScans(int size, long offset) {
         return jdbc.query("""
                 SELECT v.id, 'SKILL_VERSION' AS subject_type, COALESCE(s.display_name, s.slug) AS title,
@@ -136,7 +172,7 @@ public class AdminAlertQueryRepository {
                     audit.scanned_at AS occurred_at,
                     author.display_name AS submitter, 'SCAN_OPERATOR' AS contact_role,
                     NULL AS contact_name
-                """ + FAILED_SCAN_FROM + """
+                """ + SCAN_FROM + """
                 LEFT JOIN user_account author ON author.id = v.created_by
                 LEFT JOIN LATERAL (
                     SELECT a.scanned_at FROM security_audit a

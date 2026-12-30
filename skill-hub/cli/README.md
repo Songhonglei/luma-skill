@@ -256,16 +256,16 @@ Most Agents have both project-level and user-level skills directories. Use `--sc
 | `codex` | `<project>/.codex/skills/` | `~/.codex/skills/` |
 | `cursor` | `<project>/.cursor/skills/` | `~/.cursor/skills/` |
 | `dsh` (DeepSeek Harness) | `<project>/.dsh/skills/` | `~/.dsh/skills/` |
-| `github-copilot` | `<project>/.github-copilot/skills/` | `~/.github-copilot/skills/` |
+| `github-copilot` | `<project>/.github/skills/` | `~/.copilot/skills/` |
 | `gemini-cli` | `<project>/.gemini/skills/` | `~/.gemini/skills/` |
-| `windsurf` | `<project>/.windsurf/skills/` | `~/.windsurf/skills/` |
+| `windsurf` | `<project>/.windsurf/skills/` | `~/.codeium/windsurf/skills/` |
 | `kiro-cli` | `<project>/.kiro/skills/` | `~/.kiro/skills/` |
 | `roo` | `<project>/.roo/skills/` | `~/.roo/skills/` |
 | `trae` | `<project>/.trae/skills/` | `~/.trae/skills/` |
 | `trae-cn` | `<project>/.trae-cn/skills/` | `~/.trae-cn/skills/` |
 | `openhands` | `<project>/.openhands/skills/` | `~/.openhands/skills/` |
 | `openclaw` | `<project>/.openclaw/skills/` | `~/.openclaw/skills/` |
-| `opencode` | `<project>/.opencode/skills/` | `~/.opencode/skills/` |
+| `opencode` | `<project>/.opencode/skills/` | `~/.config/opencode/skills/` |
 | `kilo` | `<project>/.kilo/skills/` | `~/.kilo/skills/` |
 | `pi` (Pi) | `<project>/.pi/skills/` | `~/.pi/agent/skills/` |
 | `zcode` | `<project>/.zcode/skills/` | `~/.zcode/skills/` |
@@ -399,6 +399,17 @@ skillhub suite remove @team/example-suite
 ## 📋 Local Management
 
 ### List Installed Skills
+
+Starting with CLI 0.3.5, `list --dir ./skills` resolves relative paths and respects directory boundaries. The command reads local records and files for the selected registry.
+
+| Status | Meaning |
+| --- | --- |
+| `ok` | Files match the installed version and recorded fingerprints. |
+| `modified` | Local files changed. Check `changedFiles` in JSON output and preserve your edits before upgrading. |
+| `missing` | The skill directory or its entry file is missing. |
+| `unverified` | Evidence is missing, inconsistent, or unreadable. Check `reason` in JSON output. |
+
+For older Copilot, OpenCode, and Windsurf installs, check `migrationHint`. Back up local changes, reinstall in the corrected location listed above, and verify that the Agent discovers the skill before removing the old copy.
 
 ```bash
 # List all installed skills

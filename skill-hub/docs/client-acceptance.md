@@ -27,6 +27,8 @@ skillhub list --dir ./luma-check --json
 
 在新进程执行后三条命令。安装成功后，从 `list` 核对版本和路径，并逐文件与历史 ZIP 比较。另用空目录安装不存在的版本，检查退出非零且没有出现技能文件。自动化场景中，`SKILLHUB_TOKEN` 随同匹配的 `SKILLHUB_REGISTRY` 一起设置。涉及多个实例时，逐一验证有效身份，并确认切换实例不会复用上一实例的凭证。
 
+使用 CLI `0.3.5` 及以上版本时，另建同名前缀目录 `./luma-check-backup`，分别安装后核对相对路径和绝对路径只返回目标目录。修改测试技能中的一个文件，确认状态为 `modified`。移走入口文件后核对 `missing`。使用缺少校验记录的旧安装核对 `unverified`。检查期间库存与其余目录应保持原样。分别按用户和项目范围安装到实际使用的 Agent，打开 Agent 确认可以发现并使用技能。
+
 ## Python
 
 在独立虚拟环境安装待验收的 wheel 或 PyPI 指定版本，核对发行名 `luma-skill-hub-client` 与导入名 `skillhub_client`。用 [Python 客户端说明](../examples/python/README.md) 中的读回示例指定历史版本，核对下载 ZIP 的 SHA-256。分别解析、下载不存在的精确版本，确认异常含服务端错误提示，且未写入文件。检查私有技能的拥有者能读取，匿名及未传该实例凭证的请求会被拒绝。

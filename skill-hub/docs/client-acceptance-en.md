@@ -27,6 +27,8 @@ skillhub list --dir ./luma-check --json
 
 Run the last three commands in new processes. Check the version and path reported by `list`, and compare the files with the historical ZIP. In a separate empty directory, try an exact version that does not exist. Verify a nonzero exit and an empty directory. In automation, set `SKILLHUB_TOKEN` alongside the matching `SKILLHUB_REGISTRY`. With several instances, verify the effective identity on each and confirm that a switch never reuses the previous instance's credential.
 
+For CLI `0.3.5` and later, install another copy under `./luma-check-backup`. Verify that relative and absolute filters return only the selected directory. Edit a test file and check for `modified`, then move the entry file aside and check for `missing`. A legacy install without a file baseline should report `unverified`. Check that the inventory and unrelated directories are intact. Install at both project and user scope in the intended Agent and verify that it discovers and uses the skill.
+
 ## Python
 
 Install the candidate wheel or a specific PyPI version in an isolated virtual environment. Check the distribution name `luma-skill-hub-client` and the import name `skillhub_client`. Use the [Python client example](../examples/python/README.md) with an exact historical version and verify the downloaded ZIP's SHA-256. Try resolving and downloading a nonexistent exact version. The exception should include the server's error, and the download should write no file. Verify that a private skill is readable by its owner and denied to anonymous callers and calls without that instance's credential.

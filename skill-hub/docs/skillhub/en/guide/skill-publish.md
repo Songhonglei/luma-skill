@@ -39,6 +39,8 @@ my-skill/
 
 Relative references must resolve inside the package. Exclude credentials, caches and unrelated project files. `version` is optional: the server generates a time-based version when absent. Set it explicitly, for example `1.0.0` then `1.0.1`, for predictable releases. Top-level `version` takes precedence over `metadata.version`; do not supply conflicting values.
 
+For new submissions, use 1–64 ASCII characters. Start with a letter or digit. Remaining characters can be letters, digits, periods, underscores, plus signs, or hyphens. Examples include `2.0`, `v19.1`, and `1.0-rc_1+build`. Quote the value in YAML to preserve its spelling.
+
 Resolve versions by an exact version, tag, or fingerprint; `^` / `~` ranges are unsupported. Tags such as `latest`, `beta`, and `stable` locate versions; `latest` follows publication state and the published pointer rather than the highest SemVer. Details expose package files and version/tag downloads.
 
 ### Updating an Existing Skill
