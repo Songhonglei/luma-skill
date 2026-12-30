@@ -166,3 +166,9 @@ $$;
 CREATE OR REPLACE TRIGGER task_input_immutable BEFORE UPDATE ON tasks
   FOR EACH ROW EXECUTE FUNCTION protect_task_input();
 INSERT INTO schema_versions(version) VALUES (1) ON CONFLICT DO NOTHING;
+
+-- Derived per attempt. Original task, receipt and retry history are immutable inputs.
+CREATE TABLE IF NOT EXISTS evaluation_outcomes (
+  attempt_id uuid PRIMARY KEY REFERENCES attempts(id) ON DELETE CASCADE,
+  outcome text NOT NULL CHECK (outcome IN ('PASSED','FAILED','ERROR','REVIEW'))
+);

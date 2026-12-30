@@ -13,6 +13,7 @@ from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, Field
 
 from backend.common import canonical, db_connection, digest, jsonb, new_id
+from backend.quality import save_outcome
 from backend.queue import authenticate_worker, claim, locked_attempt, require_lease
 from backend.resource_routes import create_draft, read_upload
 from backend.security import get_admin
@@ -249,7 +250,11 @@ def complete(attempt_id: UUID, request: Request, file: Annotated[UploadFile, Fil
                        raw["requested_configuration"].get("model") == task["input"]["model"]["name"])
         if not source_ok or not identity_ok or error or cancelled:
             summary.update(execution_state="FAILED", verdict="INCOMPLETE")
-            summary["reason"] = error or ("任务已取消" if cancelled else "源文件摘要或执行身份与冻结输入不一致")
+            summary["execution_error"] = bool(error)
+            problem = "源文件摘要或执行身份与冻结输入不一致" if raw else "缺少唯一且有效的结果文件"
+            summary["reason"] = error or ("任务已停止" if cancelled else problem)
+        if not cancelled:
+            save_outcome(connection, attempt_id, summary)
         state, verdict = summary["execution_state"], summary["verdict"]
     else:
         candidates = {name: value for name, value in files.items() if name.startswith("evals/")}

@@ -48,7 +48,7 @@ export function TaskDialog({ common, skill, versionId, revision, kind, generatio
   return <Dialog title={kind === 'generate' ? '生成草稿' : '标准评测'} onClose={() => { if (!busy) onClose() }}>
     <form noValidate onSubmit={event => { event.preventDefault(); void submit() }}>
     <dl className="review-list"><dt>Skill</dt><dd>{skill.name} <span className="muted">· {skillIdentity(skill, revision)}</span></dd><dt>模型</dt><dd>{model?.name || '尚未配置'}</dd>
-      {kind === 'evaluate' && <><dt>案例</dt><dd>{skill.default_set_name || '已选评测集'} · {skill.active_validation?.cases?.length || 0} 个 · 全部执行</dd></>}
+      {kind === 'evaluate' && <><dt>案例</dt><dd>{skill.default_set_name || '已选评测集'} · {skill.case_count ?? skill.active_validation?.cases?.length ?? 0} 个 · 全部执行</dd></>}
     </dl>
     {!model && <div className="callout">请先配置模型。<button className="text-button" onClick={() => { onClose(); common.navigate('settings') }}>系统配置</button></div>}
     {model && !ready && <div className="callout" role="status">Worker 尚未就绪，任务将排队等待。无需重复提交。</div>}

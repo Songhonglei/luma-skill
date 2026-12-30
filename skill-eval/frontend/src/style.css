@@ -760,7 +760,6 @@ input[aria-invalid="true"],select[aria-invalid="true"],textarea[aria-invalid="tr
 .readonly-case h3,.readonly-case h4{margin:0;font-size:var(--text-section);overflow-wrap:anywhere}
 .readonly-case h4{font-size:1rem}
 .readonly-case>h4{margin:18px 0 8px}
-.readonly-case .case-content-text{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7}
 .readonly-case .precondition-options{margin:16px 0 0}
 .readonly-case .precondition-options p{margin-top:8px}
 .case-judge-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid var(--border);margin:16px 0 8px;padding-top:10px}
@@ -779,4 +778,60 @@ input[aria-invalid="true"],select[aria-invalid="true"],textarea[aria-invalid="tr
   .task-actions :is(.button,.text-button),.worker-actions .button,.skill-actions :is(.button,.text-link),.directory-actions :is(.button,.text-link),.pagination .button,.close,.toast-close{min-block-size:44px;min-inline-size:44px}
   .field :is(input:not([type="radio"]),textarea,select),.skill-search-input input,.directory-search-box input,input.search,.task-filters select{font-size:16px;min-block-size:44px}
   .binary-choice label>span{min-block-size:44px}
+}
+
+/* Report analysis and version comparison */
+.task-stats { margin-bottom: 16px; padding: 14px 20px 10px; }
+.metric-tools, .diagnostics, .preview-head { display: flex; align-items: center; gap: 6px 14px; flex-wrap: wrap; font-size: 13px; }
+.metric-tools { justify-content: space-between; }
+.metric-row, .coverage-grid, .compare-sides { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 8px; margin-block: 10px; }
+.metric-row button { display: grid; gap: 2px; padding: 6px 12px; border: 1px solid transparent; background: white; color: var(--muted); text-align: left; font-size: 13px; border-radius: 6px; }
+.metric-row button:hover, .metric-row button[aria-pressed=true], .comparison button[aria-pressed=true] { border-color: #c7d8f7; background: #f2f7ff; color: var(--blue); }
+.metric-row strong, .compare-score { color: #233853; font-size: 22px; font-variant-numeric: tabular-nums; }
+.metric-row button[aria-pressed=true] strong {color: var(--blue)}
+.task-stats details { font-size: 12px; color: var(--muted); }
+.trend-chart { display: flex; overflow: auto; padding: 10px 0; gap: 10px; }
+.trend-chart > div { flex: 1 0 46px; display: grid; gap: 4px; text-align: center; }
+.trend-chart > div > div { display: flex; align-items: end; justify-content: center; background: var(--light); height: 68px; }
+.trend-chart i { width: 68%; max-width: 48px; background: var(--blue); border-radius: 4px 4px 0 0; }
+.diagnostics { padding-top: 12px; color: var(--muted); }
+.compare-link { display: inline-block; padding-top: 10px; }
+.compare-sides { margin: 0; grid-template-columns: repeat(2,minmax(0,1fr)); }
+.compare-sides section { padding: 20px; overflow-wrap: anywhere; background: var(--light); }
+.comparison select { max-width: 100%; }
+.comparison th:first-child, .comparison td:first-child { width: 45%; white-space: normal; overflow-wrap: anywhere; }
+.comparison table { min-width: 500px; }
+.comparison .filter-chips { flex-wrap: wrap; }
+.result-summary { flex-wrap: wrap; }
+.case-result-body, .assertion > div, .preview, .coverage { min-width: 0; overflow-wrap: anywhere; }
+.preview { padding: 12px 0; border-top: 1px solid var(--border); }
+.preview-head { margin-bottom: 6px; }
+.preview-head strong { margin-right: auto; }
+.preview pre { margin: 0; }
+.prose { max-height: 460px; overflow: auto; line-height: 1.75; }
+.prose > :first-child { margin-top: 0; }
+.prose > :last-child { margin-bottom: 0; }
+.prose :is(h1,h2,h3,h4) { font-size: 1.1em; margin: 12px 0 6px; }
+.prose blockquote { border-left: 3px solid #a9c3f7; margin: 8px 0; padding-left: 12px; }
+.prose a { text-decoration: underline; }
+.markdown-table { overflow: auto; max-width: 100%; }
+.markdown-table table { table-layout: auto; width: max-content; min-width: 100%; }
+.markdown-table :is(td,th) { white-space: normal; max-width: 32rem; padding: 7px 10px; border: 1px solid var(--border); }
+.coverage { padding: 12px 20px; border-bottom: 1px solid var(--border); font-size: 13px; }
+.coverage summary { color: var(--blue); font-weight: 600; }
+.coverage-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.coverage-grid section { background: var(--light); border-radius: 6px; padding: 12px; }
+.coverage-grid section div { display: flex; flex-wrap: wrap; gap: 6px 14px; color: var(--muted); }
+.coverage p { margin-block: 6px; }
+.skill-search-results .search-limit { position: sticky; bottom: 0; background: white; justify-content: flex-end; }
+@media(max-width: 760px) {
+  .task-stats { padding: 10px 12px; }
+  .metric-tools > span { display: none; }
+  .metric-row { margin: 6px 0; }
+  .app-shell .page-heading:has(+ .task-stats) { flex-direction: row; align-items: center; gap: 8px; }
+  .metric-row { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 4px; }
+  .metric-row button { padding: 5px 3px; }
+  .metric-row strong { font-size: 18px; }
+  .coverage-grid, .compare-sides { grid-template-columns: minmax(0,1fr); }
+  .comparison .panel-head label { min-width: 0; }
 }

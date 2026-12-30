@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, R
 from pydantic import BaseModel, Field
 
 from backend.common import canonical, db_connection, digest, jsonb, new_id, required, setting
+from backend.quality import compare_versions, conclusion, review
 from backend.queue import TERMINAL, capable, expire_leases
 from backend.security import get_admin
 from backend.storage import files_digest, unpack_zip
@@ -40,7 +41,18 @@ def annotate_queue_waiting(connection, rows):
         return
     workers = connection.execute("SELECT capabilities FROM workers WHERE NOT revoked AND last_seen>now()-interval '30 seconds'").fetchall()
     for row in queued:
-        row["waiting_reason"] = "排队中" if any(capable(worker["capabilities"], row["input"]) for worker in workers) else "等待匹配连接与版本的 Worker"
+        matching = [worker["capabilities"] for worker in workers if
+                    worker["capabilities"].get("connection_fingerprint") == row["input"]["model"]["connection_fingerprint"]]
+        if not workers:
+            row["waiting_reason"] = "暂无在线 Worker"
+        elif not matching:
+            row["waiting_reason"] = "当前连接没有在线 Worker"
+        elif any(capable(item, row["input"]) for item in matching):
+            row["waiting_reason"] = "排队中"
+        elif not any(item.get("login_configured") for item in matching):
+            row["waiting_reason"] = "请在 Worker 所在电脑登录 Agent"
+        else:
+            row["waiting_reason"] = "工具版本不匹配，请更新 Worker"
 
 
 @router.post("/tasks")
@@ -116,29 +128,61 @@ def list_tasks(connection=Depends(db_connection, scope="function"), limit: int =
                state: Literal["QUEUED", "RUNNING", "CANCEL_REQUESTED", "SUCCEEDED", "FAILED", "CANCELLED", "INTERRUPTED"] | None = None,
                verdict: Literal["PASSED", "FAILED", "INCOMPLETE"] | None = None,
                skill_id: UUID | None = None, since: datetime | None = None, until: datetime | None = None,
-               paginated: bool = False):
+               paginated: bool = False, compact: bool = False,
+               outcome: Literal["VALID", "PASSED", "FAILED", "ERROR", "REVIEW", "CANCELLED"] | None = None):
     if any(value is not None and value.tzinfo is None for value in (since, until)):
         raise HTTPException(422, "筛选时间需要包含时区")
     if since and until and since >= until:
         raise HTTPException(422, "结束时间需要晚于开始时间")
     expire_leases(connection)
-    filters = """WHERE (%s::text IS NULL OR kind=%s)
-           AND (%s='' OR input->>'skill_name' ILIKE %s OR id::text ILIKE %s)
-           AND (%s::text IS NULL OR state=%s) AND (%s::text IS NULL OR verdict=%s)
-           AND (%s::uuid IS NULL OR skill_id=%s)
-           AND (%s::timestamptz IS NULL OR created_at>=%s) AND (%s::timestamptz IS NULL OR created_at<%s)"""
-    parameters = (kind, kind, query, "%" + query + "%", "%" + query + "%", state, state, verdict, verdict,
-                  skill_id, skill_id, since, since, until, until)
-    # Keep count and rows on the same snapshot, including empty out-of-range pages.
-    result = connection.execute(
-        f"""WITH filtered AS NOT MATERIALIZED (SELECT * FROM tasks {filters}),
-             page AS (SELECT * FROM filtered ORDER BY created_at DESC,id DESC LIMIT %s OFFSET %s)
-             SELECT (SELECT count(*) FROM filtered) AS total,
-                    COALESCE((SELECT jsonb_agg(to_jsonb(page) ORDER BY created_at DESC,id DESC) FROM page), '[]'::jsonb) AS items""",
-        (*parameters, min(max(limit, 1), 200), offset)).fetchone()
+    filters = """WHERE (%(kind)s::text IS NULL OR kind=%(kind)s)
+           AND (%(query)s='' OR input->>'skill_name' ILIKE %(pattern)s OR id::text ILIKE %(pattern)s)
+           AND (%(state)s::text IS NULL OR state=%(state)s)
+           AND (%(verdict)s::text IS NULL OR
+               CASE WHEN o.outcome IN ('ERROR','REVIEW') THEN 'INCOMPLETE' ELSE verdict END=%(verdict)s)
+           AND (%(skill)s::uuid IS NULL OR skill_id=%(skill)s)
+           AND (%(since)s::timestamptz IS NULL OR created_at>=%(since)s)
+           AND (%(until)s::timestamptz IS NULL OR created_at<%(until)s)"""
+    parameters = dict(kind=kind, query=query, pattern=f"%{query}%", state=state, verdict=verdict,
+                      skill=skill_id, since=since, until=until, outcome=outcome, limit=min(max(limit, 1), 200),
+                      offset=offset)
+    columns = "*" if not compact else """id,kind,state,verdict,created_at,queued_at,finished_at,outcome,
+        jsonb_build_object('skill_name',input->'skill_name','skill_id',skill_id,
+        'skill_revision',input->'skill_revision','model',input->'model','set_name',input->'set_name',
+        'set_revision',input->'set_revision','count',input->'count',
+        'case_count',jsonb_array_length(input->'cases')) AS input"""
+    # Aggregate only small fields. Keep the selected outcome out of the facet counts.
+    sql = f"""WITH base AS NOT MATERIALIZED (
+        SELECT t.*,CASE WHEN kind='generate' THEN NULL WHEN state='CANCELLED' THEN 'CANCELLED'
+        WHEN state='INTERRUPTED' THEN 'ERROR' ELSE o.outcome END AS outcome
+        FROM tasks t LEFT JOIN evaluation_outcomes o ON o.attempt_id=t.current_attempt_id {filters}),
+        filtered AS NOT MATERIALIZED (SELECT * FROM base WHERE %(outcome)s::text IS NULL
+            OR outcome=%(outcome)s OR (%(outcome)s='VALID' AND outcome IN ('PASSED','FAILED'))),
+        page AS (SELECT {columns} FROM filtered ORDER BY created_at DESC,id DESC LIMIT %(limit)s OFFSET %(offset)s)
+        SELECT (SELECT count(*) FROM filtered) AS total,
+            COALESCE((SELECT jsonb_agg(to_jsonb(page) ORDER BY created_at DESC,id DESC) FROM page), '[]'::jsonb) AS items"""
+    if compact:
+        sql += """, (SELECT jsonb_build_object(
+            'passed',count(*) FILTER (WHERE outcome='PASSED'),
+            'failed',count(*) FILTER (WHERE outcome='FAILED'),
+            'errors',count(*) FILTER (WHERE outcome='ERROR'),
+            'review',count(*) FILTER (WHERE outcome='REVIEW'),
+            'skills',count(DISTINCT skill_id) FILTER (WHERE outcome IN ('PASSED','FAILED')))
+            FROM base) AS stats,
+            (SELECT jsonb_agg(to_jsonb(bucket) ORDER BY day) FROM (
+                SELECT (created_at AT TIME ZONE 'UTC')::date AS day,
+                       count(*) FILTER (WHERE outcome='PASSED') AS passed, count(*) AS total
+                FROM base WHERE outcome IN ('PASSED','FAILED') GROUP BY 1 ORDER BY 1 DESC LIMIT 30
+            ) bucket) AS trend"""
+    result = connection.execute(sql, parameters).fetchone()
     rows = result["items"]
+    for row in rows:
+        if row["outcome"] in ("ERROR", "REVIEW") and row["verdict"] in ("PASSED", "FAILED"):
+            row["verdict"] = "INCOMPLETE"
+            if not compact:
+                row["summary"] = review(row["summary"], row["input"])
     annotate_queue_waiting(connection, rows)
-    return {"items": rows, "total": result["total"]} if paginated else rows
+    return result if paginated else rows
 
 
 @router.get("/tasks/{task_id}")
@@ -148,13 +192,42 @@ def task_detail(task_id: UUID, connection=Depends(db_connection, scope="function
     annotate_queue_waiting(connection, [task])
     attempts = connection.execute("SELECT a.id,a.number,a.worker_id,w.name AS worker_name,a.state,a.created_at,a.finished_at,a.summary FROM attempts a JOIN workers w ON w.id=a.worker_id WHERE task_id=%s ORDER BY number", (task_id,)).fetchall()
     artifacts = connection.execute("SELECT ar.id,ar.attempt_id,ar.kind,ar.blob,ar.created_at,(a.summary->>'html_available')::boolean AS html_available FROM artifacts ar JOIN attempts a ON a.id=ar.attempt_id WHERE ar.task_id=%s ORDER BY ar.created_at", (task_id,)).fetchall()
+    if task["kind"] == "evaluate":
+        for entry in [task, *attempts]:
+            summary = review(entry["summary"], task["input"])
+            if summary:
+                entry["summary"] = {**summary, "outcome": conclusion(summary)}
+        if task["summary"] and task["summary"].get("outcome") in ("ERROR", "REVIEW"):
+            task["verdict"] = "INCOMPLETE"
     return {**task, "attempts": attempts, "artifacts": artifacts}
 
 
+@router.get("/tasks/{task_id}/compare")
+def comparison(task_id: UUID, baseline: UUID | None = None, attempt_id: UUID | None = None,
+               connection=Depends(db_connection, scope="function")):
+    return compare_versions(connection, task_id, baseline, attempt_id)
+
+
 @router.get("/tasks/{task_id}/events")
-def task_events(task_id: UUID, after: int = 0, connection=Depends(db_connection, scope="function")):
+def task_events(task_id: UUID, after: int = 0, attempt_id: UUID | None = None,
+                limit: Annotated[int, Query(ge=1, le=500)] = 500, paginated: bool = False,
+                connection=Depends(db_connection, scope="function")):
     required(connection.execute("SELECT id FROM tasks WHERE id=%s", (task_id,)).fetchone())
-    return connection.execute("SELECT e.attempt_id,e.sequence,e.payload,e.created_at FROM events e JOIN attempts a ON a.id=e.attempt_id WHERE a.task_id=%s AND e.sequence>%s ORDER BY e.created_at,e.sequence LIMIT 500", (task_id, after)).fetchall()
+    if paginated:
+        if not attempt_id:
+            raise HTTPException(422, "请指定执行记录")
+        return connection.execute("""
+            WITH selected AS NOT MATERIALIZED (
+                SELECT e.sequence,e.created_at,e.payload FROM events e JOIN attempts a ON a.id=e.attempt_id
+                WHERE a.task_id=%s AND e.attempt_id=%s),
+            page AS (SELECT * FROM selected WHERE sequence>%s ORDER BY sequence LIMIT %s)
+            SELECT (SELECT count(*) FROM selected) AS total,
+                coalesce(jsonb_agg(to_jsonb(page) ORDER BY sequence),'[]') AS items FROM page""",
+            (task_id, attempt_id, after, limit)).fetchone()
+    return connection.execute("""SELECT e.attempt_id,e.sequence,e.payload,e.created_at
+        FROM events e JOIN attempts a ON a.id=e.attempt_id
+        WHERE a.task_id=%s AND e.sequence>%s AND (%s::uuid IS NULL OR e.attempt_id=%s)
+        ORDER BY a.number,e.sequence LIMIT %s""", (task_id, after, attempt_id, attempt_id, limit)).fetchall()
 
 
 @router.post("/tasks/{task_id}/cancel")
@@ -176,7 +249,9 @@ def retry_task(task_id: UUID, idempotency_key: Annotated[str | None, Header()] =
         if prior["task_id"] != task_id:
             raise HTTPException(409, "重试请求标识已用于其他任务")
         return row
-    if row["state"] not in {"FAILED", "CANCELLED", "INTERRUPTED"} and not (row["state"] == "SUCCEEDED" and row["verdict"] == "FAILED"):
+    reviewed = review(row["summary"], row["input"]) if row["kind"] == "evaluate" else None
+    if row["state"] not in {"FAILED", "CANCELLED", "INTERRUPTED"} and not (
+            row["state"] == "SUCCEEDED" and reviewed and reviewed["verdict"] in ("FAILED", "INCOMPLETE")):
         raise HTTPException(409, "当前状态不能重试；已完成的评测可从 Skills 再次发起")
     inserted = connection.execute("INSERT INTO task_retries(idempotency_key,task_id) VALUES(%s,%s) ON CONFLICT DO NOTHING RETURNING task_id", (key, task_id)).fetchone()
     if not inserted:

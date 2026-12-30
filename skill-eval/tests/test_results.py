@@ -38,3 +38,23 @@ def test_requested_model_is_not_actual_model():
 ])
 def test_only_one_standard_report_root_is_accepted(paths, expected):
     assert evaluation_report_path(paths) == expected
+
+
+@pytest.mark.parametrize("assertion", [
+    {"text": "not run", "passed": True, "skipped": True},
+    {"text": "not run", "passed": False, "skipped": True},
+    {"passed": True}, {"passed": True, "text": None}, None,
+])
+def test_invalid_or_unexecuted_assertion_has_no_verdict(assertion):
+    case = row()
+    case["grading"]["assertion_results"] = [assertion]
+    result = summarize({"case_results": [case]}, ["a"], 0)
+    assert result["verdict"] == "INCOMPLETE"
+    assert result["cases"][0]["raw"] == case
+
+
+def test_failed_gate_can_skip_judge():
+    case = row(status="FAIL")
+    case["grading"]["assertion_results"].append({"text": "judge", "passed": False, "skipped": True})
+    result = summarize({"case_results": [case]}, ["a"], 1)
+    assert result["verdict"] == "FAILED"

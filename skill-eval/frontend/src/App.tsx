@@ -3,9 +3,10 @@ import type { Notice } from './Toast'
 import { useEffect, useRef, useState } from 'react'
 import { api, message, post, validationIssue, ApiError } from './api'
 import { Button, Dialog, Icon, useConfirm, useData, useFieldError, reveal } from './ui'
-import type { Common, Page, Settings, Skill, Worker } from './types'
+import type { Common, Page, Settings, Worker } from './types'
 import { SkillsPage } from './SkillsPage'
 import { SetsPage } from './SetsPage'
+import { Comparison } from './Comparison'
 import { TasksPage } from './TasksPage'
 import { SettingsPage } from './SettingsPage'
 import { useWorkspaceNavigation } from './useWorkspaceNavigation'
@@ -88,10 +89,9 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'instant' })
     document.getElementById('workspace-content')?.focus({ preventScroll: true })
   }, [phase, tab])
-  const skills = useData<Skill[]>(phase === 'ready' ? '/api/skills' : null, [], revision)
   const settings = useData<Settings | undefined>(phase === 'ready' ? '/api/settings' : null, undefined, revision)
   const workers = useData<Worker[]>(phase === 'ready' ? '/api/workers' : null, [], revision, phase === 'ready' ? 10000 : 0)
-  const common: Common = { executionError: settings.error || workers.error, workersLoading: workers.loading, settingsLoading: settings.loading, confirm, skillsLoading: skills.loading, skillsError: skills.error, skills: skills.data, settings: settings.data, workers: workers.data, selection, navigate, refresh, revision, notify, setDirty, setEditingBusy }
+  const common: Common = { executionError: settings.error || workers.error, workersLoading: workers.loading, settingsLoading: settings.loading, confirm, settings: settings.data, workers: workers.data, selection, navigate, refresh, revision, notify, setDirty, setEditingBusy }
   const online = workers.data.filter(worker => worker.online && !worker.revoked).length
   if (phase !== 'ready') return <><div className="auth-page"><div className="auth-brand"><Brand /></div><div className="auth-card">
     {phase === 'loading' ? <div><p>{initialError || '正在连接工作台…'}</p>{initialError && <Button variant="link" onClick={() => location.reload()}>重试</Button>}</div> : <Login notify={notify} setup={phase === 'setup'} remote={remote} onSuccess={() => { setPhase('ready'); refresh() }} />}
@@ -104,8 +104,7 @@ export default function App() {
     <nav className="workspace-tabs" aria-label="主要导航">{navigation.map(([page, label]) => <button key={page} disabled={editingBusy} title={editingBusy ? '正在保存或读取附件，请稍候' : undefined} aria-current={tab === page ? 'page' : undefined} className={tab === page ? 'active' : ''} onClick={() => navigate(page)}><Icon name={page} />{label}</button>)}</nav>
     <main id="workspace-content" tabIndex={-1}>
       {(settings.error || workers.error) && <div className="notice error" role="alert"><span>执行配置暂时无法读取：{settings.error || workers.error}</span><Button variant="link" onClick={refresh}>重试</Button></div>}
-      {skills.error && skills.data.length > 0 && <p className="error-text">{skills.error} 当前保留上次读取的资源。</p>}
-      {tab === 'skills' && <SkillsPage {...common} />}{tab === 'sets' && <SetsPage {...common} />}{tab === 'tasks' && <TasksPage {...common} />}{tab === 'settings' && <SettingsPage {...common} />}
+      {tab === 'skills' && <SkillsPage {...common} />}{tab === 'sets' && <SetsPage {...common} />}{tab === 'tasks' && (selection.compareId ? <Comparison key={selection.compareId} {...common} /> : <TasksPage {...common} />)}{tab === 'settings' && <SettingsPage {...common} />}
     </main>
     {confirmation}
     {notice && <Toast notice={notice} onDismiss={() => setNotice(null)} />}

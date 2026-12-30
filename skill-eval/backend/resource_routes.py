@@ -2,10 +2,10 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, Response, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, Response, UploadFile
 from pydantic import BaseModel, Field
 
 from backend.common import db_connection, digest, jsonb, new_id, required
@@ -127,9 +127,11 @@ def upload_directory(request: Request, files: Annotated[list[UploadFile], File()
 
 @router.get("/skills")
 def list_skills(connection=Depends(db_connection, scope="function")):
-    return connection.execute(
-        """SELECT s.*,v.id AS latest_version_id,v.revision AS latest_revision,v.declared_version,
-                  e.name AS default_set_name,e.active_version_id,sv.validation AS active_validation,
+    return connection.execute(SKILLS + " ORDER BY s.created_at DESC, s.id").fetchall()
+
+
+_SKILL_QUERY = """SELECT s.*,v.id AS latest_version_id,v.revision AS latest_revision,v.declared_version,
+                  e.name AS default_set_name,e.active_version_id,{validation},
                   sv.source_skill_version_id AS active_source_skill_version_id,
                   (SELECT count(*) FROM evaluation_sets es WHERE es.skill_id=s.id AND NOT es.archived) AS set_count,
                   (SELECT count(*) FROM set_versions d JOIN evaluation_sets es ON es.id=d.set_id
@@ -138,7 +140,42 @@ def list_skills(connection=Depends(db_connection, scope="function")):
            (SELECT * FROM skill_versions WHERE skill_id=s.id ORDER BY revision DESC LIMIT 1) v ON true
            LEFT JOIN evaluation_sets e ON e.id=s.default_set_id AND NOT e.archived
            LEFT JOIN set_versions sv ON sv.id=e.active_version_id
-           WHERE NOT s.archived ORDER BY s.created_at DESC""").fetchall()
+           WHERE NOT s.archived """
+SKILLS = _SKILL_QUERY.format(validation="sv.validation AS active_validation")
+SKILL_ROWS = _SKILL_QUERY.format(validation="jsonb_array_length(sv.validation->'cases') AS case_count")
+
+
+@router.get("/directory")
+def directory(view: Literal["skills", "sets"] = "skills", query: Annotated[str, Query(max_length=200)] = "",
+              status: Literal["all", "drafts", "active", "pending"] = "all",
+              limit: Annotated[int, Query(ge=1, le=100)] = 20,
+              offset: Annotated[int, Query(ge=0)] = 0,
+              connection=Depends(db_connection, scope="function")):
+    # Preserve Skills with no set, and count matching Skills separately from rows.
+    sql = f"""WITH library AS (
+        {SKILL_ROWS}
+    ), matches AS (
+        SELECT s.id AS skill_id,s.created_at AS added,e.created_at AS created,
+            coalesce(e.id,s.id) AS key,to_jsonb(s) AS skill,
+            CASE WHEN e.id IS NOT NULL THEN jsonb_build_object('id',e.id,'name',e.name,
+              'active_version_id',e.active_version_id,'active_revision',v.revision,'draft_count',d.n) END AS suite
+        FROM library s LEFT JOIN evaluation_sets e ON %(sets)s AND e.skill_id=s.id AND NOT e.archived
+        LEFT JOIN set_versions v ON v.id=e.active_version_id
+        LEFT JOIN LATERAL (SELECT count(*) AS n FROM set_versions
+            WHERE set_id=e.id AND kind='DRAFT' AND NOT archived) d ON true
+        WHERE strpos(lower(concat_ws(' ',s.name,s.description,e.name,s.id::text)),lower(%(term)s))>0
+            AND (%(status)s='all' OR (%(status)s='drafts' AND d.n>0)
+                OR (%(status)s='active' AND e.active_version_id IS NOT NULL)
+                OR (%(status)s='pending' AND e.active_version_id IS NULL))
+    ), page AS (SELECT * FROM matches ORDER BY added DESC,skill_id,created DESC,key LIMIT %(limit)s OFFSET %(offset)s)
+    SELECT count(*) AS total,count(DISTINCT skill_id) AS skills,
+        (SELECT count(*) FROM library) AS library_size,
+        (SELECT count(*) FROM library WHERE active_version_id IS NOT NULL) AS ready,
+        (SELECT coalesce(sum(draft_count),0) FROM library) AS drafts,
+        coalesce((SELECT jsonb_agg(jsonb_build_object('skill',skill,'suite',suite,'key',key)
+            ORDER BY added DESC,skill_id,created DESC,key) FROM page),'[]') AS items FROM matches"""
+    return connection.execute(sql, dict(sets=view == "sets", status=status, term=query.strip(),
+                                        limit=limit, offset=offset)).fetchone()
 
 
 @router.get("/examples/label-text.zip")
@@ -151,7 +188,7 @@ def example_package():
 
 @router.get("/skills/{skill_id}")
 def skill_detail(skill_id: UUID, connection=Depends(db_connection, scope="function")):
-    skill = required(connection.execute("SELECT * FROM skills WHERE id=%s", (skill_id,)).fetchone())
+    skill = required(connection.execute(SKILLS + " AND s.id=%s", (skill_id,)).fetchone())
     versions = connection.execute("SELECT * FROM skill_versions WHERE skill_id=%s ORDER BY revision DESC", (skill_id,)).fetchall()
     sets = connection.execute("SELECT e.*,v.validation AS active_validation,v.source_skill_version_id AS active_source_skill_version_id FROM evaluation_sets e LEFT JOIN set_versions v ON v.id=e.active_version_id WHERE e.skill_id=%s AND NOT e.archived ORDER BY e.created_at", (skill_id,)).fetchall()
     return {**skill, "versions": versions, "sets": sets}
@@ -237,7 +274,9 @@ def set_detail(set_id: UUID, connection=Depends(db_connection, scope="function")
 
 @router.get("/set-versions/{version_id}")
 def version_detail(version_id: UUID, request: Request, connection=Depends(db_connection, scope="function")):
-    row = required(connection.execute("SELECT * FROM set_versions WHERE id=%s", (version_id,)).fetchone())
+    row = required(connection.execute("""SELECT v.*,s.revision AS source_skill_revision
+        FROM set_versions v JOIN skill_versions s ON s.id=v.source_skill_version_id
+        WHERE v.id=%s""", (version_id,)).fetchone())
     return {**row, "files": editor_files(unpack_zip(request.app.state.store.get(row["blob"])))}
 
 

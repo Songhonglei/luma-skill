@@ -10,6 +10,7 @@ Original application code is licensed under the MIT License in LICENSE. The foll
 | Worker container seccomp profile | openai/codex-security commit 0aeb39d501e03f4f3a9374dbc6d8d44940af0d46 | Apache-2.0; verbatim profile in deploy/worker-seccomp.json, source and hashes in deploy/worker-seccomp.SOURCE.json, license in licenses/codex-security-Apache-2.0.txt; used with all capabilities dropped and no-new-privileges |
 | React / React DOM / scheduler | frontend/package-lock.json | MIT; full texts under licenses/ and frontend/public/third-party-licenses.txt |
 | yaml | 2.9.1 | ISC; full text under licenses/ and frontend/public/third-party-licenses.txt |
+| react-markdown, remark-gfm and their dependencies | frontend/package-lock.json | Package notices and complete license texts in frontend/public/third-party-licenses.txt |
 | Python runtime dependencies | uv.lock, deploy/requirements.txt and deploy/worker-requirements.txt | License metadata inventory in docs/verification/local/dependency-licenses.json; pip-installed distributions retain their license files in the runtime environment |
 | Build/test tools | frontend/package-lock.json and uv.lock | Development dependencies remain separately identified in lockfiles; they are not bundled as a user's installed development environment |
 | Base container images | Dockerfile and compose.yaml | Official Python, Node and PostgreSQL images retain their component licenses; local ARM64 builds have verification records; image publication and redistribution acceptance remain pending |

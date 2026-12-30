@@ -1,4 +1,5 @@
-import { Pagination, usePagination } from './Pagination'
+import { useDirectory } from './directory'
+import { Pagination } from './Pagination'
 import { routeHash } from './workspaceRoute'
 import { ChoiceSelect } from './ChoiceSelect'
 import { useEffect, useRef, useState } from 'react'
@@ -26,7 +27,9 @@ export function SkillsPage(common: Common) {
   const directory = useRef<HTMLInputElement>(null)
   useEffect(() => { if (common.selection.skillId) setSelected(common.selection.skillId) }, [common.selection.skillId])
   const detail = useData<SkillDetail | undefined>(selected ? `/api/skills/${selected}` : null, undefined, common.revision)
-  const current = common.skills.find(skill => skill.id === selected)
+  const paging = useDirectory('skills', query, common.revision)
+  const visible = paging.data?.items.map(row => row.skill) ?? []
+  const current = detail.data ?? visible.find(skill => skill.id === selected)
   const versions = detail.data?.id === selected ? detail.data.versions : []
   useEffect(() => {
     if (!versions.some(version => version.id === versionId)) setVersionId(versions.find(version => version.id === common.selection.versionId)?.id || versions[0]?.id || '')
@@ -63,12 +66,10 @@ export function SkillsPage(common: Common) {
     }
     setStart({ skill, versionId: selectedVersion.id, revision: selectedVersion.revision, kind: skill.active_version_id ? 'evaluate' : 'generate' })
   }
-  const visible = common.skills.filter(skill => `${skill.name} ${skill.description}`.toLowerCase().includes(query.toLowerCase()))
-  const paging = usePagination(common.skillsLoading ? undefined : visible.length)
   const { page: currentPage, setPage, pageSize } = paging
-  const countsKnown = !common.skillsLoading && (!common.skillsError || common.skills.length > 0)
-  const readyCount = common.skills.filter(item => item.active_version_id).length
-  const draftCount = common.skills.reduce((sum, item) => sum + Number(item.draft_count || 0), 0)
+  const countsKnown = !!paging.data
+  const readyCount = paging.data?.ready
+  const draftCount = paging.data?.drafts ?? 0
   const ready = common.workers.some(worker => worker.online && !worker.revoked && worker.capabilities.login_configured && worker.capabilities.connection_fingerprint === common.settings?.model?.connection_fingerprint)
   return <><div className="page-heading"><div><h1>Skills</h1></div><div className="actions"><Button disabled={busy} onClick={() => { setUploadTarget(undefined); directory.current?.click() }}>上传目录</Button><Button variant="primary" busy={busy} onClick={() => { setUploadTarget(undefined); zip.current?.click() }}><Icon name="upload" />上传 Skill</Button></div></div>
     {uploadError && !uploadTarget && <p id="skill-upload-error" className="field-error upload-error" role="alert">{uploadError}</p>}
@@ -81,7 +82,7 @@ export function SkillsPage(common: Common) {
       </div>
       <div className="library-summary">
         <div className="library-counts" aria-label="资源概况">
-          {countsKnown && <><span>共 {common.skills.length} 个 Skill</span><span>{readyCount} 个可评测</span>
+          {countsKnown && <><span>共 {paging.data?.library_size} 个 Skill</span><span>{readyCount} 个可评测</span>
             {draftCount > 0 && <a className="text-link" href={routeHash('sets', { setFilter: 'drafts' })} onClick={event => { if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return; event.preventDefault(); common.navigate('sets', { setFilter: 'drafts' }) }}>{draftCount} 份待处理草稿</a>}
           </>}
         </div>
@@ -92,11 +93,13 @@ export function SkillsPage(common: Common) {
           <button className="text-button" onClick={() => common.navigate('settings')}>配置</button>
         </div>
       </div>
-      {common.skillsLoading ? <Loading label="正在读取 Skill 库…" /> : common.skillsError && !common.skills.length ? <LoadError message={common.skillsError} retry={common.refresh} /> : visible.length ? <TableScroll compact tall={pageSize > 20} label="Skill 搜索结果"><table className="skills-table" role="table"><thead><tr><th>Skill</th><th>最新版本</th><th>启用案例</th><th>案例状态</th><th className="align-right">操作</th></tr></thead><tbody>{visible.slice(currentPage * pageSize, (currentPage + 1) * pageSize).map(skill => <tr key={skill.id} className={selected === skill.id ? 'selected' : ''} onClick={() => viewSkill(skill.id)}><td className="skill-name"><button className="row-title" title={skill.name} onClick={() => viewSkill(skill.id)}>{skill.name}</button></td><td className="skill-version" title={`修订 ${skill.latest_revision}`}><span className="mobile-field-label" aria-hidden="true">版本</span>{skill.declared_version || `修订 ${skill.latest_revision}`}</td><td className="skill-cases"><span className="mobile-field-label" aria-hidden="true">启用案例</span>{skill.active_version_id ? skill.active_validation?.cases?.length || 0 : '—'}</td><td className="skill-state"><Badge value={skill.active_version_id ? 'ENABLED' : Number(skill.set_count) ? 'DRAFT' : 'NOT_PREPARED'} /></td><td className="align-right skill-actions"><Button variant="link" aria-label={`${skill.name} 详情`} onClick={event => { event.stopPropagation(); viewSkill(skill.id) }}>详情</Button>{skill.default_set_id && skill.active_version_id && <a className="text-link" target="_blank" rel="noopener noreferrer" href={routeHash('sets', { setId: skill.default_set_id })} onClick={event => event.stopPropagation()}>案例</a>}<Button variant="link" onClick={event => { event.stopPropagation(); begin(skill) }}>{skill.active_version_id ? '评测' : Number(skill.set_count) ? '维护' : '准备案例'}</Button></td></tr>)}</tbody></table></TableScroll> : <Empty title={query ? '没有找到匹配的 Skill' : '添加第一个 Skill'} description={query ? '换个关键词试试。' : '上传包含 SKILL.md 的 ZIP 或目录，也可以先体验合成示例。'}>{query ? <Button variant="link" onClick={() => setQuery('')}>清除搜索</Button> : <Button busy={busy} onClick={async () => {
+      {paging.loading ? <Loading label="正在读取 Skill 库…" /> : paging.error && !visible.length ? <LoadError message={paging.error} retry={common.refresh} /> : visible.length ? <TableScroll compact tall={pageSize > 20} label="Skill 搜索结果"><table className="skills-table" role="table"><thead><tr><th>Skill</th><th>最新版本</th><th>启用案例</th><th>案例状态</th><th className="align-right">操作</th></tr></thead><tbody>{visible.map(skill => <tr key={skill.id} className={selected === skill.id ? 'selected' : ''} onClick={() => viewSkill(skill.id)}><td className="skill-name"><button className="row-title" title={skill.name} onClick={() => viewSkill(skill.id)}>{skill.name}</button></td><td className="skill-version" title={`修订 ${skill.latest_revision}`}><span className="mobile-field-label" aria-hidden="true">版本</span>{skill.declared_version || `修订 ${skill.latest_revision}`}</td><td className="skill-cases"><span className="mobile-field-label" aria-hidden="true">启用案例</span>{skill.active_version_id ? skill.case_count ?? 0 : '—'}</td><td className="skill-state"><Badge value={skill.active_version_id ? 'ENABLED' : Number(skill.set_count) ? 'DRAFT' : 'NOT_PREPARED'} /></td><td className="align-right skill-actions"><Button variant="link" aria-label={`${skill.name} 详情`} onClick={event => { event.stopPropagation(); viewSkill(skill.id) }}>详情</Button>{skill.default_set_id && skill.active_version_id && <a className="text-link" target="_blank" rel="noopener noreferrer" href={routeHash('sets', { setId: skill.default_set_id })} onClick={event => event.stopPropagation()}>案例</a>}<Button variant="link" onClick={event => { event.stopPropagation(); begin(skill) }}>{skill.active_version_id ? '评测' : Number(skill.set_count) ? '维护' : '准备案例'}</Button></td></tr>)}</tbody></table></TableScroll> : <Empty title={query ? '没有找到匹配的 Skill' : '添加第一个 Skill'} description={query ? '换个关键词试试。' : '上传包含 SKILL.md 的 ZIP 或目录，也可以先体验合成示例。'}>{query ? <Button variant="link" onClick={() => setQuery('')}>清除搜索</Button> : <Button busy={busy} onClick={async () => {
         try { const response = await fetch('/api/examples/label-text.zip'); if (!response.ok) throw new Error('示例暂时无法读取'); await upload({ files: [new File([await response.blob()], 'label-text.zip')], directory: false }) } catch (error) { common.notify(message(error), true) }
       }}>添加示例</Button>}</Empty>}
-      <Pagination label="Skills 分页" total={common.skillsLoading ? undefined : visible.length} page={currentPage} pageSize={pageSize} onPage={setPage} onPageSize={paging.setPageSize} disabled={common.skillsLoading} />
+      <Pagination label="Skills 分页" total={paging.total} page={currentPage} pageSize={pageSize} onPage={setPage} onPageSize={paging.setPageSize} disabled={paging.loading} />
     </section>
+    {paging.error && visible.length > 0 && <LoadError message={paging.error} retry={common.refresh} />}
+    {selected && !current && detail.error && <LoadError message={detail.error} retry={common.refresh} />}
     {current && <Dialog drawer="regular" title="Skill 详情" onClose={() => { setSelected(''); setUploadError('') }}><section className="skill-detail"><div className="panel-head"><div><h2>{current.name}</h2>{current.description && <p className="muted wrap-text">{current.description}</p>}</div><Button variant="link" onClick={() => { setUploadTarget(current.id); zip.current?.click() }}>新增版本</Button></div>{uploadError && uploadTarget === current.id && <p id="skill-upload-error" className="field-error" role="alert">{uploadError}</p>}
       {detail.loading ? <Loading label="正在读取版本与评测集…" /> : detail.error ? <LoadError message={detail.error} retry={common.refresh} /> : <div className="skill-detail-grid"><div><div className="field"><span>Skill 版本</span><ChoiceSelect aria-label="Skill 版本" value={versionId} onValueChange={value => setVersionId(value)}>{versions.map(version => <option value={version.id} key={version.id}>{version.declared_version || '本地版本'} · 修订 {version.revision}</option>)}</ChoiceSelect></div>{chosen && <a className="text-link" href={`/api/skill-versions/${chosen.id}/download`}>下载</a>}</div>
         <div className="suite-summary"><div className="field"><span>本次评测集</span>{suites.length ? <ChoiceSelect aria-label="本次评测集" value={suite?.id || ''} onValueChange={value => setSuiteId(value)}>{suites.map(item => <option key={item.id} value={item.id}>{item.name}{item.id === current.default_set_id ? ' · 默认' : ''}{item.active_version_id ? '' : ' · 待启用'}</option>)}</ChoiceSelect> : <strong>尚未准备案例</strong>}</div><p className="muted">{selectedSkill?.active_version_id ? `${selectedSkill?.active_validation?.cases?.length || 0} 个启用案例，逐一执行。` : Number(current.set_count) ? '已有草稿或保存版本，启用后即可评测。' : '先生成案例草稿，或上传已有评测集。'}</p>{suite?.id === current.default_set_id && current.active_source_skill_version_id && chosen && current.active_source_skill_version_id !== chosen.id && <p className="small-note">当前案例基于较早的 Skill 版本，可以继续复用。</p>}</div>

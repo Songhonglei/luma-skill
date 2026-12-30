@@ -146,7 +146,7 @@ def test_task_detail_and_list_explain_queue_waiting_and_clear_it_after_claim(adm
     with admin.app.state.database.connection() as connection:
         connection.execute("UPDATE workers SET last_seen=now()-interval '1 minute' WHERE id=%s",
                            (registered['worker_id'],))
-    waiting('等待匹配连接与版本的 Worker')
+    waiting('暂无在线 Worker')
     response = admin.post('/api/worker/heartbeat', json={'capabilities': CAPABILITIES}, headers=authorization)
     assert response.status_code == 200
     waiting('排队中')
@@ -313,3 +313,61 @@ def test_task_filters_apply_before_pagination_and_keep_result_semantics(admin):
     assert admin.get('/api/tasks?verdict=invalid').status_code == 422
     assert admin.get('/api/tasks?since=2026-11-04T00:00:00').status_code == 422
     assert admin.get('/api/tasks', params={"since": boundary, "until": boundary}).status_code == 422
+
+
+def test_directory_filters_before_pagination_and_preserves_empty_skills(admin):
+    uploaded, saved = resource(admin)
+    with admin.app.state.database.connection() as connection:
+        connection.execute("""INSERT INTO skills(id,name,description)
+            SELECT gen_random_uuid(), 'Skill ' || k, 'description ' || k FROM generate_series(1,125) k""")
+        connection.execute("INSERT INTO evaluation_sets(id,skill_id,name) VALUES(%s,%s,'备用草稿')",
+                           (uuid4(), uploaded["skill"]["id"]))
+    directory = admin.get("/api/directory?view=sets&limit=20&offset=120").json()
+    assert directory["total"] == 127 and directory["skills"] == 126
+    assert len(directory["items"]) == 7
+    assert admin.get("/api/directory?view=sets&status=pending").json()["total"] == 126
+    assert admin.get("/api/directory?view=sets&status=drafts").json()["total"] == 0
+    assert admin.post(f"/api/sets/{saved['set_id']}/drafts", json={}).is_success
+    assert admin.get("/api/directory?view=sets&status=drafts").json()["total"] == 1
+    assert admin.get("/api/directory?view=sets&query=备用").json()["total"] == 1
+    page = admin.get("/api/directory?view=skills&query=DESCRIPTION%20125").json()
+    assert page["total"] == 1 and page["items"][0]["skill"]["name"] == "Skill 125"
+    assert page["ready"] == 1
+    assert admin.get("/api/directory?view=sets&status=active").json()["items"][0]["key"] == saved["set_id"]
+
+
+def test_ledger_comparison_and_history_projection(admin):
+    from backend.quality import index_history
+
+    _, auth, uploaded, _ = ready(admin)
+    original = task(admin, uploaded)
+    first = claim(admin, auth)
+    assert complete(admin, auth, first).is_success
+    source = {"SKILL.md": PackageFile(b"---\nname: queue-fixture\ndescription: changed\n---\nReply OK.")}
+    new = admin.post("/api/skills/import", files={"file": ("new.zip", pack_zip(source))},
+                     data={"skill_id": uploaded["skill"]["id"]}).json()
+    current = task(admin, new)
+    second = claim(admin, auth)
+    assert complete(admin, auth, second).is_success
+    url = f"/api/tasks/{current['id']}/compare"
+    comparison = admin.get(url).json()
+    assert comparison["previous"]["id"] == original["id"]
+    assert comparison["rows"][0]["after"] == "PASSED"
+    assert admin.get(url, params={"baseline": str(uuid4())}).status_code == 404
+    stats = admin.get("/api/tasks?compact=true&paginated=true&limit=1").json()
+    assert stats["stats"]["passed"] == 2 and stats["stats"]["skills"] == 1
+    assert stats["trend"][0]["total"] == 2
+    assert "summary" not in stats["items"][0] and stats["items"][0]["input"]["case_count"] == 1
+    # Reproduce an old inconsistent verdict, then simulate an upgrade twice.
+    with admin.app.state.database.connection() as connection:
+        connection.execute("""UPDATE attempts SET summary=jsonb_set(summary-'quality_version',
+            '{cases,0,raw,grading,assertion_results,0,skipped}','true') WHERE id=%s""", (first["attempt_id"],))
+        connection.execute("UPDATE tasks SET summary=a.summary FROM attempts a WHERE tasks.current_attempt_id=a.id")
+        connection.execute("DELETE FROM evaluation_outcomes")
+        index_history(connection)
+        index_history(connection)
+        assert connection.execute("SELECT verdict FROM tasks WHERE id=%s", (original["id"],)).fetchone()["verdict"] == "PASSED"
+    page = admin.get("/api/tasks?paginated=true&compact=true&outcome=REVIEW").json()
+    assert page["total"] == 1 and page["stats"]["passed"] == 1
+    assert admin.get(url).json()["options"] == []
+    assert admin.get("/api/tasks/" + original["id"]).json()["summary"]["outcome"] == "REVIEW"

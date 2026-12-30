@@ -4,6 +4,8 @@ from pathlib import Path
 from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool
 
+from backend.quality import index_history
+
 
 class Database:
     def __init__(self, url: str):
@@ -19,6 +21,7 @@ class Database:
                 if current and current > 1:
                     raise RuntimeError("数据库版本高于当前程序，请升级程序；没有改动数据")
             connection.execute(Path(__file__).with_name("schema.sql").read_text())
+            index_history(connection)
 
     @contextmanager
     def connection(self):

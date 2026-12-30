@@ -7,8 +7,13 @@ export function readRoute(hash: string): WorkspaceRoute {
   const [path, query] = hash.replace(/^#/, '').split('?')
   const parts = path.split('/')
   const page = (pages.includes(parts[0]) ? parts[0] : 'skills') as Page
-  if (page !== 'sets') return { page, selection: {} }
   const params = new URLSearchParams(query)
+  if (page === 'tasks' && identifier(parts[1])) {
+    const id = identifier(parts[1])
+    const attemptId = identifier(params.get('attempt'))
+    return { page, selection: parts[2] === 'compare' ? { compareId: id, attemptId } : { taskId: id, attemptId } }
+  }
+  if (page !== 'sets') return { page, selection: {} }
   const filter = params.get('filter')
   let setId: string | undefined
   try { setId = parts[1] ? identifier(decodeURIComponent(parts[1])) : undefined } catch { /* Invalid links return to the directory. */ }
@@ -17,6 +22,10 @@ export function readRoute(hash: string): WorkspaceRoute {
     skillId: identifier(params.get('skill')), action: params.get('action') === 'import' ? 'import' : undefined } }
 }
 export function routeHash(page: Page, selection: Selection = {}) {
+  if (page === 'tasks' && (selection.taskId || selection.compareId)) {
+    const attempt = selection.attemptId ? `?attempt=${selection.attemptId}` : ''
+    return `#tasks/${selection.compareId || selection.taskId}${selection.compareId ? '/compare' : ''}${attempt}`
+  }
   if (page !== 'sets') return `#${page}`
   const params = new URLSearchParams()
   if (selection.setVersionId && selection.setsView !== 'history') params.set('version', selection.setVersionId)

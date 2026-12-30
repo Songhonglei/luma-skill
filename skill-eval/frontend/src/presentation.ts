@@ -6,6 +6,7 @@ const states: Record<string, [string, Tone]> = {
   CANCEL_REQUESTED: ['停止中', 'warm'], CANCELLED: ['已停止', 'muted'],
   SUCCEEDED: ['已完成', 'good'], COMPLETED: ['已结束', 'muted'],
   INTERRUPTED: ['已中断', 'bad'], EXPIRED: ['已中断', 'bad'],
+  ERROR: ['执行异常', 'bad'], REVIEW: ['待确认', 'warm'],
   PASSED: ['全部通过', 'good'], FAILED: ['未通过', 'bad'], INCOMPLETE: ['未完成', 'warm'],
   DRAFT: ['草稿', 'warm'], SAVED: ['已保存', 'muted'], ENABLED: ['已启用', 'good'], ARCHIVED: ['已归档', 'muted'],
   ONLINE: ['在线', 'good'], OFFLINE: ['离线', 'muted'], REVOKED: ['已撤销', 'muted'],

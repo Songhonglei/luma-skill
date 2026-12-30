@@ -8,6 +8,8 @@ import type { Common, EditorFile, EditorView, Files, SetVersion, Validation } fr
 import { browserFile, conflictingAttachmentNames } from './editorFiles'
 import { canEditCase, formDocument, mapping } from './editorYaml'
 import { shouldSyncVersion } from './editorState'
+import { Coverage } from './Coverage'
+import { Preview } from './Preview'
 import { CaseReview } from './CaseReview'
 
 const textFile = (content: string): EditorFile => ({ encoding: 'utf-8', content, mode: 0o644 })
@@ -163,7 +165,8 @@ export function CaseEditor({ version: initial, common, onVersion, active, onDirt
     {activationError && !active && <div className="notice error activation-notice" role="alert">
       <strong>版本已保存，启用失败</strong><span>{activationError}</span>
     </div>}
-    <fieldset className="editor-content" aria-label="案例内容" disabled={!!busy}>
+    <Coverage files={files} revision={version.source_skill_revision} locate={openSource}/>
+    <fieldset className="editor-content"  aria-label="案例内容" disabled={!!busy}>
     <div className="segmented"><button aria-pressed={mode === 'form'} className={mode === 'form' ? 'active' : ''} onClick={() => setMode('form')}>{readonly ? '案例' : '案例表单'}</button><button aria-pressed={mode === 'source'} className={mode === 'source' ? 'active' : ''} onClick={() => setMode('source')}>源码与附件</button></div>
     {mode === 'form' ? <div className="case-layout">
       <div className="mobile-case-nav">
@@ -182,8 +185,7 @@ export function CaseEditor({ version: initial, common, onVersion, active, onDirt
       {!canForm ? <div className="callout">{readonly ? '此案例请查看源码。' : '此案例需在源码中编辑。'}<Button variant="link" onClick={() => openSource(selected)}>查看源码</Button></div> : readonly ? <article className="readonly-case">
         <h3>{String(item.title || '未命名案例')}</h3>
         <code className="muted">{String(item.id || selected.split('/').pop())}</code>
-        <h4>输入与任务</h4>
-        <div className="case-content-text">{String(item.input?.prompt ?? '') || '空文本'}</div>
+        <Preview key={selected} title="输入与任务" value={item.input?.prompt} notify={common.notify}/>
         {must.length > 0 && <details className="precondition-options" key={selected}>
           <summary>前置条件 <span>{must.length} 项</span></summary>
           <p className="muted">不满足时，后续判分不执行。</p>
