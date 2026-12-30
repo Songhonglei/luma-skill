@@ -1369,15 +1369,13 @@ public class SkillPublishService {
     }
 
     private byte[] rewriteSkillMdVersion(byte[] content, String targetVersion) {
-        String skillMdContent = new String(content);
-        SkillMetadata metadata = skillMetadataParser.parse(skillMdContent);
-        Map<String, Object> frontmatter = new LinkedHashMap<>(metadata.frontmatter());
-        frontmatter.put("version", targetVersion);
+        String skillMdContent = new String(content, java.nio.charset.StandardCharsets.UTF_8);
+        SkillMetadata metadata = skillMetadataParser.parseForRerelease(skillMdContent, targetVersion);
         String rewritten = "---\n"
-                + new Yaml().dump(frontmatter).trim()
+                + new Yaml().dump(metadata.frontmatter()).trim()
                 + "\n---\n"
                 + metadata.body();
-        return rewritten.getBytes();
+        return rewritten.getBytes(java.nio.charset.StandardCharsets.UTF_8);
     }
 
     private List<Map<String, Object>> buildManifest(List<PackageEntry> entries) {

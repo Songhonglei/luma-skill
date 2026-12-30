@@ -206,6 +206,12 @@ spec:
                 configMapKeyRef:
                   name: skillhub-config
                   key: skill-scanner-read-timeout
+            - name: SKILLHUB_SECURITY_STREAM_MAX_UNAVAILABLE_AGE
+              valueFrom:
+                configMapKeyRef:
+                  name: skillhub-config
+                  key: skill-scan-max-unavailable-age
+                  optional: true
             - name: SKILLHUB_SCAN_STREAM_RECLAIM_MIN_IDLE
               valueFrom:
                 configMapKeyRef:

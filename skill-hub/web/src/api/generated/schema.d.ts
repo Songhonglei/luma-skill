@@ -11242,6 +11242,10 @@ export interface components {
             withoutReviewer?: number;
             /** Format: int64 */
             scanFailed?: number;
+            /** Format: int64 */
+            scanTimeout?: number;
+            /** Format: int64 */
+            scanTimeoutSeconds?: number;
         };
         ApiResponseAdminAlertSummaryResponse: {
             /** Format: int32 */
@@ -23577,7 +23581,7 @@ export interface operations {
             };
             header?: never;
             path: {
-                category: "WAITING_OVER_DAY" | "WITHOUT_REVIEWER" | "SCAN_FAILED";
+                category: "WAITING_OVER_DAY" | "WITHOUT_REVIEWER" | "SCAN_FAILED" | "SCAN_TIMEOUT";
             };
             cookie?: never;
         };

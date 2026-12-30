@@ -660,3 +660,10 @@ Parts:
 生成两份独立的 OpenAPI spec：
 - `openapi-native.json`：skillhub Native API，用于前端 SDK 生成
 - `openapi-compat-clawhub.json`：ClawHub 兼容层 API，用于兼容性测试和文档
+
+
+## ClawHub 兼容接口的操作结果
+
+通过身份和权限校验后，兼容接口的删除与恢复请求（`DELETE /api/v1/skills/{canonicalSlug}`、`POST /api/v1/skills/{canonicalSlug}/undelete`）返回 HTTP 501。技能生命周期操作请使用 Luma 的管理入口。客户端须保留原记录并展示服务端提示。
+
+读取技能详情时，只有当前公开版本已发布且各项有效扫描均已完成并通过，才返回 `clean`。尚无扫描依据或仍在处理中时返回 `pending`。扫描执行失败时返回 `blocked` 和原因 `scan_failed`，不标记为已检出恶意内容。

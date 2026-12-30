@@ -225,16 +225,16 @@ CLI 按以下逻辑确定安装位置：
 | `codex` | `<project>/.codex/skills/` | `~/.codex/skills/` |
 | `cursor` | `<project>/.cursor/skills/` | `~/.cursor/skills/` |
 | `dsh`（DeepSeek Harness） | `<project>/.dsh/skills/` | `~/.dsh/skills/` |
-| `github-copilot` | `<project>/.github-copilot/skills/` | `~/.github-copilot/skills/` |
+| `github-copilot` | `<project>/.github/skills/` | `~/.copilot/skills/` |
 | `gemini-cli` | `<project>/.gemini/skills/` | `~/.gemini/skills/` |
-| `windsurf` | `<project>/.windsurf/skills/` | `~/.windsurf/skills/` |
+| `windsurf` | `<project>/.windsurf/skills/` | `~/.codeium/windsurf/skills/` |
 | `kiro-cli` | `<project>/.kiro/skills/` | `~/.kiro/skills/` |
 | `roo` | `<project>/.roo/skills/` | `~/.roo/skills/` |
 | `trae` | `<project>/.trae/skills/` | `~/.trae/skills/` |
 | `trae-cn` | `<project>/.trae-cn/skills/` | `~/.trae-cn/skills/` |
 | `openhands` | `<project>/.openhands/skills/` | `~/.openhands/skills/` |
 | `openclaw` | `<project>/.openclaw/skills/` | `~/.openclaw/skills/` |
-| `opencode` | `<project>/.opencode/skills/` | `~/.opencode/skills/` |
+| `opencode` | `<project>/.opencode/skills/` | `~/.config/opencode/skills/` |
 | `kilo` | `<project>/.kilo/skills/` | `~/.kilo/skills/` |
 | `pi`（Pi） | `<project>/.pi/skills/` | `~/.pi/agent/skills/` |
 | `zcode` | `<project>/.zcode/skills/` | `~/.zcode/skills/` |
@@ -296,6 +296,17 @@ skillhub sync push --namespace team --all --dry-run
 ## 本地管理
 
 ### 查看已安装技能
+
+CLI 0.3.5 起，`list --dir ./skills` 按目录边界筛选，支持相对路径。命令只读本地库存和文件，按所选实例显示结果。
+
+| 状态 | 含义 |
+| --- | --- |
+| `ok` | 本地文件与安装时记录的版本、指纹一致 |
+| `modified` | 有本地改动。查看 JSON 中的 `changedFiles`，升级前先保留修改 |
+| `missing` | 技能目录或入口文件缺失 |
+| `unverified` | 缺少校验依据、记录冲突或文件不可读。检查 JSON 中的 `reason` |
+
+旧版 Copilot、OpenCode 和 Windsurf 可能使用了旧目录。看到 `migrationHint` 时，先备份本地改动，再按上表中的新位置重新安装。确认 Agent 能发现技能后再清理旧目录。
 
 ```bash
 # 列出所有已安装技能

@@ -99,6 +99,8 @@ public class JdbcGithubOfficialDiscoveryRepository implements GithubOfficialDisc
                 (Long) result.getObject("seed_repository_id")), configuration.namespaceId(), Timestamp.from(now), maxQueries);
         Instant cutoff = now.truncatedTo(ChronoUnit.SECONDS);
         int queued = 0;
+        // Official task leases use the database clock. Work selected as due must be
+        // claimable immediately, even if the scheduler host runs ahead of PostgreSQL.
         for (QueryProgress progress : due) {
             Instant since = progress.coveredUntil() == null || "HISTORY_RECHECK".equals(progress.definition().cadence()) ? Instant.EPOCH
                     : progress.coveredUntil().minus(Duration.ofHours(1)).truncatedTo(ChronoUnit.SECONDS);
@@ -127,10 +129,10 @@ public class JdbcGithubOfficialDiscoveryRepository implements GithubOfficialDisc
                 jdbc.update("DELETE FROM github_discovery_task_hit WHERE task_id = ?", taskId);
                 jdbc.update("""
                         UPDATE github_sync_task SET status = 'QUEUED', snapshot_json = ?::jsonb,
-                            due_at = ?, retry_at = NULL, completed_at = NULL, lease_token_hash = NULL,
+                            due_at = clock_timestamp(), retry_at = NULL, completed_at = NULL, lease_token_hash = NULL,
                             lease_expires_at = NULL, leased_by = NULL, official_pause_reason = NULL, updated_at = ?
                         WHERE id = ?
-                        """, snapshot.toString(), Timestamp.from(now), Timestamp.from(now), taskId);
+                        """, snapshot.toString(), Timestamp.from(now), taskId);
                 jdbc.update("""
                         UPDATE github_sync_run SET status = 'QUEUED', finished_at = NULL
                         WHERE id = (SELECT run_id FROM github_sync_task WHERE id = ?)
@@ -145,7 +147,7 @@ public class JdbcGithubOfficialDiscoveryRepository implements GithubOfficialDisc
                             INSERT INTO github_sync_task
                                 (id, run_id, namespace_id, kind, status, dedupe_key, priority, snapshot_json,
                                  due_at, created_at, updated_at, required_capabilities, official_query_id)
-                            VALUES (?, ?, ?, 'DISCOVERY', 'QUEUED', ?, 10, ?::jsonb, ?, ?, ?, ?, ?)
+                            VALUES (?, ?, ?, 'DISCOVERY', 'QUEUED', ?, 10, ?::jsonb, clock_timestamp(), ?, ?, ?, ?)
                             """);
                     statement.setObject(1, taskId);
                     statement.setObject(2, runId);
@@ -154,9 +156,8 @@ public class JdbcGithubOfficialDiscoveryRepository implements GithubOfficialDisc
                     statement.setString(5, snapshot.toString());
                     statement.setTimestamp(6, Timestamp.from(now));
                     statement.setTimestamp(7, Timestamp.from(now));
-                    statement.setTimestamp(8, Timestamp.from(now));
-                    statement.setArray(9, connection.createArrayOf("text", capabilities.toArray()));
-                    statement.setObject(10, progress.id());
+                    statement.setArray(8, connection.createArrayOf("text", capabilities.toArray()));
+                    statement.setObject(9, progress.id());
                     return statement;
                 });
                 jdbc.update("UPDATE github_sync_task SET lease_generation = ? WHERE id = ?", work.generation(), taskId);

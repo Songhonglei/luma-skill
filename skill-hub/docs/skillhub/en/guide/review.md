@@ -26,7 +26,11 @@ Submitting a query returns to page one. Applied settings and pagination remain i
 
 ## Check alerts
 
-Super administrators can open **Administration → Alerts** and select a card to see requests pending for over 24 hours, requests with no eligible reviewer, or skill versions with a failed scan. Use the submitter and contact columns to follow up, assign an eligible reviewer, or investigate the scan. One pending request can appear in both review categories. Counts and details refresh every 5 minutes while the page is visible. Return to the page or select Refresh to update them immediately.
+Super administrators can open **Administration → Alerts** and select a card for reviews pending over 24 hours, requests without an eligible reviewer, failed scans, or scan timeouts. Use the contact column to follow up. A review can appear in both review categories. The page refreshes every five minutes while visible. Return to the page or select **Refresh** to update immediately.
+
+A timeout means the current scan has not returned a result within the configured window. Ask the scan operator to check the queue and scanner. A retry starts a new window. Completion clears the timeout. A failed scan has a recorded execution error. Investigate the cause before retrying. Neither alert is a malware verdict.
+
+The default window is one hour. Set `SKILLHUB_SECURITY_STREAM_MAX_UNAVAILABLE_AGE` in Compose or `skill-scan-max-unavailable-age` in Kustomize, for example `PT1H`. This setting also controls the recovery window for an unavailable scanner.
 
 ## Inspect Content and Submit a Decision
 

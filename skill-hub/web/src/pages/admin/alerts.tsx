@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Clock3, RefreshCw, ScanLine, UserX } from 'lucide-react'
+import { Clock3, Hourglass, RefreshCw, ScanLine, UserX } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { fetchJson } from '@/api/client'
@@ -21,6 +21,7 @@ const METRICS = [
   { category: 'WAITING_OVER_DAY', count: 'waitingOverDay', icon: Clock3 },
   { category: 'WITHOUT_REVIEWER', count: 'withoutReviewer', icon: UserX },
   { category: 'SCAN_FAILED', count: 'scanFailed', icon: ScanLine },
+  { category: 'SCAN_TIMEOUT', count: 'scanTimeout', icon: Hourglass },
 ] as const satisfies ReadonlyArray<{ category: AlertCategory; count: keyof AlertSummary; icon: typeof Clock3 }>
 
 const PAGE_SIZE = 20
@@ -51,7 +52,15 @@ export function AdminAlertsPage() {
     ),
   })
   const detailTitle = t(`adminAlerts.categories.${category}.title`)
-  const timeLabel = t(category === 'SCAN_FAILED' ? 'adminAlerts.failedAt' : 'adminAlerts.submittedAt')
+  const timeLabel = t(`adminAlerts.categories.${category}.timeLabel`, { defaultValue: t('adminAlerts.submittedAt') })
+  const timeout = summary.data?.scanTimeoutSeconds
+  const description = category === 'SCAN_TIMEOUT' && timeout
+    ? t('adminAlerts.timeoutHelp', {
+        duration: timeout % 60 === 0
+          ? t('adminAlerts.minutes', { count: timeout / 60 })
+          : t('adminAlerts.seconds', { count: timeout }),
+      })
+    : t(`adminAlerts.categories.${category}.description`)
   const rows = detail.data?.items ?? []
   const totalPages = Math.ceil((detail.data?.total ?? 0) / PAGE_SIZE)
   const lastRefresh = Math.min(summary.dataUpdatedAt, detail.dataUpdatedAt)
@@ -92,7 +101,7 @@ export function AdminAlertsPage() {
           </p>
         )}
       </div>
-      <div className="grid grid-cols-3 gap-2 sm:gap-3">
+      <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
         {METRICS.map(({ category: metric, count, icon: Icon }) => {
           const value = summary.data?.[count]
           const selected = category === metric
@@ -132,7 +141,7 @@ export function AdminAlertsPage() {
       <Card id="admin-alert-details" aria-labelledby="admin-alert-details-title">
         <div className="space-y-1 p-4">
           <h2 id="admin-alert-details-title" className="font-semibold">{detailTitle}</h2>
-          <p className="text-sm text-muted-foreground">{t(`adminAlerts.categories.${category}.description`)}</p>
+          <p className="text-sm text-muted-foreground">{description}</p>
         </div>
         {detail.isPending ? (
           <p role="status" className="p-4 text-sm text-muted-foreground">{t('adminAlerts.loading')}</p>

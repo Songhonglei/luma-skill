@@ -46,7 +46,7 @@ Browse and search from the home page. Open a skill to see its versions, files, a
 
 See [Operating modes](docs/skillhub/en/guide/operating-modes.md) for mode selection and downgrade impact. Submitters track requests in **Console → Requests and Reviews → My Requests**. Reviewers open the **Review Center** to review submissions or accept a skill transfer.
 
-Super administrators can open **Administration → Alerts** to find overdue reviews, items without eligible reviewers, and failed scans. Select a metric to see the affected items and who to contact. The page refreshes every five minutes while visible and can also be refreshed manually. [Review and exception alerts](docs/skillhub/en/guide/review.md)
+Super administrators can open **Administration → Alerts** to find overdue reviews, items without eligible reviewers, failed scans, and scan timeouts. Select a metric to see the affected items and who to contact. The page refreshes every five minutes while visible and can also be refreshed manually. [Review and exception alerts](docs/skillhub/en/guide/review.md)
 
 ## Install
 

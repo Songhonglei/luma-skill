@@ -82,8 +82,10 @@ class GithubSyncPathMoveReviewTransactionTest {
         Fixture fixture = fixture();
         decide(fixture, "REJECTED");
         move(fixture, move);
+        // The API host can run ahead of the database that timestamps newly acquired packages.
+        Instant applicationTime = Instant.now().plusSeconds(5);
         Boolean requested = new TransactionTemplate(transactions).execute(tx -> publications.requestRejectedRetry(
-                fixture.namespaceId(), fixture.sourceId(), "new/skill", Instant.now()));
+                fixture.namespaceId(), fixture.sourceId(), "new/skill", applicationTime));
         assertThat(requested).isTrue();
         assertThat(jdbc.queryForObject("SELECT retry_requested_at IS NOT NULL FROM github_source_skill_binding WHERE skill_id=?", Boolean.class, fixture.skillId())).isTrue();
         assertThat(publications.currentTarget(claimFor(fixture.moved())).retryRequested()).isFalse();

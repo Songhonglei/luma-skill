@@ -16,7 +16,6 @@ import java.util.concurrent.*;
 import java.util.concurrent.atomic.*;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
-import org.springframework.context.event.ContextClosedEvent;
 import org.springframework.core.env.MapPropertySource;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
@@ -64,7 +63,7 @@ class NotificationEmailSchedulingIsolationTest {
                 .thenReturn(Map.of(NotificationCategory.REVIEW, NotificationEmailMode.IMMEDIATE));
         when(eligibility.eligible(any())).thenReturn(true);
         CountDownLatch smtpStarted = new CountDownLatch(1), cleanupStarted = new CountDownLatch(1);
-        CountDownLatch release = new CountDownLatch(1), closing = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1), dispatchStopped = new CountDownLatch(1);
         AtomicReference<String> smtpThread = new AtomicReference<>(), cleanupThread = new AtomicReference<>();
         AtomicBoolean releaseTimedOut = new AtomicBoolean();
         NotificationEmailSender sender = (a, b, c, d, e) -> {
@@ -87,7 +86,14 @@ class NotificationEmailSchedulingIsolationTest {
             return 0;
         });
         var dispatcher = new NotificationEmailDispatcher(repository, policy, recipients, preferences, eligibility,
-                sender, new NotificationEmailDeliveryProperties(), Clock.fixed(now, ZoneOffset.UTC), manager);
+                sender, new NotificationEmailDeliveryProperties(), Clock.fixed(now, ZoneOffset.UTC), manager) {
+            @Override
+            public void stop() {
+                super.stop();
+                // A separate close listener may run before the scheduler receives the event.
+                dispatchStopped.countDown();
+            }
+        };
         var ordinary = new OrdinaryScheduledWork();
         var context = new AnnotationConfigApplicationContext();
         context.getEnvironment().getPropertySources().addFirst(new MapPropertySource("fixture",
@@ -98,10 +104,6 @@ class NotificationEmailSchedulingIsolationTest {
         context.registerBean(OrdinaryScheduledWork.class, () -> ordinary);
         context.register(AuthoringExecutorConfig.class, AuthoringProperties.class, SchedulingConfig.class,
                 NotificationEmailExecutorConfig.class, NotificationEmailDeliveryScheduler.class);
-        context.addApplicationListener(event -> {
-            if (event instanceof ContextClosedEvent)
-                closing.countDown();
-        });
         try {
             context.refresh();
             var scheduler = context.getBean(NotificationEmailDeliveryScheduler.class);
@@ -128,7 +130,7 @@ class NotificationEmailSchedulingIsolationTest {
             verify(repository, times(1)).cleanup(any(), any());
             try (var closer = Executors.newSingleThreadExecutor()) {
                 var closed = closer.submit(context::close);
-                assertThat(closing.await(3, TimeUnit.SECONDS)).isTrue();
+                assertThat(dispatchStopped.await(3, TimeUnit.SECONDS)).isTrue();
                 release.countDown();
                 closed.get(5, TimeUnit.SECONDS);
             }

@@ -15,12 +15,51 @@
 - **Client verification.** Luma CLI reused a saved instance in a new process and installed an exact version. DSH host Web `0.2.1-rc.3` and plugin `0.6.4` built from Luma source passed saved settings, restart, and versioned installation checks. ClawHub `0.23.3` passed the current-version flow. Use Luma CLI for historical versions. See [Client setup and acceptance](client-acceptance-en.md).
 - **Python client.** [PyPI 0.1.2](https://pypi.org/project/luma-skill-hub-client/0.1.2/) fixes HTTP 403 after checking identity and submitting on the same client, keeps the instance URL fixed per client, preserves errors for exact versions, and replaces destination files after downloads complete. The tested artifacts passed submission, historical version, and credential isolation checks against two isolated instances. Public artifact checksums match the tested artifacts.
 
-## Next phase
+## v1.5.6 stability candidate
 
-| Priority | Work | Completion criteria |
+See [GitHub Releases](https://github.com/Songhonglei/luma-skill/releases) for published artifacts. These changes adapt individual fixes to Luma v1.5.5.
+
+| Source | Change | Acceptance checks |
 | --- | --- | --- |
-| P1 | Enterprise pilot | Deploy and restore using the enterprise's actual registry, database, storage, and backups. Measure recovery time, verify permissions, historical ZIPs, and review records, then publish and download a new version. Verify enterprise SSO, business email, and installation in the target Agent. |
+| [#1255](https://github.com/iflytek/skillhub/pull/1255) · [#1271](https://github.com/iflytek/skillhub/pull/1271) | CLI 0.3.5 checks directory boundaries and installed files | Relative and absolute filters return the same items and exclude sibling directories with a common prefix. Verify legacy metadata, external inventory, hidden file edits, missing entries, and unavailable evidence. |
+| [#1275](https://github.com/iflytek/skillhub/pull/1275) | Correct Copilot, OpenCode, and Windsurf locations | Check user and project paths separately. Show migration guidance for older records and retain local edits. |
+| [#1186](https://github.com/iflytek/skillhub/pull/1186) | Validate new version strings and correct ClawHub responses | Authorized callers receive 501 for unsupported delete and restore operations. A clean verdict requires a published version and successful active scans. Historical versions remain readable. |
+| [#1159](https://github.com/iflytek/skillhub/pull/1159) | Recover Redis consumer groups, back off repeated failures, and show scan timeouts | Process queued and new work after recovery. Count time from the current attempt, reset on retry, and clear on completion. |
+| Luma regression tests | Use database time for GitHub retries and immediately available work | When the application clock runs ahead, newly queued work can be claimed, old acquisitions cannot count as retries, and resume retains the checkpoint. |
 
-## Deferred
+Review each upstream PR for prerequisites, migrations, permissions, and tests. Preserve Luma's single global skill identity, recipient-confirmed space transfers, three operating modes, and self-hosted entry points. Upstream V127–V132 already overlap with Luma migration numbers. Plan new migrations independently. Before publishing, verify the matching Server, Web, and CLI builds with existing accounts, permissions, historical ZIPs, and a new publication.
 
-- Java package names, Maven coordinates, and Go module and import paths. Evaluate build, image, existing deployment compatibility, and rollback costs before starting the migration.
+## v1.6.0 enterprise operations (proposed)
+
+Start with account activation and ownership handover, followed by reviews and incident handling. The rows below are in delivery order.
+
+| Entry point | Scope | Acceptance checks |
+| --- | --- | --- |
+| Administration → Users | Paste email addresses or import CSV. Preview new, existing, duplicate, invalid, and pending accounts. Apply the site's activation rule and reuse bulk space membership. | Replaying a list creates no duplicate invitations or grants. Report each result, retry failed rows, and omit invitation credentials from exports. |
+| Space → Members | In Advanced mode, optionally enroll newly activated accounts in selected teams. Default to off and grant only member access. Preview and confirm backfills. | Agile and Standard automatically enroll accounts only in the global space. Removing a rule revokes only grants from that rule. Keep manual memberships and admin roles. |
+| Users → Disable and hand over | Show skills, owned spaces, and pending work before disabling an account. Allow immediate suspension and later assignment in batches. Restrict private skill details to authorized users. | Block access immediately. Finish pending work before transferring a skill. Allow reassignment after rejection, expiry, or eligibility changes. Preserve versions, coordinates, permissions, and audit history. |
+| Space administration → Recover ownership | Keep the normal two-party flow for active owners. If an owner is unavailable, a super administrator records a reason and nominates an active member who must accept. | Allow one pending transfer per space. Recheck both parties at acceptance. Preserve ownership on failure. Record actor, reason, and outcome. |
+| Publish update → Versions | Share release notes between the Web UI and CLI. List added, changed, and removed files. Let authors explain impact and upgrade steps. | Reviewers can inspect the base version and diff. Bind notes to the exact version, support empty historical notes, and honor pending-content visibility. |
+| Review Center → Batch review | Filter by the latest scan result and group by source. Reuse the existing 50-item preflight and per-item results. | Apply authorization and current-round filters before counting or paging. Explain changed results, inaccessible items, and ineligible actions. Retrying must not duplicate decisions. |
+| Administration → Alerts | Add unavailable owners and overdue handovers to the four current categories. Show the responsible person, affected object, and action. | Counts match the details. Manual refresh reflects resolution immediately. Refresh every five minutes while visible. Recheck access on drill-down. |
+
+### Enterprise pilot
+
+Use an actual team to test existing sign-in, mail, and Agent integrations. Restore an independent instance from the enterprise registry, database, storage, and backups. Measure time from pausing writes to resuming service. Verify original access rules, review records, and historical checksums, then publish and download a new version. Compare onboarding time, manual interventions, the fraction of reviews older than one day, and handover completion against a baseline.
+
+## v1.7.0 discovery and user experience (proposed)
+
+| Scenario | Scope | Acceptance checks |
+| --- | --- | --- |
+| Find a skill for a task | Add a task-description option to keyword search. Explain matches using purpose, examples, available versions, and installation constraints. Start with Web and CLI, then add Agent support. | Filter by visibility and download availability first. Compare top-three success, zero-result rate, and latency on a fixed task set. Keep search available when the model is disabled or times out. |
+| Install and update | Use local inventory and existing upgrade previews to show installed and available versions, notes, and edits. Confirm selected updates together. | Reproduce pinned installs. Isolate registries, directories, and Agents. Skip conflicting or unverifiable targets, support retry and recovery, and show only authorized client data on the Web. |
+| Author and publish | Extend draft APIs with history, file diffs, restoration to a new revision, reference locations, and validation reruns. Offer optional release note generation. | Report file, line, and correction for each issue. Apply suggestions only on confirmation. Invalidate checks after edits and retain scanning and applicable reviews. |
+| Version feedback | Add issue reporting, author replies, resolution, and reopening beside ratings. Send in-app updates. | Track the skill, version, and assignee. Recheck access after membership or permission changes. Keep abuse reports in their own workflow. |
+| Usage reporting | Aggregate searches, downloads, confirmed installs, version adoption, and unresolved feedback for managed spaces. | Count downloads, installation, and execution separately. Indicate missing client data. Document sources, time windows, and deduplication. |
+
+Model features default to off. Before activation, disclose the provider, data sent, and who pays. Follow the organization's data transfer and usage policies. Offline deployments retain keyword search, manual editing, file checks, and versioned installs.
+
+## Later work
+
+- Prioritize deeper integrations from pilot requirements. Evaluate LDAP/AD, SAML, CAS, SCIM, directory synchronization, group grants, and multi-replica recovery. Add one required integration at a time.
+- Defer Java package, Maven coordinate, and Go module and import migrations pending a review of build, image, deployment compatibility, and rollback costs.

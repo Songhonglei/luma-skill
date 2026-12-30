@@ -1,5 +1,6 @@
 import { assertDirectTargetOwnership } from './inventory-ownership'
-import { isAbsolute, relative, resolve } from 'node:path'
+import { realpathSync } from 'node:fs'
+import { isAbsolute, relative, resolve, sep } from 'node:path'
 import { canonicalizeExistingPath, pathExists } from '../platform/paths'
 import { SkillHubClient, type ResolveResponse } from '../clients/skillhub-client'
 import { InventoryStore, type InventoryItem, type InventoryTarget } from '../stores/inventory-store'
@@ -331,7 +332,7 @@ function selectInventoryItems(
   return [...selected.values()]
 }
 
-async function inspectTargets(item: InventoryItem, targets: InventoryTarget[]): Promise<{
+export async function inspectTargets(item: InventoryItem, targets: InventoryTarget[]): Promise<{
   hardConflicts: string[]
   changedFiles: string[]
   baselineMissing: boolean
@@ -388,18 +389,27 @@ async function inspectTargets(item: InventoryItem, targets: InventoryTarget[]): 
   }
 }
 
-function matchesTargetFilters(target: InventoryTarget, agents?: string[], dir?: string): boolean {
+export function matchesTargetFilters(target: InventoryTarget, agents?: string[], dir?: string): boolean {
   if (agents?.length && !agents.includes(target.agent)) return false
   if (!dir) return true
-  const filterPath = resolve(dir)
-  const installPath = resolve(target.installDir)
-  const rootPath = resolve(target.rootDir)
-  return isSameOrWithin(filterPath, installPath) || isSameOrWithin(filterPath, rootPath)
+  const filter = comparablePath(dir)
+  return isSameOrWithin(filter, comparablePath(target.installDir))
+    || isSameOrWithin(filter, comparablePath(target.rootDir))
+}
+
+function comparablePath(value: string): string {
+  let path = resolve(value)
+  try {
+    path = realpathSync.native(path)
+  } catch {
+    // A removed installation still needs to be visible in its recorded directory.
+  }
+  return process.platform === 'win32' ? path.toLowerCase() : path
 }
 
 function isSameOrWithin(parent: string, candidate: string): boolean {
   const rel = relative(parent, candidate)
-  return rel === '' || (!rel.startsWith('..') && !rel.startsWith('/') && !rel.startsWith('\\'))
+  return !isAbsolute(rel) && rel !== '..' && !rel.startsWith(`..${sep}`)
 }
 
 function normalizeRegistry(registry: string): string {

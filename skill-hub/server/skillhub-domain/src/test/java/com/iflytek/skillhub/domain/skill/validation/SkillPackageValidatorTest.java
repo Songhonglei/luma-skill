@@ -20,6 +20,14 @@ class SkillPackageValidatorTest {
     }
 
     @Test
+    void invalidVersionReportsTheFieldAndHowToFixIt() {
+        byte[] content = "---\nname: demo\ndescription: Demo\nversion: 2/3\n---\n".getBytes();
+        var result = validator.validate(List.of(new PackageEntry("SKILL.md", content, content.length, "text/markdown")));
+        assertFalse(result.passed());
+        assertTrue(result.errors().getFirst().contains("version must start with an ASCII letter or digit"));
+    }
+
+    @Test
     void testValidPackage() {
         String skillMdContent = """
             ---

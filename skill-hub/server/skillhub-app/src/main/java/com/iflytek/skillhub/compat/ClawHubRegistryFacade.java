@@ -17,7 +17,6 @@ import com.iflytek.skillhub.service.SkillSearchAppService;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import org.springframework.stereotype.Component;
 
 /**
@@ -35,18 +34,21 @@ public class ClawHubRegistryFacade {
     private final SkillQueryService skillQueryService;
     private final CompatSkillLookupService compatSkillLookupService;
     private final UserAccountRepository userAccountRepository;
+    private final ClawHubModerationService moderation;
 
     public ClawHubRegistryFacade(
             CanonicalSlugMapper canonicalSlugMapper,
             SkillSearchAppService skillSearchAppService,
             SkillQueryService skillQueryService,
             CompatSkillLookupService compatSkillLookupService,
-            UserAccountRepository userAccountRepository) {
+            UserAccountRepository userAccountRepository,
+            ClawHubModerationService moderation) {
         this.canonicalSlugMapper = canonicalSlugMapper;
         this.skillSearchAppService = skillSearchAppService;
         this.skillQueryService = skillQueryService;
         this.compatSkillLookupService = compatSkillLookupService;
         this.userAccountRepository = userAccountRepository;
+        this.moderation = moderation;
     }
 
     public ClawHubRegistrySearchResponse search(
@@ -98,14 +100,17 @@ public class ClawHubRegistryFacade {
                 toEpochMillis(skill.getUpdatedAt())
         );
 
-        ClawHubRegistrySkillVersion latestVersion = buildLatestVersion(skill, detail.publishedVersion());
+        var published = detail.publishedVersion();
+        SkillVersion version = published == null || published.version() == null || published.version().isBlank()
+                ? null : compatSkillLookupService.findVersion(skill.getId(), published.version()).orElse(null);
+        ClawHubRegistrySkillVersion latestVersion = buildLatestVersion(version, published);
         ClawHubRegistryOwner owner = buildOwner(skill.getOwnerId());
 
         return new ClawHubRegistrySkillResponse(
                 payload,
                 latestVersion,
                 owner,
-                ClawHubRegistryModeration.clean()
+                ClawHubRegistryModeration.from(moderation.forVersion(version))
         );
     }
 
@@ -146,18 +151,16 @@ public class ClawHubRegistryFacade {
     }
 
     private ClawHubRegistrySkillVersion buildLatestVersion(
-            Skill skill,
+            SkillVersion entity,
             com.iflytek.skillhub.domain.skill.service.SkillLifecycleProjectionService.VersionProjection projection) {
         if (projection == null || projection.version() == null || projection.version().isBlank()) {
             return null;
         }
 
-        Optional<SkillVersion> latestVersion = compatSkillLookupService.findVersion(skill.getId(), projection.version());
-        if (latestVersion.isEmpty()) {
+        if (entity == null) {
             return new ClawHubRegistrySkillVersion(projection.version(), 0L, "", null);
         }
 
-        SkillVersion entity = latestVersion.get();
         Instant createdAt = entity.getPublishedAt() != null ? entity.getPublishedAt() : entity.getCreatedAt();
         return new ClawHubRegistrySkillVersion(
                 entity.getVersion(),

@@ -419,12 +419,14 @@ public class JdbcGithubOfficialLifecycleRepository implements GithubOfficialLife
     }
 
     private void release(UUID taskId, String status, Instant due, String reason) {
+        // Immediate requeues use the same clock as the lease query. Respect an explicit retry deadline.
+        Timestamp deadline = "QUEUED".equals(status) ? null : Timestamp.from(due);
         jdbc.update("""
-                UPDATE github_sync_task SET status = ?, due_at = ?, retry_at = ?, official_pause_reason = ?,
+                UPDATE github_sync_task SET status = ?, due_at = COALESCE(?, clock_timestamp()), retry_at = ?, official_pause_reason = ?,
                     lease_token_hash = NULL, lease_expires_at = NULL, leased_by = NULL,
                     completed_at = CASE WHEN ? IN ('FAILED', 'ACQUISITION_COMPLETE', 'PARTIAL') THEN now() ELSE NULL END,
                     updated_at = now() WHERE id = ?
-                """, status, Timestamp.from(due), "RETRY_WAIT".equals(status) ? Timestamp.from(due) : null, reason, status, taskId);
+                """, status, deadline, "RETRY_WAIT".equals(status) ? deadline : null, reason, status, taskId);
     }
 
     private boolean excluded(GithubDiscoveryCandidate candidate, JsonNode exclusions) {
