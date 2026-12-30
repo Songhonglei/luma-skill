@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useDeferredValue, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { formDocument, mapping } from './editorYaml'
 import type { Files } from './types'
 import { Button } from './ui'
@@ -63,34 +63,124 @@ function analyze(files: Files) {
   const missing = capabilities.filter(([, list]) => !list?.length).map(([name]) => name)
   const total = capabilities.length
   const covered = total - missing.length
-  const rate = valid ? covered + '/' + total + '（' + Math.round(100 * covered / total) + '%）' : '未量化'
+  const rate = valid ? Math.round(1000 * covered / total) / 10 : null
   const gaps = ['正常', '异常', '边界'].filter(name => !scenarios[name as keyof typeof scenarios])
   if (!inputs.空输入) gaps.push('空输入')
-  return {groups: {场景: scenarios, 输入: inputs, 判分: judges}, issues, gaps, rate,
-    missing: valid ? missing : [], invalid: !!files['evals/coverage.yaml'] && !valid}
+  return { groups: { 场景: scenarios, 输入: inputs, 判分: judges }, issues, gaps, rate, covered, total,
+    count: entries.length, missing: valid ? missing : [], invalid: !!files['evals/coverage.yaml'] && !valid }
 }
 
-export function Coverage({files, revision, locate}: {files: Files; revision?: number; locate: (path: string) => void}) {
-  const [open, setOpen] = useState(false)
-  const report = useMemo(() => open ? analyze(files) : null, [files, open])
+const explanations = {
+  能力覆盖: '已关联案例的能力数 ÷ 能力总数。能力清单来自 evals/coverage.yaml，未提供清单或引用无效时显示“未量化”。',
+  场景: '按案例名称和编号识别正常、异常和边界场景。无法识别的案例归入“待分类”。',
+  输入: '按上下文中的文件和附件数分类。无附件时，根据案例名称、编号和提示词识别空输入。',
+  判分: '按每个案例使用的裁判统计。案例未指定裁判时，沿用评测集的判分方式。',
+}
+
+function CardHeading({ name }: { name: keyof typeof explanations }) {
+  const id = useId()
+  const [placement, setPlacement] = useState<'above' | 'below' | null>(null)
+  const visible = placement !== null
+  const trigger = useRef<HTMLButtonElement>(null)
+  const show = () => {
+    const top = trigger.current?.getBoundingClientRect().top ?? 0
+    setPlacement(top > 150 ? 'above' : 'below')
+  }
+  useEffect(() => {
+    if (!visible) return
+    const dismiss = (event: PointerEvent) => {
+      if (!trigger.current?.parentElement?.contains(event.target as Node)) setPlacement(null)
+    }
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setPlacement(null)
+    }
+    document.addEventListener('pointerdown', dismiss)
+    document.addEventListener('keydown', escape)
+    return () => {
+      document.removeEventListener('pointerdown', dismiss)
+      document.removeEventListener('keydown', escape)
+    }
+  }, [visible])
+  return <div className="coverage-heading">
+    <strong>{name}</strong>
+    <span className="coverage-help"
+      onPointerEnter={event => { if (event.pointerType === 'mouse') show() }}
+      onPointerLeave={event => { if (event.pointerType === 'mouse') setPlacement(null) }}>
+      <button ref={trigger} type="button" aria-label={name + '说明'} aria-describedby={visible ? id : undefined}
+        onFocus={event => { if (event.currentTarget.matches(':focus-visible')) show() }}
+        onBlur={() => setPlacement(null)}
+        onClick={event => {
+          if (event.detail && visible) setPlacement(null)
+          else show()
+        }}>
+        <span aria-hidden="true">i</span>
+      </button>
+      {visible && <span id={id} role="tooltip" data-placement={placement}>{explanations[name]}</span>}
+    </span>
+  </div>
+}
+
+function rateTone(rate: number | null) {
+  if (rate === null) return 'unknown'
+  if (rate < 40) return 'low'
+  if (rate < 60) return 'partial'
+  return rate < 95 ? 'medium' : 'high'
+}
+
+function MissingCapabilities({ names }: { names: string[] }) {
+  const [expanded, setExpanded] = useState(false)
+  const long = names.length > 3 || names.join('、').length > 30
+  return <span className="coverage-gap">
+    <span>未覆盖能力</span>
+    {long ? <button type="button" className="text-button" aria-expanded={expanded}
+      onClick={() => setExpanded(!expanded)}>{expanded ? '收起' : names.length + ' 项'}</button> : names.join('、')}
+    {long && expanded && <span className="coverage-names">{names.join('、')}</span>}
+  </span>
+}
+
+export function Coverage({ files, revision, locate }: { files: Files; revision?: number; locate: (path: string) => void }) {
+  const [open, setOpen] = useState(true)
+  const deferredFiles = useDeferredValue(files)
+  const report = useMemo(() => open ? analyze(deferredFiles) : null, [deferredFiles, open])
   const paging = usePagination(report?.issues.length)
-  return <details className="coverage" onToggle={event => setOpen(event.currentTarget.open)}>
-    <summary>覆盖分析</summary>
-    {report && <>
+  const groups = report?.groups
+  return <section className="coverage" aria-label="覆盖分析">
+    <div className="coverage-header">
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>覆盖分析</button>
+      <span className="muted">{report && report.count + ' 个案例 · '}来源 Skill 修订 {revision ?? '未知'}</span>
+    </div>
+    {report && groups && <>
       <div className="coverage-grid">
-        {Object.entries(report.groups).map(([name, counts]) => <section key={name}><strong>{name}</strong>
-          <div>{Object.entries(counts).map(([key, value]) => <span key={key}>{key} <b>{value}</b></span>)}</div>
-        </section>)}
+        <section className="coverage-card coverage-rate" data-tone={rateTone(report.rate)}>
+          <div>
+            <CardHeading name="能力覆盖"/>
+            {report.rate === null ? <b className="coverage-unknown">未量化</b> :
+              <div className="coverage-value"><b>{report.rate}%</b><span>{report.covered} / {report.total} 项</span></div>}
+          </div>
+          {report.rate !== null && <span className="coverage-ring" aria-hidden="true"
+            style={{ backgroundImage: 'conic-gradient(currentColor ' + report.rate + '%, var(--track) 0)' }}/>}
+        </section>
+        {(Object.keys(groups) as (keyof typeof groups)[]).map(name =>
+          <section className="coverage-card" key={name}>
+            <CardHeading name={name}/>
+            <dl>{Object.entries(groups[name]).map(([label, count]) =>
+              <div key={label}><dt>{label}</dt><dd>{count}</dd></div>)}</dl>
+          </section>)}
       </div>
-      <p>来源 Skill 修订 {revision ?? '未知'} · 能力覆盖 {report.rate}</p>
-      {report.gaps.length > 0 && <p className="small-note">未识别到{report.gaps.join('、')}场景</p>}
-      {report.invalid && <p className="small-note">请核对能力清单格式和案例编号。</p>}
-      {report.missing.length > 0 && <p className="small-note">未覆盖能力 · {report.missing.join('、')}</p>}
-      <p className="muted">场景和空输入按名称、编号或提示词识别。能力覆盖按 evals/coverage.yaml 中关联了案例的能力占比计算。</p>
-      <strong>待核对 {report.issues.length}</strong>
-      {report.issues.slice(paging.start, paging.end).map(({path, reason}, index) =>
-        <div key={index}><Button variant="link" onClick={() => locate(path)}>{path}</Button> · {reason}</div>)}
-      {report.issues.length > 20 && <Pagination {...paging} total={report.issues.length} onPage={paging.setPage} onPageSize={paging.setPageSize}/>}
+      {(report.invalid || report.missing.length > 0 || report.gaps.length > 0) &&
+        <div className="coverage-gaps">
+          {report.invalid && <Button variant="link" onClick={() => locate('evals/coverage.yaml')}>检查能力清单和案例编号</Button>}
+          {report.missing.length > 0 && <MissingCapabilities names={report.missing}/>}
+          {report.gaps.length > 0 && <span className="coverage-gap"><span>未识别场景</span>{report.gaps.join('、')}</span>}
+        </div>}
+      {report.issues.length > 0 && <details className="coverage-issues">
+        <summary>待核对 {report.issues.length} 项</summary>
+        {report.issues.slice(paging.start, paging.end).map(({path, reason}, index) =>
+          <div className="coverage-issue" key={index}>
+            <Button variant="link" onClick={() => locate(path)}>{path}</Button><span>{reason}</span>
+          </div>)}
+        {report.issues.length > 20 && <Pagination {...paging} total={report.issues.length} onPage={paging.setPage} onPageSize={paging.setPageSize}/>}
+      </details>}
     </>}
-  </details>
+  </section>
 }
