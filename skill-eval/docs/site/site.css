@@ -77,9 +77,10 @@ nav a, footer a { color: var(--ink) }
 .split { display: grid; grid-template-columns: 1fr 1.04fr; align-items: center; gap: 7%; padding-block: clamp(56px, 6vw, 94px) }
 .eyebrow { gap: 10px; font-weight: 600; color: var(--blue); font-size: 15px }
 .eyebrow img { width: 25px }
-h1 { margin-block: 22px; font-size: clamp(46px, 5vw, 72px); font-weight: 700; letter-spacing: -.038em; line-height: 1.2 }
+h1 { margin-block: 22px; font-size: clamp(44px, 5vw, 64px); font-weight: 700; letter-spacing: -.038em; line-height: 1.2 }
 h1 em { color: var(--blue); font-style: normal }
-:lang(en) h1 { font-size: clamp(44px, 4.45vw, 66px); line-height: 1.07 }
+:lang(en) h1 { font-size: clamp(40px, 4.3vw, 58px); line-height: 1.07 }
+.pitch p span { display: inline-block; max-width: 100%; }
 .pitch p { max-width: 25em; color: var(--slate); font-size: clamp(16px,1.32vw,19px); line-height: 1.9 }
 .actions { gap: 14px; margin-top: 32px; flex-wrap: wrap }
 .actions a { font-size: 16px; padding: 11px 25px; font-weight: 600; border-radius: 9px; transition: transform .18s ease }
@@ -182,7 +183,7 @@ footer .wrap { flex-wrap: wrap; padding-block: 30px }
   .lang { border: none; padding-left: 0 }
   .split, .gallery, li, .faq { grid-template-columns: minmax(0,1fr); gap: 32px }
   .split { padding-block: 44px 55px }
-  h1, :lang(en) h1 { font-size: clamp(36px, 9vw, 60px) }
+  h1, :lang(en) h1 { font-size: clamp(32px, 9vw, 60px) }
   .actions { margin-top: 24px }
   .sheet::before { transform: rotate(2deg) translate(3px, 3px) }
   .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 8px }
