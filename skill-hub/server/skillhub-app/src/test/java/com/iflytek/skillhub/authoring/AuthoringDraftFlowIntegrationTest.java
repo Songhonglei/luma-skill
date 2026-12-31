@@ -240,6 +240,33 @@ class AuthoringDraftFlowIntegrationTest {
     }
 
     @Test
+    void historySurvivesEditsAndRestoresAnUnvalidatedIndependentCopy() {
+        var original = draftService.createDraft(NS_SLUG, USER, "recover-example", "test", null);
+        Long id = original.getId();
+        var bytes = "saved text".getBytes(StandardCharsets.UTF_8);
+        draftService.saveFile(id, USER, "docs/intro.md", bytes, "text/markdown", 1, null);
+        draftService.saveFile(id, USER, "docs/intro.md", bytes, "text/markdown", 2, null);
+        assertThat(draftService.revisions(id, USER, null)).containsExactly(1);
+        ValidationRun run = runService.startRun(id, USER, null);
+        orchestrator.submit(run.getId());
+        assertThat(awaitTerminal(run.getId()).getStatus()).isEqualTo(ValidationRunStatus.SUCCEEDED);
+        assertThat(draftService.validatedPackage(id, 2, USER, null).entries()).hasSize(2);
+        draftService.deleteFile(id, USER, "docs/intro.md", 2, null);
+        assertThat(draftService.revisions(id, USER, null)).containsExactly(2, 1);
+        assertThrows(DomainConflictException.class, () -> draftService.validatedPackage(id, 2, USER, null));
+        assertThrows(DomainConflictException.class, () -> draftService.validatedPackage(id, 3, USER, null));
+        assertThrows(com.iflytek.skillhub.domain.shared.exception.DomainForbiddenException.class,
+                () -> draftService.historicalFile(id, 2, "docs/intro.md", "other", null));
+        assertThat(draftService.historicalFile(id, 2, "docs/intro.md", USER, null).content()).isEqualTo(bytes);
+        SkillDraft copy = draftService.restore(id, 2, "restored-example", USER, null);
+        assertThat(copy.getId()).isNotEqualTo(id);
+        assertThat(copy.isCurrentRevisionValidated()).isFalse();
+        assertThat(draftService.listFiles(id)).hasSize(1);
+        draftService.deleteDraft(id, USER, null);
+        assertThat(draftService.readFile(copy.getId(), USER, "docs/intro.md", null).content()).isEqualTo(bytes);
+    }
+
+    @Test
     void concurrentFileSavesConflictOnRevision() {
         SkillDraft draft = draftService.createDraft(NS_SLUG, USER, "optimistic-draft", null, null);
 

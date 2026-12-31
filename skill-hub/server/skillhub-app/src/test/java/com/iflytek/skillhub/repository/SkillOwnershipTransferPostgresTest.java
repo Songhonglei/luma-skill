@@ -16,6 +16,9 @@ import com.iflytek.skillhub.domain.skill.SkillVisibility;
 import com.iflytek.skillhub.domain.user.UserAccount;
 import com.iflytek.skillhub.infra.jpa.*;
 import com.iflytek.skillhub.support.PostgresTestImage;
+import com.iflytek.skillhub.service.DefaultTeamService;
+import com.iflytek.skillhub.domain.event.UserActivatedEvent;
+import org.springframework.context.ApplicationEventPublisher;
 import java.time.Clock;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
@@ -49,7 +52,7 @@ import static org.assertj.core.api.Assertions.*;
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @ActiveProfiles("test")
 @Testcontainers
-@Import({RegistryModePolicy.class, AuditLogService.class, SkillOwnershipTransferService.class,
+@Import({DefaultTeamService.class, RegistryModePolicy.class, AuditLogService.class, SkillOwnershipTransferService.class,
         JpaSkillRepositoryAdapter.class, SkillOwnershipTransferPostgresTest.Configuration.class})
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 class SkillOwnershipTransferPostgresTest {
@@ -69,6 +72,8 @@ class SkillOwnershipTransferPostgresTest {
         @Bean Clock clock() { return Clock.systemUTC(); }
     }
 
+    @Autowired DefaultTeamService teams;
+    @Autowired ApplicationEventPublisher events;
     @Autowired SkillOwnershipTransferService transfers;
     @Autowired SkillJpaRepository skills;
     @Autowired JpaSkillRepositoryAdapter skillAdapter;
@@ -78,6 +83,50 @@ class SkillOwnershipTransferPostgresTest {
     @Autowired UserAccountJpaRepository users;
     @Autowired JdbcTemplate jdbc;
     @Autowired PlatformTransactionManager transactions;
+
+    @Test
+    void disabledOwnerRequiresActiveSuperAdministratorUntilAcceptance() {
+        Fixture f = fixture(SkillVisibility.PRIVATE);
+        String grant = "INSERT INTO user_role_binding(user_id,role_id) SELECT ?,id FROM role WHERE code='SUPER_ADMIN'";
+        jdbc.update(grant, f.leader());
+        assertThatThrownBy(() -> transfers.handover(f.skill(), f.leader(), f.owner(), f.recipient(), "Exit"))
+                .isInstanceOf(DomainConflictException.class);
+        jdbc.update("UPDATE user_account SET status='DISABLED' WHERE id=?", f.owner());
+        var offer = transfers.handover(f.skill(), f.leader(), f.owner(), f.recipient(), "Exit");
+        assertThat(offer.status()).isEqualTo(AWAITING_RECIPIENT);
+        jdbc.update("DELETE FROM user_role_binding WHERE user_id=?", f.leader());
+        assertThatThrownBy(() -> transfers.decide(offer.id(), f.recipient(), ACCEPT))
+                .isInstanceOf(DomainForbiddenException.class);
+        assertThat(skillAdapter.findById(f.skill()).orElseThrow().getOwnerId()).isEqualTo(f.owner());
+        jdbc.update(grant, f.leader());
+        assertThat(transfers.decide(offer.id(), f.recipient(), ACCEPT).status()).isEqualTo(ACCEPTED);
+        assertThat(skillAdapter.findById(f.skill()).orElseThrow().getLatestVersionId()).isEqualTo(f.version());
+    }
+
+    @Test
+    void defaultTeamChecksThePreviewAndPreservesSeparateGrants() {
+        Fixture f = fixture(SkillVisibility.PRIVATE);
+        String slug = jdbc.queryForObject("SELECT slug FROM namespace WHERE id=?", String.class, f.space());
+        var enabled = teams.apply(slug, DefaultTeamService.Action.ENABLE, teams.preview(slug).fingerprint(), f.leader());
+        String added = "added-" + f.owner();
+        String late = "late-" + f.owner();
+        new TransactionTemplate(transactions).executeWithoutResult(tx -> {
+            users.saveAndFlush(new UserAccount(added, added, null, null));
+            events.publishEvent(new UserActivatedEvent(added, added, null));
+        });
+        assertThat(members.findByNamespaceIdAndUserId(f.space(), added).orElseThrow().getRole()).isEqualTo(NamespaceRole.MEMBER);
+        users.saveAndFlush(new UserAccount(late, late, null, null));
+        assertThatThrownBy(() -> teams.apply(slug, DefaultTeamService.Action.BACKFILL, enabled.fingerprint(), f.leader()))
+                .isInstanceOf(DomainConflictException.class);
+        teams.apply(slug, DefaultTeamService.Action.BACKFILL, teams.preview(slug).fingerprint(), f.leader());
+        var member = members.findByNamespaceIdAndUserId(f.space(), late).orElseThrow();
+        member.setRole(NamespaceRole.ADMIN);
+        members.saveAndFlush(member);
+        teams.apply(slug, DefaultTeamService.Action.DISABLE, teams.preview(slug).fingerprint(), f.leader());
+        assertThat(members.findByNamespaceIdAndUserId(f.space(), f.owner())).isPresent();
+        assertThat(members.findByNamespaceIdAndUserId(f.space(), added)).isEmpty();
+        assertThat(members.findByNamespaceIdAndUserId(f.space(), late).orElseThrow().getRole()).isEqualTo(NamespaceRole.ADMIN);
+    }
 
     @Test
     void ownerTransferRetainsVersionAndOnlyOneConcurrentAcceptanceCommits() throws Exception {

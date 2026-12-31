@@ -45,6 +45,9 @@ export function resolveNotificationDisplay(item: NotificationItem, language: str
   if (item.eventType.startsWith('NAMESPACE_TRANSFER_')) {
     return { title: t(`namespaceTransfer.notification.${item.eventType.slice('NAMESPACE_TRANSFER_'.length)}`), description: '' }
   }
+  if (item.eventType.startsWith('FEEDBACK_')) {
+    return { title: t('feedback.label'), description: t('feedback.events.' + item.eventType.slice(9)) }
+  }
   if (item.eventType.startsWith('SKILL_TRANSFER_')) {
     return { title: t(`skillTransfer.notification.${item.eventType.slice('SKILL_TRANSFER_'.length)}`), description: '' }
   }

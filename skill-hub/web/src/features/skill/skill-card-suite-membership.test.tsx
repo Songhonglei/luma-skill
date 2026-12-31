@@ -71,7 +71,7 @@ describe('SkillCard Suite membership hint', () => {
     render(<SkillCard skill={skill} />)
 
     expect(screen.getByTitle(skill.displayName).textContent).toBe(skill.displayName)
-    expect(screen.getByTitle(`@${skill.namespace}`).textContent).toBe(`@${skill.namespace}`)
+    expect(screen.getByTitle(`${skill.slug}@${skill.namespace}`).textContent).toBe(`${skill.slug}@${skill.namespace}`)
     expect(screen.getByText('skillCard.relatedSuites').className).toContain('shrink-0')
   })
 })
@@ -92,7 +92,7 @@ describe('market skill cards', () => {
     render(<SkillCard variant="market" skill={skill} labels={skill.labels} onClick={onClick} />)
 
     expect(screen.getByTitle(skill.displayName).textContent).toBe(skill.displayName)
-    expect(screen.getByTitle(`@${skill.namespace}`).textContent).toBe(`@${skill.namespace}`)
+    expect(screen.getByTitle(`${skill.slug}@${skill.namespace}`).textContent).toBe(`${skill.slug}@${skill.namespace}`)
     expect(screen.getByRole('list').textContent).toBe('Writing')
     expect(screen.getByText('skillSource.local')).toBeDefined()
     expect(screen.getByText('skillCard.relatedSuites')).toBeDefined()

@@ -2,7 +2,7 @@ import { useId, useState, type FormEvent } from 'react'
 import { Search } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { ReviewCenterFilters, ReviewCenterKind } from './review-center-filters'
-import { REVIEW_KINDS, REVIEW_STATUSES } from './review-center-filters'
+import { REVIEW_KINDS, REVIEW_STATUSES, REVIEW_ORIGINS, SCAN_STATUSES } from './review-center-filters'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
@@ -18,7 +18,7 @@ interface ReviewCenterFilterFormProps {
   onReset: () => void
 }
 
-export const REVIEW_FILTER_TRIGGER_CLASS_NAME = 'w-full bg-background sm:w-44'
+export const REVIEW_FILTER_TRIGGER_CLASS_NAME = 'w-full bg-background sm:w-36'
 export const REVIEW_FILTER_CONTENT_CLASS_NAME = 'w-[var(--radix-select-trigger-width)] min-w-0 max-w-[var(--radix-select-trigger-width)] [&_[role=option]]:min-h-11 [&_[role=option]]:rounded-lg [&_[role=option]]:py-1.5 md:[&_[role=option]]:min-h-8 md:[&_[role=option]]:py-1 [&_[data-radix-select-viewport]]:h-auto [&_[data-radix-select-viewport]]:min-w-0 [&_[data-radix-select-viewport]]:p-1.5'
 
 function measureScopeLabel(option: HTMLElement) {
@@ -36,10 +36,15 @@ export function ReviewCenterFilterForm({ value, namespaces, namespaceLoading, ki
   const id = useId()
   const [input, setInput] = useState({ applied: value.q, text: value.q })
   if (input.applied !== value.q) setInput({ applied: value.q, text: value.q })
-  const setValue = <K extends keyof ReviewCenterFilters>(key: K, next: ReviewCenterFilters[K]) => onChange({ ...value, [key]: next })
+  const setValue = <K extends keyof ReviewCenterFilters>(key: K, next: ReviewCenterFilters[K]) => {
+    const filters = { ...value, [key]: next }
+    if (key === 'reviewKind' && filters.reviewKind.endsWith('_TRANSFER')) filters.originType = 'ALL'
+    if (!['ALL', 'VERSION_UPDATE', 'FIRST_PUBLISH'].includes(filters.reviewKind)) filters.scanStatus = 'ALL'
+    onChange(filters)
+  }
   const submit = (event: FormEvent) => { event.preventDefault(); setValue('q', input.text.trim()) }
-  const field = (key: 'status' | 'namespace' | 'reviewKind', options: ReviewFilterOption[]) => (
-    <div className="min-w-0">
+  const field = (key: 'status' | 'namespace' | 'reviewKind' | 'scanStatus' | 'originType', options: ReviewFilterOption[]) => (
+    <div className="min-w-0 max-sm:flex-[1_1_42%]">
       <label htmlFor={`${id}-${key}`} className="mb-2 block text-xs font-medium text-muted-foreground">{t(`reviewCenter.filters.${key}`)}</label>
       <Select value={value[key]} onValueChange={(next) => setValue(key, next as ReviewCenterFilters[typeof key])} disabled={key === 'namespace' && namespaceLoading}>
         <SelectTrigger id={`${id}-${key}`} data-analytics-id={key === 'status' ? 'review.filter.status.interact' : key === 'namespace' ? 'review.filter.namespace.interact' : 'review.filter.kind.interact'} className={REVIEW_FILTER_TRIGGER_CLASS_NAME}><SelectValue /></SelectTrigger>
@@ -54,7 +59,7 @@ export function ReviewCenterFilterForm({ value, namespaces, namespaceLoading, ki
     <div className="rounded-lg border bg-card p-3 sm:p-4">
       <form data-analytics-id="review.filter.apply" onSubmit={submit} className="flex flex-wrap items-end gap-2 sm:gap-3" aria-label={t('reviewCenter.filters.title')}>
         {field('status', REVIEW_STATUSES.map(status => ({ value: status, label: t(`reviewCenter.status.${status}`) })))}
-        <div className="w-full min-w-0 sm:max-w-md sm:flex-[1_1_12rem]">
+        <div className="w-full min-w-0 sm:max-w-md sm:flex-[1_1_12rem] max-sm:order-first">
           <label htmlFor={`${id}-q`} className="mb-2 block text-xs font-medium text-muted-foreground">{t('reviewCenter.filters.q')}</label>
           <div className="flex gap-2">
             <Input id={`${id}-q`} value={input.text} onChange={event => setInput({ applied: value.q, text: event.target.value })}
@@ -66,6 +71,11 @@ export function ReviewCenterFilterForm({ value, namespaces, namespaceLoading, ki
         </div>
         {field('namespace', [{ value: 'ALL', label: t('reviewCenter.filters.allScopes') }, ...namespaces])}
         {field('reviewKind', kinds.map(kind => ({ value: kind, label: t(`reviewCenter.kind.${kind}`) })))}
+        {kinds.includes('FIRST_PUBLISH') && !value.reviewKind.endsWith('_TRANSFER') && <>
+          {field('originType', REVIEW_ORIGINS.map(origin => ({ value: origin, label: t('reviewCenter.origin.' + origin) })))}
+          {['ALL', 'VERSION_UPDATE', 'FIRST_PUBLISH'].includes(value.reviewKind) &&
+            field('scanStatus', SCAN_STATUSES.map(scan => ({ value: scan, label: t('reviewCenter.scan.' + scan) })))}
+        </>}
         <Button data-analytics-id="review.filter.reset" type="button" variant="ghost" onClick={() => {
           setInput({ applied: value.q, text: '' })
           onReset()

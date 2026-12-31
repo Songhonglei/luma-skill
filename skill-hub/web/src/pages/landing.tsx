@@ -1,7 +1,9 @@
+import { markSearch } from '@/features/search/search-intent'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { useState } from 'react'
 import { Clock, Flame, GitBranch, LayoutGrid, PackageOpen, Search as SearchIcon, Settings, Shield, Terminal, Upload, Users } from 'lucide-react'
+import { SearchMode } from '@/features/search/search-mode'
 import { normalizeSearchQuery } from '@/shared/lib/search-query'
 import { HomepageRecommendations } from '@/features/recommendation/recommendation-preview'
 import { SkillCard } from '@/features/skill/skill-card'
@@ -12,14 +14,14 @@ import { presentationItemVisible, presentationNavigationUrl } from '@/shared/lib
 import { APP_FRAME_CLASS_NAME } from '@/shared/lib/layout-frame'
 import { PRODUCT_NAME } from '@/shared/lib/product-brand'
 
-function LandingSkillSection({ section }: { section: 'popular' | 'latest' }) {
+function LandingSkillSection({ section, result }: { section: 'popular' | 'latest'; result: ReturnType<typeof useSearchSkills> }) {
   const { t, i18n } = useTranslation()
   const { settings } = useSitePresentation()
   const navigate = useNavigate()
   const isPopular = section === 'popular'
   const sort = isPopular ? 'downloads' : 'newest'
   const enabled = settings.sections[section].enabled
-  const { data, isLoading, isError } = useSearchSkills({ source: 'all', sort, size: 6 }, enabled)
+  const { data, isLoading, isError } = result
   const items = data?.items ?? []
   if (!enabled || (!items.length && !isLoading && !isError)) return null
 
@@ -69,6 +71,11 @@ export function LandingPage() {
   const text = (section: Parameters<typeof presentationText>[1], slot: string) => presentationText(settings, section, slot, i18n.resolvedLanguage, t)
   const navigate = useNavigate()
   const [searchQuery, setSearchQuery] = useState('')
+  const [keywordOnly, setKeywordOnly] = useState(false)
+  const showSearch = settings.sections.hero.enabled && presentationItemVisible(settings, 'hero', 'preview')
+  const popular = useSearchSkills({ source: 'all', sort: 'downloads', size: 6, mode: 'keyword' }, settings.sections.popular.enabled)
+  const latest = useSearchSkills({ source: 'all', sort: 'newest', size: 6, mode: 'keyword' }, settings.sections.latest.enabled)
+  const discovery = latest.data?.discovery ?? popular.data?.discovery
   const commonLinks = presentationCommonLinks(settings, i18n.resolvedLanguage, t).flatMap(link => {
     const href = presentationNavigationUrl(link.url)
     return href && link.title?.trim() ? [{ title: link.title.trim(), href }] : []
@@ -135,13 +142,15 @@ export function LandingPage() {
                   className="flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-border bg-background p-1.5 text-left shadow-sm transition-shadow focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/15 sm:gap-3"
                   onSubmit={event => {
                     event.preventDefault()
-                    navigate({ to: '/search', search: { q: normalizeSearchQuery(searchQuery), sort: 'relevance', page: 0, starredOnly: false } })
+                    markSearch(normalizeSearchQuery(searchQuery))
+                    navigate({ to: '/search', search: { q: normalizeSearchQuery(searchQuery), mode: keywordOnly || !discovery ? 'keyword' : undefined, sort: 'relevance', page: 0, starredOnly: false } })
                   }}
                 >
                   <SearchIcon aria-hidden="true" className="ml-2 size-[18px] shrink-0 text-muted-foreground max-[359px]:hidden" />
                   <input
                     data-analytics-id="discovery.query.enter"
                     type="search"
+                    maxLength={240}
                     value={searchQuery}
                     onChange={event => setSearchQuery(event.target.value)}
                     placeholder={text('hero', 'searchPlaceholder')}
@@ -174,13 +183,16 @@ export function LandingPage() {
                 )}
               </div>
             </div>
+            {showSearch && discovery?.provider && (
+              <SearchMode keywordOnly={keywordOnly} onToggle={() => setKeywordOnly(value => !value)} provider={discovery.provider} />
+            )}
           </div>
         </section>
       )}
 
       <div className={`${APP_FRAME_CLASS_NAME} grid gap-4 py-6 empty:hidden lg:grid-cols-2 lg:[&>section:only-child]:col-span-2`}>
-        <LandingSkillSection section="popular" />
-        <LandingSkillSection section="latest" />
+        <LandingSkillSection section="popular" result={popular} />
+        <LandingSkillSection section="latest" result={latest} />
       </div>
 
       {settings.sections.curated?.enabled !== false && <HomepageRecommendations />}

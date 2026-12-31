@@ -27,7 +27,7 @@ For directory conflicts, inspect source ownership before using `--force`: it doe
 
 ## Installation
 
-Download `luma-skillhub-cli-<tag>.tgz` and `SHA256SUMS` for the desired version from [Luma Releases](https://github.com/Songhonglei/luma-skill/releases). Verify the archive hash, run `npm install --global ./luma-skillhub-cli-<tag>.tgz`, and check `skillhub version`. Luma `v1.5.2` includes CLI `0.3.3`.
+Download `luma-skillhub-cli-<tag>.tgz` and `SHA256SUMS` for the desired version from [Luma Releases](https://github.com/Songhonglei/luma-skill/releases). Verify the archive hash, run `npm install --global ./luma-skillhub-cli-<tag>.tgz`, and check `skillhub version`. Luma `v1.7.0` includes CLI `0.4.0`.
 
 Run from `skill-hub` in the Luma source checkout.
 
@@ -142,6 +142,8 @@ Logout only removes the token for the specified registry, preserving registry co
 
 ## Search
 
+CLI 0.4.0 also supports `skillhub search "Please summarize meeting notes" --task --json`. The CLI extracts up to eight keywords locally and sends one keyword query to the selected registry. Longer lists require a shorter request. This option makes no model calls.
+
 ```bash
 # Keyword search
 skillhub search pdf
@@ -156,6 +158,8 @@ skillhub search pdf --json
 Output format: `namespace/slug  version  summary`
 
 ## Install Skills
+
+Direct `install` and `upgrade` in CLI 0.4.0 accept `--report-install`. Reporting is off by default. Sign in with skill:read on the destination registry. Each committed target sends a random event ID and version ID only. No paths, files or device names are sent. Failure to report does not roll back a successful installation.
 
 Install coordinates accept a bare slug (resolved to `global` by default) and
 three equivalent explicit namespace forms. When an explicit coordinate and
@@ -281,6 +285,19 @@ ZIP, and `.skillhub/` is excluded when an installed directory is published again
 
 ## Upgrade Installed Skills
 
+### Confirm individual targets (1.7.0)
+
+Preview up to 50 installed coordinates for one explicit registry. Use the same filters on both commands. Replace the address and both sample IDs with the reviewed values. Each repeated `--select` confirms a single Agent installation at its exact destination.
+
+```bash
+skillhub upgrade --all --registry https://skills.example.com --check --json
+skillhub upgrade --all --registry https://skills.example.com --select u-REVIEWED_ID_1 --select u-REVIEWED_ID_2
+```
+
+Check the current and proposed versions, changelog, local edits and destination. Older registries may omit release notes. A conflict returns exit 6 with the plan on stdout. Review other eligible rows individually. Confirmation rechecks the plan and refuses stale IDs. Never combine selection with `--force`. After a partial failure, check again and select the remaining targets. Unselected installations are untouched. No inventory is sent to the Web app.
+
+### Direct upgrade
+
 ```bash
 # Preview without changing files
 skillhub upgrade @global/skillhub-cli --check
@@ -333,7 +350,7 @@ skillhub sync push --namespace team --all --dry-run
 
 ### List Installed Skills
 
-Starting with CLI 0.3.5, `list --dir ./skills` resolves relative paths and respects directory boundaries. The command reads local records and files for the selected registry.
+Starting with CLI 0.4.0, `list --dir ./skills` resolves relative paths and respects directory boundaries. The command reads local records and files for the selected registry.
 
 | Status | Meaning |
 | --- | --- |

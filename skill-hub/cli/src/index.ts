@@ -275,11 +275,12 @@ cli
 
 cli
   .command('search [query]', 'Search published skills')
+  .option('--task', 'Extract keywords from a short task description locally')
   .option('--registry <url>', 'Registry URL')
   .option('--token <token>', 'API token')
   .option('--limit <n>', 'Max results', { default: 20 })
   .option('--json', 'Output JSON')
-  .action((query: string | undefined, options: { registry?: string; token?: string; limit?: number; json?: boolean }) => {
+  .action((query: string | undefined, options: { registry?: string; token?: string; limit?: number; json?: boolean; task?: boolean }) => {
     return runCommand(() => searchCommand(query ?? '', options), Boolean(options.json))
   })
 
@@ -290,6 +291,7 @@ cli
   .option('--scope <scope>', 'Install scope: user or project')
   .option('--agent <profile>', 'Agent profile (repeatable)')
   .option('--dir <path>', 'Install directory')
+  .option('--report-install', 'Send a success receipt per target to this registry after commit')
   .option('--force', 'Overwrite existing')
   .option('--registry <url>', 'Registry URL')
   .option('--token <token>', 'API token')
@@ -331,12 +333,15 @@ cli
   .option('--dir <path>', 'Filter installed targets by directory')
   .option('--registry <url>', 'Filter by installation source registry')
   .option('--token <token>', 'API token override (requires --registry)')
+  .option('--report-install', 'Send a success receipt per upgraded target to its registry')
   .option('--check', 'Show the exact plan without writing')
+  .option('--all', 'Preview the inventory of one explicit --registry')
+  .option('--select <id>', 'Confirm a previewed target ID (repeatable, rechecked before writing)')
   .option('--force', 'Replace local changes from the same source')
   .option('--json', 'Output JSON')
-  .action((coordinates: string[], options: UpgradeCommandOptions & { agent?: string | string[] }) => {
+  .action((coordinates: string[], options: Omit<UpgradeCommandOptions, 'agent' | 'select'> & { agent?: string | string[]; select?: string | string[] }) => {
     return runCommand(
-      () => upgradeCommand(coordinates, { ...options, agent: toArray(options.agent) }),
+      () => upgradeCommand(coordinates, { ...options, agent: toArray(options.agent), select: toArray(options.select) }),
       Boolean(options.json)
     )
   })
@@ -417,6 +422,7 @@ cli
   .command('publish <path>', 'Publish a local skill package')
   .option('--namespace <slug>', 'Namespace')
   .option('--visibility <v>', 'Visibility (public|namespace-only|private)')
+  .option('--changelog <text>', 'Release notes and upgrade instructions (up to 2000 characters)')
   .option('--dry-run', 'Validate without publishing')
   .option('--registry <url>', 'Registry URL')
   .option('--token <token>', 'API token')

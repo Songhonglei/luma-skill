@@ -264,6 +264,13 @@ skillhub:
   search:
     engine: postgres
     rebuild-on-startup: false
+    aliases: ${SKILLHUB_SEARCH_ALIASES:}
+    discovery:
+      enabled: ${SKILLHUB_SEARCH_DISCOVERY_ENABLED:false}
+      endpoint: ${SKILLHUB_SEARCH_DISCOVERY_ENDPOINT:}
+      model: ${SKILLHUB_SEARCH_DISCOVERY_MODEL:}
+      threshold: ${SKILLHUB_SEARCH_DISCOVERY_THRESHOLD:0.62}
+      timeout-ms: ${SKILLHUB_SEARCH_DISCOVERY_TIMEOUT_MS:1500}
     semantic:
       enabled: true
       weight: 0.35

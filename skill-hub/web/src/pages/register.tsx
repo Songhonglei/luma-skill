@@ -118,6 +118,8 @@ export function RegisterPage() {
     const errorKey = error.serverMessageKey ?? error.serverMessage ?? error.message
 
     switch (errorKey) {
+      case 'error.auth.registration.limit':
+        return { formError: error.serverMessage ?? error.message }
       case 'validation.auth.local.username.notBlank':
         return { fieldErrors: { username: t('register.usernameRequired') } }
       case 'validation.auth.local.password.notBlank':

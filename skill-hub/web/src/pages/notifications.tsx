@@ -16,9 +16,9 @@ import { formatRelativeTime } from '@/shared/lib/format-relative-time'
 
 const PAGE_SIZE = 20
 
-type Category = 'ALL' | 'PUBLISH' | 'REVIEW' | 'PROMOTION' | 'REPORT'
+type Category = 'ALL' | 'PUBLISH' | 'REVIEW' | 'PROMOTION' | 'REPORT' | 'FEEDBACK'
 
-const CATEGORIES: Category[] = ['ALL', 'PUBLISH', 'REVIEW', 'PROMOTION', 'REPORT']
+const CATEGORIES: Category[] = ['ALL', 'PUBLISH', 'REVIEW', 'PROMOTION', 'REPORT', 'FEEDBACK']
 
 function getCategoryKey(cat: Category): string {
   switch (cat) {
@@ -27,6 +27,7 @@ function getCategoryKey(cat: Category): string {
     case 'REVIEW': return 'notification.review'
     case 'PROMOTION': return 'notification.promotion'
     case 'REPORT': return 'notification.report'
+    case 'FEEDBACK': return 'feedback.label'
   }
 }
 
@@ -36,11 +37,12 @@ function CategoryBadge({ category }: { category: NotificationItem['category'] })
     PUBLISH: 'bg-blue-100 text-blue-700',
     REVIEW: 'bg-yellow-100 text-yellow-700',
     PROMOTION: 'bg-green-100 text-green-700',
+    FEEDBACK: 'bg-indigo-100 text-indigo-700',
     REPORT: 'bg-red-100 text-red-700',
   }
   return (
     <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${colorMap[category]}`}>
-      {t(`notification.${category.toLowerCase()}`)}
+      {t(category === 'FEEDBACK' ? 'feedback.label' : `notification.${category.toLowerCase()}`)}
     </span>
   )
 }
@@ -99,7 +101,7 @@ export function NotificationsPage() {
       {/* Category tabs */}
       <div className="flex gap-1 border-b">
         {CATEGORIES.map((cat) => (
-          <button data-analytics-id={cat === 'PUBLISH' ? 'notification.category.publish' : cat === 'REVIEW' ? 'notification.category.review' : cat === 'PROMOTION' ? 'notification.category.promotion' : cat === 'REPORT' ? 'notification.category.report' : 'notification.category.all'}
+          <button data-analytics-id={cat === 'FEEDBACK' ? undefined : cat === 'PUBLISH' ? 'notification.category.publish' : cat === 'REVIEW' ? 'notification.category.review' : cat === 'PROMOTION' ? 'notification.category.promotion' : cat === 'REPORT' ? 'notification.category.report' : 'notification.category.all'}
             key={cat}
             type="button"
             onClick={() => handleCategoryChange(cat)}

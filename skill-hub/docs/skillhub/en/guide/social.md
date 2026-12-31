@@ -4,6 +4,22 @@
 
 This page explains how a signed-in account saves Skills, submits feedback, and manages in-app notifications. Favorites, ratings, subscriptions, and notifications serve different purposes. None grants resource access or executes a Skill. Platform review actions and deployment-side email configuration are outside this page.
 
+## Version feedback (1.7.0)
+
+Sign in, open Feedback on the skill page and choose a published version. Report an issue, suggestion or documentation problem. Anyone signed in with access to that version can read the discussion and add a “Me too” vote. Keep secrets and sensitive logs out of posts. Private skills have no shared discussion. Use the separate reporting flow for abuse.
+
+Under Dashboard → Skills & Data → My feedback, switch between received and submitted issues. Maintainers can start work, reply, resolve and optionally identify the version containing a fix. Authors and maintainers can close with a reason or reopen. Ownership transfers redirect the inbox to the new maintainer. Access is checked again on each read and change. In-app and email preferences are separate. Email defaults to off.
+
+## Statistics (1.7.0)
+
+Dashboard → Skills & Data → Statistics covers 7, 30 or 90 UTC calendar days with manual refresh and CSV export. Authors see their skills, space managers their spaces, platform skill admins global skills and super admins site-wide data. Management views exclude other people’s private skills. History follows current ownership.
+
+- Downloads count prepared packages. Installs count confirmed targets from opted-in [CLI receipts](./cli.md). Missing data displays a dash or No data. Version share divides version receipts by all receipts for the selected skill. Neither metric measures execution.
+- Stars and subscriptions count new events. Open issues count current open and in-progress items. Collection starts after upgrade.
+- Only SKILL_ADMIN and SUPER_ADMIN can view site search analytics. One explicit Web submission counts once. Refreshes, pagination and favorites are excluded. Fallback contributes to keyword searches. The no-result rate divides empty searches by total searches.
+- Only a super administrator can enable popular terms. Collection defaults to off. Exact matches against a preset vocabulary are stored as labels, with at least five occurrences required for display. Disabling hides prior results and stops collection. Records expire through retention. Full queries are never stored in statistics.
+- Events remain for 90 days. Hourly totals remain for 24 months. Reports include pending events. No external analytics provider is required.
+
 ## Prerequisites and Object Boundaries
 
 Confirm the current account and target Skill on the same registry. Favorites and ratings require access to the Skill. Creating or updating a written review additionally requires an active Skill with a published version. Hiding a Skill or changing permissions can make a previous entry inaccessible.

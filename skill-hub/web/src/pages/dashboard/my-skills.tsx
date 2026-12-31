@@ -1,3 +1,4 @@
+import { skillLabel } from '@/shared/lib/skill-label'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Archive, ArrowUpRight, Copy, Download, Eye, GitCompareArrows, Globe, Info, LockKeyhole, MoreHorizontal, Package, Plus, RotateCcw, Search, Undo2, Upload, Users } from 'lucide-react'
 import styles from './my-skills.module.css'
@@ -452,7 +453,7 @@ export function MySkillsPage() {
                 ? skill.status : preview?.status ?? headlineVersion?.status ?? skill.status
               const writable = !hidden && !ownerReadOnly
               const canChangeVisibility = writable && skill.status === 'ACTIVE' && !!publishedVersion
-              const coordinate = `@${skill.namespace}/${skill.slug}`
+              const coordinate = skillLabel(skill.namespace, skill.slug)
               const visibilityLabel = t(`publish.visibilityOptions.${skill.visibility === 'PRIVATE' ? 'private' : skill.visibility === 'NAMESPACE_ONLY' ? 'namespaceOnly' : 'public'}`)
               const versionLabel = preview && publishedVersion
                 ? t('mySkills.versionDifference', { version: preview.version, published: publishedVersion.version })
@@ -510,7 +511,7 @@ export function MySkillsPage() {
                               onCloseAutoFocus={event => { if (compareTarget || visibilityTarget || archiveTarget || unarchiveTarget || withdrawTarget || promotionTarget || restoreHiddenTarget) event.preventDefault() }}>
                               {!hidden && <DropdownMenuItem onSelect={() => deferMenuNavigation(openDetail)}><Eye aria-hidden="true" className="mr-2 h-4 w-4" />{t('mySkills.viewDetail')}</DropdownMenuItem>}
                               <DropdownMenuItem onSelect={async () => {
-                                try { await copyToClipboard(coordinate); toast.success(t('mySkills.coordinateCopied')) }
+                                try { await copyToClipboard(`@${skill.namespace}/${skill.slug}`); toast.success(t('mySkills.coordinateCopied')) }
                                 catch { toast.error(t('mySkills.coordinateCopyFailed')) }
                               }}><Copy aria-hidden="true" className="mr-2 h-4 w-4" />{t('mySkills.copyCoordinate')}</DropdownMenuItem>
                               {!hidden && <DropdownMenuItem onSelect={() => {

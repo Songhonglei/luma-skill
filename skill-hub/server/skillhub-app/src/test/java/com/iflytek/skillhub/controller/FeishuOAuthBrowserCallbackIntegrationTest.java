@@ -57,6 +57,16 @@ class FeishuOAuthBrowserCallbackIntegrationTest {
     @MockBean
     private GlobalNamespaceMembershipService globalNamespaceMembershipService;
 
+    // H2 has no PostgreSQL operating-mode tables. Exercise the real activation listener in single-space mode.
+    @MockBean
+    private com.iflytek.skillhub.domain.registry.RegistryModePolicy registryMode;
+
+    @org.junit.jupiter.api.BeforeEach
+    void singleSpace() {
+        org.mockito.Mockito.when(registryMode.forMutation()).thenReturn(
+                com.iflytek.skillhub.domain.registry.RegistryMode.STANDARD);
+    }
+
     @BeforeAll
     static void startProvider() {
         PROVIDER_SERVER.start();

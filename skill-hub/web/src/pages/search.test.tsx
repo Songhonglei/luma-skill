@@ -39,10 +39,11 @@ vi.mock('@/features/auth/use-auth', () => ({
 
 vi.mock('@/features/search/market-search-controls', () => ({
   MarketSearchControls: (props: {
-    query: string; onSearch: (value: string) => void;
+    query: string; onSearch: (value: string) => void; onKeywordToggle: () => void;
     labels: Array<{ slug: string; displayName: string }>; selectedLabel: string; onLabelChange: (value: string) => void;
     onSortChange: (value: string) => void; onStarredToggle: () => void; starredOnly: boolean;
   }) => {
+    buttonRecords.push({ label: 'keywordOnly', onClick: props.onKeywordToggle })
     searchBarProps.push({ value: props.query, onSearch: props.onSearch })
     if (!props.starredOnly) {
       for (const label of props.labels) buttonRecords.push({ label: label.displayName, variant: props.selectedLabel === label.slug ? 'default' : 'outline', onClick: () => props.onLabelChange(label.slug) })
@@ -165,6 +166,25 @@ describe('SearchPage', () => {
       isLoading: false,
       isFetching: false,
     })
+  })
+
+  it('keeps input and filters while changing the retrieval mode and resetting pagination', () => {
+    renderToStaticMarkup(<SearchPage />)
+    expect(searchSkillParams[0]).toMatchObject({ mode: 'auto' })
+    findButton('keywordOnly').onClick?.()
+    expect(navigateMock).toHaveBeenCalledWith({ to: '/search', search: {
+      q: 'agent', namespace: 'team-ai', label: 'code-generation', sort: 'downloads', page: 0, starredOnly: false, mode: 'keyword',
+    } })
+  })
+
+  it('restores keyword-only mode and defaults a fresh search to relevance', () => {
+    useSearchMock.mockReturnValue({ q: '', mode: 'keyword', sort: 'newest', page: 0 })
+    renderToStaticMarkup(<SearchPage />)
+    expect(searchSkillParams[0]).toMatchObject({ mode: 'keyword' })
+    searchBarProps[0]?.onSearch?.('@global/minutes')
+    expect(navigateMock).toHaveBeenCalledWith(expect.objectContaining({
+      search: expect.objectContaining({ q: '@global/minutes', mode: 'keyword', sort: 'relevance', page: 0 }),
+    }))
   })
 
   it('loads both origins in the unscoped market', () => {

@@ -48,6 +48,7 @@ vi.mock('@/shared/ui/table', () => ({
 }))
 
 vi.mock('@/shared/ui/dialog', () => ({
+  DialogTrigger: ({ children }: { children: unknown }) => children,
   Dialog: ({ children }: { children: unknown }) => children,
   DialogContent: ({ children }: { children: unknown }) => children,
   DialogDescription: ({ children }: { children: unknown }) => children,
@@ -63,6 +64,7 @@ vi.mock('@/shared/ui/label', () => ({
 const useAdminUsersMock = vi.fn()
 vi.mock('@/features/admin/use-admin-users', () => ({
   useAdminUsers: () => useAdminUsersMock(),
+  useOffboardingSummary: () => ({ isSuccess: true }),
   useApproveUser: () => ({ mutate: vi.fn(), isPending: false }),
   useDisableUser: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useEnableUser: () => ({ mutateAsync: vi.fn(), isPending: false }),

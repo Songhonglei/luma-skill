@@ -93,10 +93,10 @@ public class GovernanceWorkflowAppService {
     }
 
     public PageResponse<ReviewTaskResponse> listReviewQueue(String status, Long namespaceId,
-            String query, String reviewKind, String originType, int page, int size,
+            String query, String reviewKind, String originType, String scanStatus, boolean groupByOrigin, int page, int size,
             String sortDirection, String userId, Map<Long, NamespaceRole> userNsRoles) {
         return reviewPortalAppService.listReviewQueue(status, namespaceId, query, reviewKind,
-                originType, page, size, sortDirection, userId, userNsRoles);
+                originType, scanStatus, groupByOrigin, page, size, sortDirection, userId, userNsRoles);
     }
 
     public PageResponse<ReviewTaskResponse> listSyncReviews(String status,

@@ -263,7 +263,8 @@ class GithubPlatformControlIntegrationTest {
     private UUID queue(long namespace) {
         UUID id=UUID.randomUUID(),run=UUID.randomUUID();
         jdbc.update("INSERT INTO github_sync_run(id,namespace_id,kind) VALUES (?,?,'DISCOVERY')",run,namespace);
-        jdbc.update("INSERT INTO github_sync_task(id,run_id,namespace_id,kind,dedupe_key,snapshot_json) VALUES (?,?,?,'DISCOVERY',?,?::jsonb)",id,run,namespace,id.toString(),"{\"entryType\":\"SEARCH_RULE\",\"ruleId\":\""+UUID.randomUUID()+"\"}");
+        // Make the fixture immediately due on the lease service's clock, including remote Docker.
+        jdbc.update("INSERT INTO github_sync_task(id,run_id,namespace_id,kind,due_at,dedupe_key,snapshot_json) VALUES (?,?,?,'DISCOVERY',?,?,?::jsonb)",id,run,namespace,java.sql.Timestamp.from(Instant.now()),id.toString(),"{\"entryType\":\"SEARCH_RULE\",\"ruleId\":\""+UUID.randomUUID()+"\"}");
         return id;
     }
     private GithubSyncLeaseService.LeasedTask claim() {return leases.claim(GithubSyncTaskKind.DISCOVERY,"worker",List.of(GithubPlatformControlRepository.CAPABILITY)).orElseThrow();}

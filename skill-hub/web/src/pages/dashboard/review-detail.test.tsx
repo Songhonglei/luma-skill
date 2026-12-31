@@ -752,7 +752,7 @@ describe('ReviewDetailPage', () => {
     const header = screen.getByTestId('review-task-header')
     expect(within(header).getByRole('heading', { level: 1, name: 'Demo Skill' })).toBeTruthy()
     expect(within(header).getByText('reviewWorkbench.kind.publish')).toBeTruthy()
-    expect(within(header).getByText('@global/demo-skill')).toBeTruthy()
+    expect(within(header).getByText('demo-skill@global')).toBeTruthy()
     expect(within(header).getByText('Local Admin')).toBeTruthy()
     expect(within(header).getByText('2026-03-19T00:00:00Z')).toBeTruthy()
     expect(within(header).getByRole('button', { name: /review.scanSummary/ })).toBeTruthy()

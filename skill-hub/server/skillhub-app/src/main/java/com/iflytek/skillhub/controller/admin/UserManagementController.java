@@ -10,13 +10,11 @@ import com.iflytek.skillhub.dto.AdminUserStatusUpdateRequest;
 import com.iflytek.skillhub.dto.AdminUserSummaryResponse;
 import com.iflytek.skillhub.dto.ApiResponse;
 import com.iflytek.skillhub.dto.ApiResponseFactory;
+import com.iflytek.skillhub.dto.InviteMemberRequest;
 import com.iflytek.skillhub.dto.PageResponse;
 import com.iflytek.skillhub.exception.UnauthorizedException;
 import com.iflytek.skillhub.service.AdminUserAppService;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.Email;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Size;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
@@ -52,8 +50,6 @@ public class UserManagementController extends BaseApiController {
             @RequestParam(defaultValue = "20") int size) {
         return ok("response.success.read", adminUserAppService.listUsers(search, status, page, size));
     }
-
-    public record InviteMemberRequest(@NotBlank @Email @Size(max = 254) String email) {}
 
     @PostMapping("/invitations")
     @PreAuthorize("hasAnyRole('USER_ADMIN', 'SUPER_ADMIN')")

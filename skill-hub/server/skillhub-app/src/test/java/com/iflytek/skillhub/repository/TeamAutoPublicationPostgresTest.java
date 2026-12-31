@@ -7,6 +7,8 @@ import com.iflytek.skillhub.domain.event.ReviewSubmittedEvent;
 import com.iflytek.skillhub.domain.event.SkillPublishedEvent;
 import com.iflytek.skillhub.domain.governance.GovernanceNotificationService;
 import com.iflytek.skillhub.domain.namespace.Namespace;
+import com.iflytek.skillhub.domain.namespace.NamespaceOwnershipTransferService;
+import com.iflytek.skillhub.domain.namespace.NamespaceOwnershipTransferService.Decision;
 import com.iflytek.skillhub.domain.namespace.NamespaceAccessPolicy;
 import com.iflytek.skillhub.domain.namespace.NamespaceMember;
 import com.iflytek.skillhub.domain.namespace.NamespaceMemberService;
@@ -104,11 +106,11 @@ import static org.mockito.Mockito.when;
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @ActiveProfiles("test")
 @Testcontainers
-@Import({RegistryModePolicy.class, SkillOwnerAccessPolicy.class, JpaSkillRepositoryAdapter.class, SkillPublishService.class,
+@Import({com.iflytek.skillhub.service.DefaultTeamService.class, RegistryModePolicy.class, SkillOwnerAccessPolicy.class, JpaSkillRepositoryAdapter.class, SkillPublishService.class,
         SkillGovernanceService.class, SkillVisibilityService.class, ReviewService.class,
         ReviewPermissionChecker.class, SecurityScanService.class, TeamAutoPublicationPolicy.class,
         TeamAutoPublicationService.class, ReviewAutoPublicationHandoff.class, NamespaceMemberService.class,
-        NamespaceService.class, NamespaceAccessPolicy.class, AuditLogService.class,
+        NamespaceService.class, NamespaceAccessPolicy.class, AuditLogService.class, NamespaceOwnershipTransferService.class,
         TeamAutoPublicationPostgresTest.Configuration.class})
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 class TeamAutoPublicationPostgresTest {
@@ -187,6 +189,7 @@ class TeamAutoPublicationPostgresTest {
     @Autowired private SecurityScanService scanning;
     @Autowired private ReviewService reviewing;
     @Autowired private NamespaceMemberService memberService;
+    @Autowired private NamespaceOwnershipTransferService ownership;
     @Autowired private UserAccountJpaRepository users;
     @Autowired private NamespaceJpaRepository namespaces;
     @Autowired private NamespaceMemberJpaRepository members;
@@ -226,6 +229,31 @@ class TeamAutoPublicationPostgresTest {
             members.saveAndFlush(new NamespaceMember(namespace.getId(), publisher, NamespaceRole.MEMBER));
             return namespace.getId();
         });
+    }
+
+    @Test
+    void firstActivationJoinsDefaultTeamOnlyOnceWithoutGrant(
+            @Autowired org.springframework.context.ApplicationEventPublisher events) {
+        var tx = new TransactionTemplate(transactions);
+        String previous = jdbc.queryForObject("SELECT mode FROM registry_operating_mode WHERE id=1", String.class);
+        try {
+            jdbc.update("UPDATE registry_operating_mode SET mode='ADVANCED' WHERE id=1");
+            jdbc.update("UPDATE namespace SET default_team=true WHERE id=?", namespaceId);
+            var event = new com.iflytek.skillhub.domain.event.UserActivatedEvent(platformAdmin, null, null);
+            tx.executeWithoutResult(status -> events.publishEvent(event));
+            tx.executeWithoutResult(status -> events.publishEvent(event));
+            assertThat(jdbc.queryForObject("""
+                    SELECT count(*) FROM namespace_member WHERE namespace_id=? AND user_id=?
+                      AND role='MEMBER' AND default_enrolled AND team_auto_publication_grant_id IS NULL
+                    """, Integer.class, namespaceId, platformAdmin)).isOne();
+            jdbc.update("DELETE FROM namespace_member WHERE namespace_id=? AND user_id=?", namespaceId, platformAdmin);
+            tx.executeWithoutResult(status -> events.publishEvent(
+                    new com.iflytek.skillhub.domain.event.UserActivatedEvent(platformAdmin, null, null, true)));
+            assertThat(memberService.getMemberRole(namespaceId, platformAdmin)).isEmpty();
+        } finally {
+            jdbc.update("UPDATE namespace SET default_team=false WHERE id=?", namespaceId);
+            jdbc.update("UPDATE registry_operating_mode SET mode=? WHERE id=1", previous);
+        }
     }
 
     @Test
@@ -574,12 +602,53 @@ class TeamAutoPublicationPostgresTest {
     }
 
     @Test
+    void disabledOwnerMustUseRecipientConfirmedHandover() {
+        jdbc.update("UPDATE user_account SET status='DISABLED' WHERE id=?", owner);
+        jdbc.update("INSERT INTO user_role_binding(user_id,role_id) SELECT ?,id FROM role WHERE code='SUPER_ADMIN'", platformAdmin);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() ->
+                new TransactionTemplate(transactions).executeWithoutResult(tx ->
+                        adminConsole().transferOwnership(slug, publisher, platformAdmin)))
+                .hasMessageContaining("error.offboarding.useHandover");
+        var request = ownership.handover(namespaceId, platformAdmin, owner, publisher, "Departure");
+        assertThat(request.recovery()).isTrue();
+        assertThat(memberService.getMemberRole(namespaceId, owner)).contains(NamespaceRole.OWNER);
+        jdbc.update("UPDATE user_account SET status='ACTIVE' WHERE id=?", owner);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> ownership.decide(request.id(), publisher, Decision.ACCEPT))
+                .hasMessageContaining("error.offboarding.disabled");
+        assertThat(memberService.getMemberRole(namespaceId, owner)).contains(NamespaceRole.OWNER);
+        ownership.decide(request.id(), platformAdmin, Decision.CANCEL);
+        jdbc.update("UPDATE user_account SET status='DISABLED' WHERE id=?", owner);
+        var second = ownership.handover(namespaceId, platformAdmin, owner, publisher, "Departure");
+        ownership.decide(second.id(), publisher, Decision.ACCEPT);
+        assertThat(memberService.getMemberRole(namespaceId, publisher)).contains(NamespaceRole.OWNER);
+        assertThat(memberService.getMemberRole(namespaceId, owner)).contains(NamespaceRole.ADMIN);
+        assertThat(jdbc.queryForObject("""
+                SELECT count(*) FROM audit_log WHERE target_id=? AND action='NAMESPACE_OWNERSHIP_TRANSFER'
+                AND detail_json->>'status'='ACCEPTED' AND detail_json->>'requester'=? AND detail_json->>'reason'='Departure'
+                """, Integer.class, namespaceId, platformAdmin)).isOne();
+    }
+
+    @Test
     void platformAdminOwnershipTransferRevokesNewOwnersGrant() {
         grant();
         Submitted submitted = submit("1.0.0");
 
+        jdbc.update("INSERT INTO user_role_binding(user_id,role_id) SELECT ?,id FROM role WHERE code='SUPER_ADMIN'", platformAdmin);
         new TransactionTemplate(transactions).executeWithoutResult(status ->
                 adminConsole().transferOwnership(slug, publisher, platformAdmin));
+        assertThat(memberService.getMemberRole(namespaceId, owner)).contains(NamespaceRole.OWNER);
+        assertThat(grantChangeAudits()).hasSize(1);
+        var request = ownership.list(publisher, NamespaceOwnershipTransferService.View.INCOMING,
+                NamespaceOwnershipTransferService.Filter.PENDING, 0, "", slug).getFirst();
+        assertThat(request.recovery()).isFalse();
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> ownership.submit(slug, owner, publisher))
+                .hasMessageContaining("error.namespaceTransfer.pending");
+        jdbc.update("DELETE FROM user_role_binding WHERE user_id=?", platformAdmin);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() ->
+                ownership.decide(request.id(), publisher, NamespaceOwnershipTransferService.Decision.ACCEPT))
+                .hasMessageContaining("error.offboarding.actor");
+        jdbc.update("INSERT INTO user_role_binding(user_id,role_id) SELECT ?,id FROM role WHERE code='SUPER_ADMIN'", platformAdmin);
+        ownership.decide(request.id(), publisher, NamespaceOwnershipTransferService.Decision.ACCEPT);
         complete(submitted, SecurityVerdict.SAFE);
 
         assertThat(members.findByNamespaceIdAndUserId(namespaceId, publisher).orElseThrow().getRole())
@@ -624,7 +693,7 @@ class TeamAutoPublicationPostgresTest {
 
     private com.iflytek.skillhub.service.AdminNamespaceAppService adminConsole() {
         return new com.iflytek.skillhub.service.AdminNamespaceAppService(
-                null, null, null, memberService, members, namespaces, null, new NamespaceAccessPolicy(), users);
+                null, null, null, memberService, members, namespaces, null, new NamespaceAccessPolicy(), users, ownership);
     }
 
     private void assertHandedOffWithoutPublication(Submitted submitted) {

@@ -10,6 +10,8 @@ export function buildSkillSearchUrl(params: SearchParams) {
     queryParams.append('q', normalizedQuery)
   }
 
+  if (params.mode) queryParams.append('mode', params.mode)
+
   if (params.namespace) {
     const cleanNamespace = params.namespace.startsWith('@') ? params.namespace.slice(1) : params.namespace
     queryParams.append('namespace', cleanNamespace)

@@ -5,6 +5,7 @@ import { Link } from '@tanstack/react-router'
 import { Button } from '@/shared/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card'
 import { Input } from '@/shared/ui/input'
+import { OptionSelect } from '@/shared/components/option-select'
 import { Label } from '@/shared/ui/label'
 import { EMAIL_CATEGORIES, type EmailCategory, type EmailMode } from './notification-email-api'
 import { useNotificationEmail } from './use-notification-email'
@@ -57,7 +58,15 @@ function NotificationEmailContactFields() {
       </div> : null}
       <div className="divide-y">{EMAIL_CATEGORIES.map((category) => <div key={category} className="flex flex-wrap items-center justify-between gap-3 py-3">
         <div className="min-w-0 flex-1"><Label htmlFor={`email-mode-${category}`}>{t(`notification.preferences.${category.toLowerCase()}`)}</Label><p className="text-xs text-muted-foreground">{t(category === 'PUBLISH' ? 'notificationEmail.publishHelp' : 'notificationEmail.otherHelp')}</p></div>
-        <select id={`email-mode-${category}`} className="h-9 rounded-md border bg-background px-3 text-sm" disabled={!canEdit} value={preferences.data?.find((item) => item.category === category)?.mode ?? 'OFF'} onChange={(event) => { const mode = event.target.value; if (mode === 'OFF' || mode === 'IMMEDIATE' || mode === 'DIGEST') changeMode(category, mode) }}>{(['OFF', 'IMMEDIATE', 'DIGEST'] as const).map((mode) => <option key={mode} value={mode} disabled={mode !== 'OFF' && !canEnable}>{t(`notificationEmail.mode.${mode}`)}</option>)}</select>
+        <OptionSelect id={`email-mode-${category}`} label={t(`notification.preferences.${category.toLowerCase()}`)}
+          className="w-32 shrink-0" disabled={!canEdit}
+          value={preferences.data?.find(item => item.category === category)?.mode ?? 'OFF'}
+          onChange={mode => {
+            if (mode === 'OFF' || (canEnable && (mode === 'IMMEDIATE' || mode === 'DIGEST'))) changeMode(category, mode)
+          }}
+          options={['OFF', 'IMMEDIATE', 'DIGEST'].map(mode => ({
+            value: mode, label: t(`notificationEmail.mode.${mode}`), disabled: mode !== 'OFF' && !canEnable,
+          }))} />
       </div>)}</div>
       {error ? <p role="alert" className="text-sm text-destructive">{t('notificationEmail.actionFailed')} {error instanceof Error ? t(error.message) : ''}</p> : null}
       {update.isSuccess && !update.isPending ? <p role="status" className="text-sm">{t('notificationEmail.saved')}</p> : null}

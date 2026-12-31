@@ -68,6 +68,7 @@ function failureResponse(mode: FailureMode): Response {
 // ---------------------------------------------------------------------------
 
 export interface FakeSkill {
+  changelog?: string
   namespace: string
   slug: string
   /** Treated as the "latest" version string. Defaults to '1.0.0'. */
@@ -122,6 +123,7 @@ export interface CapturedPublish {
   /** Visibility string from the multipart form field. */
   visibility: string
   rejectExistingVersion: boolean
+  changelog: string | null
   archiveEntries: string[]
 }
 
@@ -418,6 +420,7 @@ export async function startFakeRegistry(options: FakeRegistryOptions = {}) {
             slug,
             version,
             versionId: skill.versionId ?? 1,
+            changelog: skill.changelog,
             fingerprint: resolveSkillFingerprint(skill),
             downloadUrl: buildDownloadUrl(baseUrl, namespace, slug, version)
           }
@@ -553,6 +556,7 @@ export async function startFakeRegistry(options: FakeRegistryOptions = {}) {
             fileName,
             visibility,
             rejectExistingVersion: form.get('rejectExistingVersion') === 'true',
+            changelog: form.get('changelog')?.toString() ?? null,
             archiveEntries
           }
 

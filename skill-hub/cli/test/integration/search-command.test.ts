@@ -438,3 +438,45 @@ describe('search command', () => {
     }
   })
 })
+
+test('task search sends only extracted terms once and ties evidence to returned results', async () => {
+  const requests: string[] = []
+  const server = Bun.serve({
+    port: 0,
+    fetch(req) {
+      requests.push(new URL(req.url).searchParams.get('q') ?? '')
+      return Response.json({ code: 0, data: { items: [
+        { namespace: 'global', slug: 'minutes', latestVersion: '1.1.0', summary: 'Summarize meeting notes' }
+      ], total: 1, limit: 3 } })
+    }
+  })
+  try {
+    const result = await runCli(['search', 'Please help me summarize my meeting notes', '--task', '--limit', '3', '--json', '--registry', server.url.origin])
+    expect(result.exitCode).toBe(0)
+    expect(requests).toEqual(['summarize meeting notes'])
+    const data = JSON.parse(result.stdout)
+    expect(data.items[0].matchedTerms).toEqual(['summarize', 'meeting', 'notes'])
+    expect(data.items[0].latestVersion).toBe('1.1.0')
+    expect(data.total).toBe(1)
+    const empty = await runCli(['search', '请帮我', '--task', '--registry', server.url.origin])
+    expect(empty.exitCode).toBe(5)
+    expect(requests).toHaveLength(1)
+  } finally {
+    server.stop()
+  }
+})
+
+test('task mode explains Chinese matches and leaves keyword JSON unchanged', async () => {
+  registry = await startFakeRegistry({
+    searchItems: [{ namespace: 'global', slug: 'billing', latestVersion: '1.2.0', summary: '提取发票金额' }]
+  })
+  const result = await runCli(['search', '请帮我提取发票金额', '--task', '--registry', registry.url])
+  expect(result.exitCode).toBe(0)
+  expect(result.stdout).toContain('Matched:')
+  expect(result.stdout).toContain('发票')
+  const prompt = await runCli(['search', '我想从表格中提取发票金额', '--task', '--registry', registry.url, '--json'])
+  expect(JSON.parse(prompt.stdout).terms).not.toContain('我想')
+  expect(JSON.parse(prompt.stdout).items[0].matchedTerms).toContain('发票')
+  const original = await runCli(['search', '发票', '--json', '--registry', registry.url])
+  expect(JSON.parse(original.stdout).items[0].matchedTerms).toBeUndefined()
+})

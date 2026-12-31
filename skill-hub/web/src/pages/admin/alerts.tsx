@@ -1,5 +1,7 @@
+import { skillLabel } from '@/shared/lib/skill-label'
 import { useQuery } from '@tanstack/react-query'
-import { Clock3, Hourglass, RefreshCw, ScanLine, UserX } from 'lucide-react'
+import { UserHandover } from '@/features/admin/user-handover'
+import { UserRoundX, CalendarClock, Clock3, Hourglass, RefreshCw, ScanLine, UserX } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { fetchJson } from '@/api/client'
@@ -22,6 +24,8 @@ const METRICS = [
   { category: 'WITHOUT_REVIEWER', count: 'withoutReviewer', icon: UserX },
   { category: 'SCAN_FAILED', count: 'scanFailed', icon: ScanLine },
   { category: 'SCAN_TIMEOUT', count: 'scanTimeout', icon: Hourglass },
+  { category: 'INACTIVE_OWNER', count: 'inactiveOwner', icon: UserRoundX },
+  { category: 'OVERDUE_HANDOVER', count: 'overdueHandover', icon: CalendarClock },
 ] as const satisfies ReadonlyArray<{ category: AlertCategory; count: keyof AlertSummary; icon: typeof Clock3 }>
 
 const PAGE_SIZE = 20
@@ -51,6 +55,8 @@ export function AdminAlertsPage() {
       { signal },
     ),
   })
+  const ownership = category === 'INACTIVE_OWNER' || category === 'OVERDUE_HANDOVER'
+  const personLabel = t(ownership ? 'adminAlerts.owner' : 'adminAlerts.submitter')
   const detailTitle = t(`adminAlerts.categories.${category}.title`)
   const timeLabel = t(`adminAlerts.categories.${category}.timeLabel`, { defaultValue: t('adminAlerts.submittedAt') })
   const timeout = summary.data?.scanTimeoutSeconds
@@ -101,7 +107,7 @@ export function AdminAlertsPage() {
           </p>
         )}
       </div>
-      <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 sm:gap-3 sm:grid-cols-3 xl:grid-cols-6">
         {METRICS.map(({ category: metric, count, icon: Icon }) => {
           const value = summary.data?.[count]
           const selected = category === metric
@@ -158,28 +164,29 @@ export function AdminAlertsPage() {
             <TableHeader className="max-sm:sr-only">
               <TableRow>
                 <TableHead scope="col">{t('adminAlerts.item')}</TableHead>
-                <TableHead scope="col">{t('adminAlerts.submitter')}</TableHead>
+                <TableHead scope="col">{personLabel}</TableHead>
                 <TableHead scope="col">{t('adminAlerts.contact')}</TableHead>
                 <TableHead scope="col">{timeLabel}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody className="max-sm:block">
               {rows.map(row => (
-                <TableRow key={row.id} className="max-sm:grid max-sm:grid-cols-2 max-sm:px-3 max-sm:py-2">
+                <TableRow key={row.subjectType + "-" + row.id} className="max-sm:grid max-sm:grid-cols-2 max-sm:px-3 max-sm:py-2">
                   <TableCell className="break-words max-sm:col-span-2 max-sm:px-1 max-sm:py-1.5 sm:max-w-72">
                     <div className="font-medium">{row.title}</div>
                     <div className="text-xs text-muted-foreground">
-                      @{row.namespace}/{row.slug}{row.subjectType !== 'SKILL_METADATA' && row.version ? ` · v${row.version}` : ''}
+                      {row.subjectType === 'SUITE_VERSION' && row.slug ? `@${row.namespace}/${row.slug}` : skillLabel(row.namespace, row.slug)}{row.subjectType !== 'SKILL_METADATA' && row.version ? ` · v${row.version}` : ''}
                       {row.subjectType === 'SUITE_VERSION' && ` · ${t('adminAlerts.suite')}`}
                       {row.subjectType === 'SKILL_METADATA' && ` · ${t('adminAlerts.metadata')}`}
                     </div>
                   </TableCell>
                   <TableCell className="break-words max-sm:px-1 max-sm:py-1.5 sm:max-w-48">
-                    <span aria-hidden="true" className="block text-xs text-muted-foreground sm:hidden">{t('adminAlerts.submitter')}</span>
+                    <span aria-hidden="true" className="block text-xs text-muted-foreground sm:hidden">{personLabel}</span>
                     {row.submitter ?? '—'}
                   </TableCell>
                   <TableCell className="break-words max-sm:px-1 max-sm:py-1.5 sm:max-w-48">
                     <span aria-hidden="true" className="block text-xs text-muted-foreground sm:hidden">{t('adminAlerts.contact')}</span>
+                    {row.ownerId && <UserHandover owner={row.ownerId} name={row.submitter ?? row.ownerId} />}
                     {row.contactName && <div className="font-medium">{row.contactName}</div>}
                     {row.contactRole && <div className={row.contactName ? 'text-xs text-muted-foreground' : undefined}>
                       {t(`adminAlerts.roles.${row.contactRole}`)}

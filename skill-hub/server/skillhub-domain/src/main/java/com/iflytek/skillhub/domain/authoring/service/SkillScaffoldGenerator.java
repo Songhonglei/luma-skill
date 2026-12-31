@@ -27,6 +27,7 @@ public class SkillScaffoldGenerator {
                 ---
                 name: %s
                 description: %s
+                version: "1.0.0"
                 ---
 
                 # %s
@@ -73,6 +74,11 @@ public class SkillScaffoldGenerator {
     }
 
     private String singleLine(String text) {
-        return text.replaceAll("\\s+", " ").trim();
+        String value = text.replaceAll("\\s+", " ").trim();
+        // Keep punctuation in user descriptions from turning into YAML structure or comments.
+        if (value.matches("[a-zA-Z0-9][a-zA-Z0-9 .,-]*") && !value.matches("(?i)true|false|null|yes|no|on|off|[0-9.]+")) {
+            return value;
+        }
+        return "'" + value.replace("'", "''") + "'";
     }
 }

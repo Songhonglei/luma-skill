@@ -34,11 +34,15 @@ import {
 } from '@/shared/ui/dialog'
 import { Label } from '@/shared/ui/label'
 import { CopyButton } from '@/shared/components/copy-button'
+import { BatchInvitation } from '@/features/admin/batch-invitation'
+import { UserHandover } from '@/features/admin/user-handover'
+import { OffboardingPreview } from '@/features/admin/offboarding-preview'
 import { MemberInvitation } from '@/features/admin/member-invitation'
 import {
   useAdminUsers,
   useApproveUser,
   useDisableUser,
+  useOffboardingSummary,
   useEnableUser,
   useTriggerUserPasswordReset,
   useUpdateUserRole,
@@ -67,6 +71,7 @@ export function AdminUsersPage() {
   const [roleDialogOpen, setRoleDialogOpen] = useState(false)
   const [newRole, setNewRole] = useState('')
   const [confirmDialogOpen, setConfirmDialogOpen] = useState(false)
+  const [skipPreview, setSkipPreview] = useState(false)
   const [actionType, setActionType] = useState<'ban' | 'unban' | 'reset'>('ban')
 
   const { data, isLoading, isError, refetch } = useAdminUsers({
@@ -76,6 +81,9 @@ export function AdminUsersPage() {
     size: 20,
   })
 
+  const offboarding = useOffboardingSummary(
+    confirmDialogOpen && actionType === 'ban' ? selectedUser?.userId ?? '' : '',
+  )
   const updateRoleMutation = useUpdateUserRole()
   const approveUserMutation = useApproveUser()
   const disableUserMutation = useDisableUser()
@@ -83,7 +91,7 @@ export function AdminUsersPage() {
   const triggerPasswordResetMutation = useTriggerUserPasswordReset()
 
   const formatDate = (dateString: string) => {
-    return formatLocalDateTime(dateString, i18n.language)
+    return formatLocalDateTime(dateString, i18n.language, { dateStyle: 'medium' })
   }
 
   useEffect(() => {
@@ -115,6 +123,7 @@ export function AdminUsersPage() {
 
   const handleToggleStatus = (user: AdminUser, action: 'ban' | 'unban') => {
     setSelectedUser(user)
+    setSkipPreview(false)
     setActionType(action)
     setConfirmDialogOpen(true)
   }
@@ -156,7 +165,9 @@ export function AdminUsersPage() {
   return (
     <div className="space-y-8 animate-fade-up">
       <div>
-        <DashboardPageHeader title={t('adminUsers.title')} actions={<MemberInvitation />} />
+        <DashboardPageHeader title={t('adminUsers.title')} actions={
+          <div className="flex flex-wrap gap-2"><MemberInvitation /><BatchInvitation /></div>
+        } />
       </div>
 
       <Card className="p-5">
@@ -226,29 +237,29 @@ export function AdminUsersPage() {
       ) : (
         <>
           <Card data-density="compact">
-            <Table>
+            <Table className="xl:table-fixed">
               <TableHeader className="max-md:sr-only">
                 <TableRow>
-                  <TableHead>{t('adminUsers.colUsername')}</TableHead>
+                  <TableHead className="xl:w-[15.5%]">{t('adminUsers.colUsername')}</TableHead>
                   <TableHead>{t('adminUsers.colUserId')}</TableHead>
-                  <TableHead>{t('adminUsers.colEmail')}</TableHead>
-                  <TableHead className="w-12 whitespace-nowrap">{t('adminUsers.colStatus')}</TableHead>
-                  <TableHead>{t('adminUsers.colRole')}</TableHead>
-                  <TableHead>{t('adminUsers.colCreatedAt')}</TableHead>
-                  <TableHead>{t('adminUsers.colActions')}</TableHead>
+                  <TableHead className="xl:w-[21.5%]">{t('adminUsers.colEmail')}</TableHead>
+                  <TableHead className="w-14 whitespace-nowrap">{t('adminUsers.colStatus')}</TableHead>
+                  <TableHead className="xl:w-20">{t('adminUsers.colRole')}</TableHead>
+                  <TableHead className="whitespace-nowrap xl:w-28">{t('adminUsers.colCreatedAt')}</TableHead>
+                  <TableHead className="xl:w-60">{t('adminUsers.colActions')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {data.items.map((user) => (
                   <TableRow key={user.userId} className="max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto] max-md:items-center max-md:px-3 max-md:py-3">
-                    <TableCell className="break-words font-medium max-md:order-1 max-md:p-1 [overflow-wrap:anywhere]">{user.username}</TableCell>
+                    <TableCell className="break-words font-medium max-md:order-1 max-md:p-1 [overflow-wrap:anywhere]"><span title={user.username} className="block xl:truncate">{user.username}</span></TableCell>
                     <TableCell className="max-md:order-3 max-md:col-span-2 max-md:p-1">
                       <div className="flex min-w-0 items-center gap-1">
-                        <span className="font-mono text-xs text-muted-foreground min-w-0 max-w-[14rem] truncate" title={user.userId}>{user.userId}</span>
+                        <span className="font-mono text-xs text-muted-foreground min-w-0 max-w-[8rem] truncate max-md:max-w-[65vw] xl:max-w-full" title={user.userId}>{user.userId}</span>
                         <CopyButton iconOnly analyticsId="admin.user.identifier.copy" text={user.userId} ariaLabel={t('adminUsers.copyUserId', { username: user.username })} />
                       </div>
                     </TableCell>
-                    <TableCell className="text-xs max-md:order-4 max-md:col-span-2 max-md:p-1 [overflow-wrap:anywhere]">{user.email || '—'}</TableCell>
+                    <TableCell className="text-xs max-md:order-4 max-md:col-span-2 max-md:p-1 [overflow-wrap:anywhere]"><span title={user.email} className="block xl:truncate">{user.email || '—'}</span></TableCell>
                     <TableCell className="max-md:order-2 max-md:p-1">
                       <ListStatusIcon
                         kind={user.status === 'ACTIVE' ? 'active' : user.status === 'PENDING' ? 'pending' : 'disabled'}
@@ -256,11 +267,11 @@ export function AdminUsersPage() {
                       />
                     </TableCell>
                     <TableCell className="text-xs max-md:order-5 max-md:col-span-2 max-md:p-1 [overflow-wrap:anywhere]">{user.platformRoles.map(role => roleOptions.find(option => option.value === role)?.label ?? t('adminUsers.unknownRole')).join(', ') || '—'}</TableCell>
-                    <TableCell className="text-xs tabular-nums text-muted-foreground max-md:order-6 max-md:col-span-2 max-md:p-1">{formatDate(user.createdAt)}</TableCell>
+                    <TableCell className="whitespace-nowrap text-xs tabular-nums text-muted-foreground max-md:order-6 max-md:col-span-2 max-md:p-1">{formatDate(user.createdAt)}</TableCell>
                     <TableCell className="max-md:order-7 max-md:col-span-2 max-md:p-1">
-                      <div className="flex flex-wrap gap-1 xl:flex-nowrap">
+                      <div className="flex flex-wrap gap-0.5 [&>button]:px-1">
                         <Button data-analytics-id="admin.user.role.edit"
-                          variant="outline"
+                          variant="ghost"
                           size="sm"
                           onClick={() => handleChangeRole(user)}
                         >
@@ -268,7 +279,7 @@ export function AdminUsersPage() {
                         </Button>
                         {user.status === 'PENDING' && (
                           <Button data-analytics-id="admin.user.approve"
-                            variant="outline"
+                            variant="ghost"
                             size="sm"
                             onClick={() => approveUserMutation.mutate(user.userId)}
                           >
@@ -277,7 +288,7 @@ export function AdminUsersPage() {
                         )}
                         {user.status === 'ACTIVE' ? (
                           <Button data-analytics-id="admin.user.disable"
-                            variant="outline"
+                            variant="ghost"
                             size="sm"
                             onClick={() => handleToggleStatus(user, 'ban')}
                           >
@@ -285,13 +296,14 @@ export function AdminUsersPage() {
                           </Button>
                         ) : (
                           <Button data-analytics-id="admin.user.enable"
-                            variant="outline"
+                            variant="ghost"
                             size="sm"
                             onClick={() => handleToggleStatus(user, 'unban')}
                           >
                             {t('adminUsers.enable')}
                           </Button>
                         )}
+                        {user.status === 'DISABLED' && <UserHandover owner={user.userId} name={user.username} />}
                         <Button data-analytics-id="admin.user.password.reset"
                           variant="ghost"
                           size="sm"
@@ -371,13 +383,25 @@ export function AdminUsersPage() {
                   : t('adminUsers.confirmResetPassword', { username: selectedUser?.username })}
             </DialogDescription>
           </DialogHeader>
+          {actionType === 'ban' && confirmDialogOpen && selectedUser && (
+            <>
+              <OffboardingPreview key={selectedUser.userId} owner={selectedUser.userId} summary={offboarding} />
+              {offboarding.isError && (
+                <label className="flex items-center gap-2 text-sm">
+                  <input type="checkbox" checked={skipPreview} onChange={event => setSkipPreview(event.target.checked)} />
+                  {t('adminUsers.offboarding.skip')}
+                </label>
+              )}
+            </>
+          )}
           <DialogFooter>
             <Button data-analytics-id={actionType === 'ban' ? 'admin.user.disable.cancel' : actionType === 'unban' ? 'admin.user.enable.cancel' : 'admin.user.password.reset.cancel'} variant="outline" onClick={() => setConfirmDialogOpen(false)}>
               {t('dialog.cancel')}
             </Button>
             <Button data-analytics-id={actionType === 'ban' ? 'admin.user.disable.confirm' : actionType === 'unban' ? 'admin.user.enable.confirm' : 'admin.user.password.reset.confirm'}
               onClick={confirmUserAction}
-              disabled={disableUserMutation.isPending || enableUserMutation.isPending || triggerPasswordResetMutation.isPending}
+              disabled={disableUserMutation.isPending || enableUserMutation.isPending || triggerPasswordResetMutation.isPending
+                || (actionType === 'ban' && !offboarding.isSuccess && !(offboarding.isError && skipPreview))}
             >
               {t('dialog.confirm')}
             </Button>

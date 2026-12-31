@@ -29,6 +29,7 @@ vi.mock('@/features/auth/use-auth', () => ({ useAuth: () => ({ user: { userId: '
 vi.mock('@/shared/components/language-switcher', () => ({ LanguageSwitcher: () => null }))
 vi.mock('@/shared/components/theme-toggle', () => ({ ThemeToggle: () => null }))
 vi.mock('@/shared/components/user-menu', () => ({ UserMenu: () => null }))
+vi.mock('@/features/feedback/feedback-count', () => ({ FeedbackCount: () => null }))
 vi.mock('@/features/notification/notification-bell', () => ({ NotificationBell: () => null }))
 
 import { APP_FRAME_CLASS_NAME } from '@/shared/lib/layout-frame'

@@ -20,6 +20,13 @@ public class NamespaceOwnershipTransfer {
     String namespaceName;
     @Column(nullable = false)
     String ownerId;
+    String requesterId;
+    String reason;
+
+    String requester() {
+        return requesterId == null ? ownerId : requesterId;
+    }
+
     @Column(nullable = false)
     String recipientId;
     @Enumerated(EnumType.STRING)

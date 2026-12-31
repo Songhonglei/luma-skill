@@ -237,7 +237,7 @@ describe('PromotionsPage', () => {
 
     expect(screen.getByRole('heading', { name: 'Promotion Review' })).toBeTruthy()
     expect(screen.getByText('Knowledge Helper')).toBeTruthy()
-    expect(screen.getByText('@team-ai/knowledge-helper -> @global')).toBeTruthy()
+    expect(screen.getByText('knowledge-helper@team-ai -> @global')).toBeTruthy()
     expect(screen.getByText('Summary for Knowledge Helper')).toBeTruthy()
     expect(screen.getByText('v1.3.0')).toBeTruthy()
     expect(screen.getByText('Submitter Owner One')).toBeTruthy()
@@ -257,7 +257,7 @@ describe('PromotionsPage', () => {
     render(<PromotionsPage />)
 
     fireEvent.click(screen.getByRole('tab', { name: 'Revocations to review' }))
-    expect(screen.getByText('@global/knowledge-helper')).toBeTruthy()
+    expect(screen.getByText('knowledge-helper@global')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Approve revocation' }))
     expect(mocks.approveRevocation).not.toHaveBeenCalled()
     const dialog = screen.getByRole('dialog', { name: 'Confirm revocation approval' })
@@ -274,7 +274,7 @@ describe('PromotionsPage', () => {
     render(<PromotionsPage />)
     fireEvent.click(screen.getByRole('tab', { name: 'Revocation history' }))
     expect(mocks.revocationHistory).toHaveBeenCalledWith(0, 20)
-    expect(screen.getByText('@global/knowledge-helper')).toBeTruthy()
+    expect(screen.getByText('knowledge-helper@global')).toBeTruthy()
     expect(screen.getByText(/Revoked/)).toBeTruthy()
   })
 

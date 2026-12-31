@@ -409,4 +409,18 @@ write_env "$invalid_chunked_env" "release-download-secret-32-bytes-minimum"
 printf '%s\n' 'SKILLHUB_STORAGE_S3_DISABLE_CHUNKED_ENCODING=perhaps' >>"$invalid_chunked_env"
 expect_fail "$invalid_chunked_env" "SKILLHUB_STORAGE_S3_DISABLE_CHUNKED_ENCODING"
 
+discovery="$tmp/discovery.env"
+cp "$valid_env" "$discovery"
+echo "SKILLHUB_SEARCH_DISCOVERY_ENABLED=true" >>"$discovery"
+expect_fail "$discovery" SKILLHUB_SEARCH_DISCOVERY_ENDPOINT
+echo "SKILLHUB_SEARCH_DISCOVERY_ENDPOINT=http://embed:8080/v1/embeddings" >>"$discovery"
+expect_fail "$discovery" SKILLHUB_SEARCH_DISCOVERY_MODEL
+echo "SKILLHUB_SEARCH_DISCOVERY_MODEL=local" >>"$discovery"
+"$SCRIPT" "$discovery" >/dev/null
+for setting in 'ENDPOINT=https://user@example.test/embed' 'TIMEOUT_MS=9999' 'THRESHOLD=0' 'THRESHOLD=1.1'; do
+  cp "$discovery" "$tmp/invalid-discovery.env"
+  echo "SKILLHUB_SEARCH_DISCOVERY_$setting" >>"$tmp/invalid-discovery.env"
+  expect_fail "$tmp/invalid-discovery.env" "SKILLHUB_SEARCH_DISCOVERY_${setting%%=*}"
+done
+
 echo "validate-release-config-test passed"

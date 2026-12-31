@@ -1,3 +1,4 @@
+import { skillLabelFromCoordinate } from '@/shared/lib/skill-label'
 import { useEffect, useRef, useState } from 'react'
 import { AlertTriangle, CheckCircle2, FileArchive, ShieldAlert, XCircle } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -289,7 +290,7 @@ export function SuiteBundleImport({ expectedMode, expectedCoordinate, returnToSu
             {(preview.members ?? []).map((member) => (
               <div key={member.coordinate} className="rounded-lg border p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-mono text-xs font-medium">{member.coordinate}</span>
+                  <span className="font-mono text-xs font-medium">{skillLabelFromCoordinate(member.coordinate)}</span>
                   <span className="rounded-md bg-secondary px-2 py-1 text-xs">
                     {t(`suite.bundle.relationship.${member.relationship}`)} · {t(`suite.bundle.action.${member.publishAction}`)}
                   </span>
@@ -328,7 +329,7 @@ export function SuiteBundleImport({ expectedMode, expectedCoordinate, returnToSu
                       })}
                     />
                     <span>{t('suite.bundle.acceptMemberWarnings', {
-                      coordinate: member.coordinate,
+                      coordinate: skillLabelFromCoordinate(member.coordinate),
                       count: member.warnings?.length ?? 0,
                     })}</span>
                   </label>
@@ -339,7 +340,7 @@ export function SuiteBundleImport({ expectedMode, expectedCoordinate, returnToSu
               <div key={member.coordinate} className="flex gap-2 rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-xs text-destructive">
                 <AlertTriangle className="h-4 w-4 shrink-0" />
                 <span>
-                  {t('suite.bundle.removedMember', { coordinate: member.coordinate, version: member.version })}
+                  {t('suite.bundle.removedMember', { coordinate: skillLabelFromCoordinate(member.coordinate), version: member.version })}
                   {member.entry ? ` · ${t('suite.bundle.removedEntryMember')}` : null}
                 </span>
               </div>

@@ -1,3 +1,6 @@
+import { markSearch } from '@/features/search/search-intent'
+import { useState } from 'react'
+import { SearchMode } from '@/features/search/search-mode'
 import { PRODUCT_NAME } from '@/shared/lib/product-brand'
 import { useSitePresentation } from '@/shared/hooks/use-site-presentation'
 import { useNavigate } from '@tanstack/react-router'
@@ -19,17 +22,21 @@ export function HomePage() {
   const { data: popularSkills, isLoading: isLoadingPopular } = useSearchSkills({
     source: 'all',
     sort: 'downloads',
+    mode: 'keyword',
     size: 6,
   })
 
   const { data: latestSkills, isLoading: isLoadingLatest } = useSearchSkills({
     source: 'all',
     sort: 'newest',
+    mode: 'keyword',
     size: 6,
   })
 
+  const [keywordOnly, setKeywordOnly] = useState(false)
   const handleSearch = (query: string) => {
-    navigate({ to: '/search', search: { q: normalizeSearchQuery(query), sort: 'relevance', page: 0, starredOnly: false } })
+    markSearch(normalizeSearchQuery(query))
+    navigate({ to: '/search', search: { q: normalizeSearchQuery(query), mode: keywordOnly || !latestSkills?.discovery ? 'keyword' : undefined, sort: 'relevance', page: 0, starredOnly: false } })
   }
 
   const handleSkillClick = (namespace: string, slug: string) => {
@@ -48,7 +55,10 @@ export function HomePage() {
         </div>
 
         <div className="max-w-xl">
-          <SearchBar analyticsId="search.query.submit" onSearch={handleSearch} />
+          <SearchBar analyticsId="search.query.submit" placeholder={t('search.market.placeholder')} onSearch={handleSearch} />
+          {latestSkills?.discovery?.provider && (
+            <SearchMode keywordOnly={keywordOnly} onToggle={() => setKeywordOnly(value => !value)} provider={latestSkills.discovery.provider} />
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2">

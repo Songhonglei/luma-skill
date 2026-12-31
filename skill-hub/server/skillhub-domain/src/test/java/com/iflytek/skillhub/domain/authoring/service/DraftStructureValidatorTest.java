@@ -23,6 +23,19 @@ class DraftStructureValidatorTest {
     }
 
     @Test
+    void resolvesMarkdownLinksOnlyWithinThePackageAndLocatesMissingFiles() {
+        var report = validator.validate("demo", "", List.of(
+                entry("SKILL.md", validSkillMd()),
+                entry("docs/guide.md", "[ok](../SKILL.md#read)\n[link](https://example.test)\n"
+                        + "`[ignored](demo.md)`\n[missing](../missing.md)\n```\n[example](unknown.md)\n```")));
+        assertThat(report.findings()).singleElement().satisfies(problem -> {
+            assertThat(problem.ruleCode()).isEqualTo("REFERENCE_MISSING");
+            assertThat(problem.filePath()).isEqualTo("docs/guide.md");
+            assertThat(problem.location()).isEqualTo("4");
+        });
+    }
+
+    @Test
     void validPackageProducesNoFindings() {
         DraftStructureValidator.StructureReport report = validator.validate("demo", "does demo things",
                 List.of(entry("SKILL.md", validSkillMd()), entry("scripts/check.sh", "echo OK")));

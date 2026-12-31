@@ -1,3 +1,4 @@
+import { skillLabel } from '@/shared/lib/skill-label'
 import { SkillTransferPanel } from '@/features/skill-transfer/skill-transfer-panel'
 import type { TransferFilters } from '@/features/skill-transfer/skill-transfer-api'
 import { RegistryPersonalWork } from '@/features/registry/registry-actions'
@@ -281,7 +282,7 @@ function ProgressItem({
               search={{ returnTo: '/dashboard/review-progress' }}
               className="break-all font-semibold text-foreground underline-offset-4 hover:underline"
             >
-              @{item.namespace}/{slug}
+              {skillLabel(item.namespace, slug)}
             </Link>}
             {!isMetadata && <span className="text-xs text-muted-foreground">v{item.skillVersion}</span>}
           </div>

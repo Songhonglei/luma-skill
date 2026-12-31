@@ -13,7 +13,7 @@ Start with an accessible Luma instance and a public test skill. Publish at least
 
 ## Luma CLI
 
-For the `v1.5.2` baseline, download `luma-skillhub-cli-v1.5.2.tgz` from the [release](https://github.com/Songhonglei/luma-skill/releases/tag/v1.5.2) and verify and install it using the [fixed-version guide](fixed-release-en.md). This archive contains CLI `0.3.3`. Use the matching bundle when testing a different release. Replace the example instance, skill, and version below with your own values.
+For the `v1.7.0` baseline, download `luma-skillhub-cli-v1.7.0.tgz` from the [release](https://github.com/Songhonglei/luma-skill/releases/tag/v1.7.0) and verify and install it using the [fixed-version guide](fixed-release-en.md). This archive contains CLI `0.4.0`. Use the matching bundle when testing a different release. Replace the example instance, skill, and version below with your own values.
 
 CLI `0.3.4` and later show `--version` in `skillhub install --help`. For `0.3.3`, run `skillhub help install`. Check the inventory after installation and compare the files with the ZIP for the target version.
 

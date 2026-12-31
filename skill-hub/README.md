@@ -12,6 +12,8 @@
 
 [固定版发布](https://github.com/Songhonglei/luma-skill/releases) · [独立验收记录](docs/skillhub/guide/delivery-evidence.md) · [Apache-2.0 应用源码许可](LICENSE)
 
+**[v1.7.0](https://github.com/Songhonglei/luma-skill/releases/tag/v1.7.0)** 新增[在线创作](docs/skillhub/guide/skill-publish.md)、[可选语义搜索](docs/skillhub/guide/skill-discovery.md)、[版本反馈与统计](docs/skillhub/guide/social.md)、[默认团队与离职交接](docs/skillhub/guide/operating-modes.md)。升级前请阅读[迁移说明](docs/10-delivery-roadmap.md)。
+
 ![Luma Skill Hub 首页，展示搜索、热门下载和最新发布](docs/skillhub/public/screenshots/luma-home.png)
 
 首页支持搜索和浏览。技能详情提供版本、文件和安装命令。截图使用本机验收示例数据。

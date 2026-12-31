@@ -2,6 +2,14 @@
 
 [简体中文](../../guide/skill-publish.md) · **English**
 
+## Write online (1.7.0)
+
+1. Under Publish → Package → Write online, enter a name and purpose in New draft or switch drafts using the tabs above the editor. Unsaved file edits stay in memory when you switch tabs. Save them before closing the dialog. Adjust the generated SKILL.md identifier and version.
+2. Save and validate. Follow a finding to its file and line. The checker covers ordinary relative inline Markdown links and skips fenced code and external addresses. Preview an offered fix before saving it.
+3. Compare an older revision to the current files. Restore as a new draft preserves the original. Validate the new copy separately. History starts with the first changed save after enabling this version.
+4. Optionally review notes based on the purpose and the most recent saved file changes. Only confirmed notes are applied. Use package transfers a validated ZIP snapshot into the publish form.
+5. After editing again, save, revalidate and transfer the new snapshot. Structure validation runs no skill scripts. Normal publication still requires the applicable scans and reviews.
+
 ## Write the public introduction
 
 After selecting a package, inspect its parsed identifier and version. Structural parsing does not complete scanning, review, or publication. The empty dropzone accepts a ZIP by dropping, clicking, or pressing Enter or Space while focused. A distinct folder picker is available in supporting browsers. A selected package replaces the empty dropzone with a file row showing reading, parsed, or failed state. Cancelling or rejecting a replacement retains the preceding file. Recheck the identifier, version, and retained edits after replacement.

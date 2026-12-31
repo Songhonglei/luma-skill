@@ -36,6 +36,13 @@ Use a `skill:submit` token with permission to publish in the target space. Call 
 
 With `0.1.2` and later, the default bearer session discards browser cookies. If you supply a custom `requests.Session`, give each client a dedicated session. With `0.1.1`, use a fresh client for submission after an authenticated read to avoid HTTP 403.
 
+## Options for Luma Skill Hub v1.7.0 and later
+
+Client 0.2.0 adds two optional keyword arguments. Omitting them keeps the previous request format.
+
+- `client.search("notes", mode="keyword")` uses keyword search. Use `mode="auto"` only if your query may be sent to the site's configured semantic provider. Provider charges may apply. The response includes `discovery` metadata.
+- `client.publish("./my-skill.zip", "global", changelog="Add CSV support")` includes release notes (up to 2,000 characters). Scanning and review rules still apply.
+
 ## Prepare a PyPI release
 
 The distribution is `luma-skill-hub-client` and the import is `skillhub_client`. For a future release, build and validate a source distribution and wheel from this directory.

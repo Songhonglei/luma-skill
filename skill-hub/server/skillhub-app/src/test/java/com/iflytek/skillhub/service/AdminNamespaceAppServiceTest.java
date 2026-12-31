@@ -10,6 +10,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.iflytek.skillhub.domain.namespace.Namespace;
+import com.iflytek.skillhub.domain.namespace.NamespaceOwnershipTransferService;
 import com.iflytek.skillhub.domain.namespace.NamespaceAccessPolicy;
 import com.iflytek.skillhub.domain.namespace.NamespaceGovernanceService;
 import com.iflytek.skillhub.domain.namespace.NamespaceMember;
@@ -45,6 +46,7 @@ class AdminNamespaceAppServiceTest {
     private final NamespaceMemberCandidateService namespaceMemberCandidateService = mock(NamespaceMemberCandidateService.class);
     private final NamespaceAccessPolicy namespaceAccessPolicy = mock(NamespaceAccessPolicy.class);
     private final UserAccountRepository userAccountRepository = mock(UserAccountRepository.class);
+    private final NamespaceOwnershipTransferService transfers = mock(NamespaceOwnershipTransferService.class);
     private final AdminNamespaceAppService service = new AdminNamespaceAppService(
             adminNamespaceQueryRepository,
             namespaceService,
@@ -54,7 +56,7 @@ class AdminNamespaceAppServiceTest {
             namespaceRepository,
             namespaceMemberCandidateService,
             namespaceAccessPolicy,
-            userAccountRepository
+            userAccountRepository, transfers
     );
 
     @Test
@@ -120,29 +122,14 @@ class AdminNamespaceAppServiceTest {
     }
 
     @Test
-    void transferOwnershipDemotesCurrentOwnerAndPromotesExistingMember() {
-        Namespace namespace = namespace(1L, "team-a", NamespaceStatus.ACTIVE, NamespaceType.TEAM);
-        NamespaceMember currentOwner = member(10L, 1L, "owner-1", NamespaceRole.OWNER);
-        NamespaceMember newOwner = member(11L, 1L, "admin-1", NamespaceRole.ADMIN);
-        when(namespaceService.getNamespaceBySlug("team-a")).thenReturn(namespace);
-        when(namespaceRepository.findLockedById(1L)).thenReturn(Optional.of(namespace));
+    void transferOwnershipOnlyCreatesARequest() {
+        NamespaceMember owner = member(10L, 1L, "owner-1", NamespaceRole.OWNER);
         when(namespaceRepository.findIdBySlug("team-a")).thenReturn(Optional.of(1L));
-        when(namespaceAccessPolicy.isImmutable(namespace)).thenReturn(false);
-        when(namespaceAccessPolicy.canManageMembers(namespace)).thenReturn(true);
         when(namespaceMemberRepository.findByNamespaceIdAndRoleIn(1L, List.of(NamespaceRole.OWNER)))
-                .thenReturn(List.of(currentOwner));
-        when(namespaceMemberRepository.findByNamespaceIdAndUserId(1L, "admin-1"))
-                .thenReturn(Optional.of(newOwner));
-
-        var response = service.transferOwnership("team-a", "admin-1", "super-1");
-
-        assertThat(response.message()).isEqualTo("Ownership transferred successfully");
-        assertThat(currentOwner.getRole()).isEqualTo(NamespaceRole.ADMIN);
-        assertThat(newOwner.getRole()).isEqualTo(NamespaceRole.OWNER);
-        verify(namespaceMemberRepository).save(currentOwner);
-        verify(namespaceMemberRepository).save(newOwner);
-        verify(namespaceMemberService).revokeForEligibilityLoss(newOwner, "super-1",
-                NamespaceMemberService.REASON_ROLE_CHANGED);
+                .thenReturn(List.of(owner));
+        service.transferOwnership("team-a", "admin-1", "super-1");
+        verify(transfers).submitByAdmin(1L, "super-1", "owner-1", "admin-1");
+        assertThat(owner.getRole()).isEqualTo(NamespaceRole.OWNER);
     }
 
     @Test

@@ -12,6 +12,8 @@ import com.iflytek.skillhub.domain.user.UserAccount;
 import com.iflytek.skillhub.domain.user.UserAccountRepository;
 import com.iflytek.skillhub.dto.SkillSummaryResponse;
 import com.iflytek.skillhub.search.SearchQuery;
+import com.iflytek.skillhub.search.SearchDiscovery;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.iflytek.skillhub.search.SkillSearchSource;
 import com.iflytek.skillhub.search.SearchQueryService;
 import com.iflytek.skillhub.search.SearchResult;
@@ -104,8 +106,22 @@ public class SkillSearchAppService {
             List<SkillSummaryResponse> items,
             long total,
             int page,
-            int size
-    ) {}
+            int size,
+            @JsonInclude(JsonInclude.Include.NON_NULL) SearchDiscovery discovery
+    ) {
+        public SearchResponse(List<SkillSummaryResponse> items, long total, int page, int size) {
+            this(items, total, page, size, null);
+        }
+    }
+
+    public SearchResponse discover(
+            String keyword, String namespaceSlug, String sortBy, int page, int size,
+            List<String> labels, String userId, Map<Long, NamespaceRole> roles,
+            SkillSearchSource source, boolean automatic) {
+        SearchQuery query = new SearchQuery(keyword, resolveNamespaceId(namespaceSlug, userId, roles),
+                buildVisibilityScope(userId, roles), sortBy, page, size, normalizeLabelSlugs(labels), true, source);
+        return assemble(searchQueryService.discover(query, automatic), userId);
+    }
 
     public SearchResponse search(
             String keyword,
@@ -212,11 +228,15 @@ public class SkillSearchAppService {
                 requireInstallableLatest,
                 source
         ));
-        List<SkillSummaryResponse> pageItems = mapVisibleSkillSummaries(result.skillIds(), scope.userId());
+        return assemble(result, scope.userId());
+    }
+
+    private SearchResponse assemble(SearchResult result, String userId) {
+        List<SkillSummaryResponse> pageItems = mapVisibleSkillSummaries(result.skillIds(), userId);
         if (suiteMembershipProjection != null) {
-            pageItems = suiteMembershipProjection.enrich(pageItems, scope.userId());
+            pageItems = suiteMembershipProjection.enrich(pageItems, userId);
         }
-        return new SearchResponse(pageItems, result.total(), page, size);
+        return new SearchResponse(pageItems, result.total(), result.page(), result.size(), result.discovery());
     }
 
     private List<String> normalizeLabelSlugs(List<String> labelSlugs) {

@@ -1,3 +1,4 @@
+import { skillLabel } from '@/shared/lib/skill-label'
 import { useEffect, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
@@ -123,7 +124,7 @@ export function ReportsPage() {
     return (
       <div className="space-y-4">
         {reports.items.map((report) => {
-          const skillLabel = report.skillDisplayName || report.skillSlug || `#${report.skillId}`
+          const reportName = report.skillDisplayName || report.skillSlug || `#${report.skillId}`
           return (
             <Card key={report.id} className="p-5 space-y-4">
               <div className="flex items-start justify-between gap-4">
@@ -133,9 +134,9 @@ export function ReportsPage() {
                     className={`text-left font-semibold font-heading text-foreground transition-colors hover:text-primary ${REPORT_TEXT_WRAP_CLASS_NAME}`}
                     onClick={() => handleOpenSkill(report.namespace, report.skillSlug)}
                   >
-                    {report.namespace && report.skillSlug ? `${report.namespace}/${report.skillSlug}` : skillLabel}
+                    {report.namespace && report.skillSlug ? skillLabel(report.namespace, report.skillSlug) : reportName}
                   </button>
-                  <div className={`text-sm text-muted-foreground ${REPORT_TEXT_WRAP_CLASS_NAME}`}>{skillLabel}</div>
+                  <div className={`text-sm text-muted-foreground ${REPORT_TEXT_WRAP_CLASS_NAME}`}>{reportName}</div>
                   <div className={`text-sm text-foreground ${REPORT_TEXT_WRAP_CLASS_NAME}`}>{report.reason}</div>
                   {report.details ? <div className={`text-sm text-muted-foreground ${REPORT_TEXT_WRAP_CLASS_NAME}`}>{report.details}</div> : null}
                 </div>
@@ -152,7 +153,7 @@ export function ReportsPage() {
                     variant="outline"
                     size="sm"
                     disabled={resolveMutation.isPending || dismissMutation.isPending}
-                    onClick={() => setPendingAction({ id: report.id, action: 'dismiss', skillLabel })}
+                    onClick={() => setPendingAction({ id: report.id, action: 'dismiss', skillLabel: reportName })}
                   >
                     {t('reports.dismiss')}
                   </Button>
@@ -160,7 +161,7 @@ export function ReportsPage() {
                     variant="outline"
                     size="sm"
                     disabled={resolveMutation.isPending || dismissMutation.isPending}
-                    onClick={() => setPendingAction({ id: report.id, action: 'resolve', disposition: 'RESOLVE_ONLY', skillLabel })}
+                    onClick={() => setPendingAction({ id: report.id, action: 'resolve', disposition: 'RESOLVE_ONLY', skillLabel: reportName })}
                   >
                     {t('reports.resolve')}
                   </Button>
@@ -168,14 +169,14 @@ export function ReportsPage() {
                     variant="outline"
                     size="sm"
                     disabled={resolveMutation.isPending || dismissMutation.isPending}
-                    onClick={() => setPendingAction({ id: report.id, action: 'resolve', disposition: 'RESOLVE_AND_HIDE', skillLabel })}
+                    onClick={() => setPendingAction({ id: report.id, action: 'resolve', disposition: 'RESOLVE_AND_HIDE', skillLabel: reportName })}
                   >
                     {t('reports.resolveAndHide')}
                   </Button>
                   <Button data-analytics-id="report.archive.request"
                     size="sm"
                     disabled={resolveMutation.isPending || dismissMutation.isPending}
-                    onClick={() => setPendingAction({ id: report.id, action: 'resolve', disposition: 'RESOLVE_AND_ARCHIVE', skillLabel })}
+                    onClick={() => setPendingAction({ id: report.id, action: 'resolve', disposition: 'RESOLVE_AND_ARCHIVE', skillLabel: reportName })}
                   >
                     {t('reports.resolveAndArchive')}
                   </Button>

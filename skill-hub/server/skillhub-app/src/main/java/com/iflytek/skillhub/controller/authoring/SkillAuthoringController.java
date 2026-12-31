@@ -155,6 +155,57 @@ public class SkillAuthoringController extends BaseApiController {
         return ok("response.success.deleted", null);
     }
 
+    @GetMapping("/drafts/{draftId}/history")
+    public ApiResponse<List<Integer>> history(@PathVariable Long draftId, @RequestAttribute("userId") String user,
+            @RequestAttribute(value = "platformRoles", required = false) Set<String> roles) {
+        return ok("response.success", draftService.revisions(draftId, user, roles));
+    }
+
+    @GetMapping("/drafts/{draftId}/history/{revision}")
+    public ApiResponse<List<DraftFileResponse>> historyFiles(
+            @PathVariable Long draftId, @PathVariable Integer revision, @RequestAttribute("userId") String user,
+            @RequestAttribute(value = "platformRoles", required = false) Set<String> roles) {
+        return ok("response.success", draftService.revision(draftId, revision, user, roles).getManifest().stream()
+                .map(file -> new DraftFileResponse(null, file.path(), file.sha256(), file.size(), file.contentType(), null))
+                .toList());
+    }
+
+    @GetMapping("/drafts/{draftId}/history/{revision}/content")
+    public ApiResponse<DraftFileContentResponse> historyContent(
+            @PathVariable Long draftId, @PathVariable Integer revision, @RequestParam String path,
+            @RequestAttribute("userId") String user,
+            @RequestAttribute(value = "platformRoles", required = false) Set<String> roles) {
+        return ok("response.success", DraftFileContentResponse.from(
+                draftService.historicalFile(draftId, revision, path, user, roles)));
+    }
+
+    @PostMapping("/drafts/{draftId}/history/{revision}/restore")
+    public ApiResponse<DraftResponse> restoreDraft(@PathVariable Long draftId, @PathVariable Integer revision,
+            @RequestParam String name, @RequestAttribute("userId") String user,
+            @RequestAttribute(value = "platformRoles", required = false) Set<String> roles) {
+        return ok("response.success.created", DraftResponse.from(draftService.restore(draftId, revision, name, user, roles)));
+    }
+
+    @PostMapping(value = "/drafts/{draftId}/package", produces = "application/zip")
+    public org.springframework.http.ResponseEntity<org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody>
+            packageDraft(@PathVariable Long draftId, @RequestParam Integer revision, @RequestAttribute("userId") String user,
+                         @RequestAttribute(value = "platformRoles", required = false) Set<String> roles) {
+        var snapshot = draftService.validatedPackage(draftId, revision, user, roles);
+        return org.springframework.http.ResponseEntity.ok()
+                .contentType(org.springframework.http.MediaType.parseMediaType("application/zip"))
+                .header("Cache-Control", "no-store")
+                .header("Content-Disposition", "attachment; filename=draft-" + draftId + "-" + revision + ".zip")
+                .body(stream -> {
+                    try (var zip = new java.util.zip.ZipOutputStream(stream)) {
+                        for (var entry : snapshot.entries()) {
+                            zip.putNextEntry(new java.util.zip.ZipEntry(entry.path()));
+                            zip.write(entry.content());
+                            zip.closeEntry();
+                        }
+                    }
+                });
+    }
+
     // ---------------------------------------------------------------- validation runs
 
     @Operation(operationId = "startValidationRun", summary = "Start a validation run for the draft's current revision")

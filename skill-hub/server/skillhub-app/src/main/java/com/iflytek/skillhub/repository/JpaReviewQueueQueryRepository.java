@@ -68,6 +68,18 @@ public class JpaReviewQueueQueryRepository implements ReviewQueueQueryRepository
                               AND version.id = task.subject_version_id
             LEFT JOIN user_account author ON author.id = task.submitted_by
             """;
+    private static final String SCAN_FILTER = """
+             AND task.subject_type='SKILL_VERSION' AND version.id IS NOT NULL
+             AND COALESCE((SELECT CASE
+                    WHEN a.failure_reason IS NOT NULL THEN 'FAILED'
+                    WHEN a.scanned_at IS NULL THEN 'WAITING'
+                    WHEN a.verdict='SAFE' AND a.is_safe THEN 'PASSED'
+                    ELSE 'BLOCKED' END
+                FROM security_audit a WHERE a.skill_version_id=version.id
+                    AND a.scanner_type='SKILL_SCANNER' AND a.deleted_at IS NULL
+                ORDER BY a.created_at DESC, a.id DESC LIMIT 1),
+                CASE WHEN version.status='SCAN_FAILED' THEN 'FAILED' ELSE 'WAITING' END) = :scanStatus
+            """;
     private final EntityManager entityManager;
 
     public JpaReviewQueueQueryRepository(EntityManager entityManager) {
@@ -87,7 +99,8 @@ public class JpaReviewQueueQueryRepository implements ReviewQueueQueryRepository
         @SuppressWarnings("unchecked")
         List<Object[]> rows = bind(entityManager.createNativeQuery("SELECT task.id, " + NAME + ", "
                         + SUMMARY + ", " + KIND + FROM + where
-                        + " ORDER BY task.submitted_at " + direction + ", task.id " + direction), parameters)
+                        + " ORDER BY " + (filter.groupByOrigin() ? "task.origin_type, " : "")
+                        + "task.submitted_at " + direction + ", task.id " + direction), parameters)
                 .setFirstResult(Math.toIntExact(pageable.getOffset())).setMaxResults(pageable.getPageSize())
                 .getResultList();
         if (rows.isEmpty()) return new PageImpl<>(List.of(), pageable, total);
@@ -128,6 +141,10 @@ public class JpaReviewQueueQueryRepository implements ReviewQueueQueryRepository
         if (filter.status() != null) {
             where.append(" AND task.status = :status");
             parameters.put("status", filter.status());
+        }
+        if (filter.scanStatus() != null) {
+            where.append(SCAN_FILTER);
+            parameters.put("scanStatus", filter.scanStatus());
         }
         if (filter.originType() != null) {
             where.append(" AND task.origin_type = :originType");

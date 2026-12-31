@@ -16,9 +16,13 @@ export interface PublishCommandOptions {
   token?: string
   json?: boolean
   dryRun?: boolean
+  changelog?: string
 }
 
 export async function publishCommand(path: string, options: PublishCommandOptions): Promise<string> {
+  if (options.changelog !== undefined && (typeof options.changelog !== 'string' || options.changelog.length > 2000)) {
+    throw new CliError('--changelog expects up to 2000 characters', EXIT.usage)
+  }
   // Validate local path
   let pathStat
   try {
@@ -106,7 +110,7 @@ export async function publishCommand(path: string, options: PublishCommandOption
     return lines.join('\n')
   }
 
-  const result = await client.publish(namespace, archiveBlob, toServerVisibility(visibility), archiveName)
+  const result = await client.publish(namespace, archiveBlob, toServerVisibility(visibility), archiveName, false, options.changelog)
 
   const detailUrl = `${registry}/space/${result.namespace}/${encodeURIComponent(result.slug)}`
 

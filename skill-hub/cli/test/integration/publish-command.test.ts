@@ -105,7 +105,7 @@ describe('publish command — P0', () => {
     await login(env, registry.url)
 
     const dir = await makeTempDir(['SKILL.md', '# Demo'], ['index.js', 'console.log("hi")'])
-    const result = await runCli(['publish', dir, '--registry', registry.url], {
+    const result = await runCli(['publish', dir, '--changelog', 'Review config', '--registry', registry.url], {
       HOME: env.home,
       USERPROFILE: env.home
     })
@@ -114,6 +114,7 @@ describe('publish command — P0', () => {
     expect(registry.received.publish).not.toBeNull()
     expect(registry.received.publish!.namespace).toBe('global')
     expect(registry.received.publish!.fileName).toMatch(/\.zip$/)
+    expect(registry.received.publish!.changelog).toBe('Review config')
     expect(registry.received.publish!.visibility).toBe('PUBLIC')
   })
 

@@ -145,7 +145,8 @@ public class AdminUserAppService {
             }
             emailLifecycle.markActive(userId);
             eventPublisher.publishEvent(
-                    new UserActivatedEvent(user.getId(), user.getDisplayName(), user.getEmail()));
+                    new UserActivatedEvent(user.getId(), user.getDisplayName(), user.getEmail(),
+                            previousStatus == UserStatus.DISABLED));
         }
         return new AdminUserMutationResponse(user.getId(), null, nextStatus.name());
     }

@@ -1,3 +1,4 @@
+import { markSearch } from '@/features/search/search-intent'
 import { isSingleSpace, useRegistryMode } from '@/features/registry/registry-mode'
 import { DashboardPageHeader } from '@/shared/components/dashboard-page-header'
 import { startTransition, useCallback, useEffect, useRef, useState } from 'react'
@@ -21,7 +22,7 @@ import { formatNamespaceSearchInput, normalizeSearchQuery, parseNamespaceSearchI
 import { Button } from '@/shared/ui/button'
 
 const PAGE_SIZE = 12
-interface MarketFilters { q: string; namespace: string; label: string; sort: string; starredOnly: boolean }
+interface MarketFilters { mode?: 'keyword'; q: string; namespace: string; label: string; sort: string; starredOnly: boolean }
 
 function filterStarredSkills(skills: SkillSummary[], query: string, namespace: string, spaceNames: Map<string, string>): SkillSummary[] {
   const normalizedQuery = query.trim().toLowerCase()
@@ -69,7 +70,8 @@ export function SearchPage() {
   const starredOnly = searchParams.starredOnly ?? false
   const language = i18n.resolvedLanguage || i18n.language || 'en'
   const viewer = user?.userId ?? null
-  const params: MarketSearchParams = { q, namespace: namespace || undefined, label: selectedLabel || undefined, sort, size: PAGE_SIZE }
+  const mode = searchParams.mode ?? 'auto'
+  const params: MarketSearchParams = { mode, q, namespace: namespace || undefined, label: selectedLabel || undefined, sort, size: PAGE_SIZE }
   const queryKey = getMarketSkillsKey(params, viewer, language)
   const scrollKey = JSON.stringify([queryKey, starredOnly])
   const [queryInput, setQueryInput] = useState(formatNamespaceSearchInput(namespace, q))
@@ -78,6 +80,8 @@ export function SearchPage() {
   useEffect(() => { setQueryInput(formatNamespaceSearchInput(namespace, q)) }, [namespace, q])
 
   const query = useMarketSkills(params, viewer, language, !starredOnly && !isAuthLoading)
+  const pages = starredOnly ? undefined : query.data?.pages
+  const discovery = pages?.[0]?.discovery
   const { data: labels } = useVisibleLabels()
   const favorites = useMyStars(starredOnly && isAuthenticated)
   const { data: spaces } = useMyNamespaces(isAuthenticated && (queryInput.trimStart().startsWith('@') || starredOnly))
@@ -94,7 +98,7 @@ export function SearchPage() {
   const restoring = useMarketScroll(scrollKey, !isPageLoading && displayItems.length > 0)
 
   const applyFilters = (next: MarketFilters, replace = false) => {
-    const nextParams: MarketSearchParams = { q: next.q, namespace: next.namespace || undefined, label: next.label || undefined, sort: next.sort, size: PAGE_SIZE }
+    const nextParams: MarketSearchParams = { mode: next.mode ?? 'auto', q: next.q, namespace: next.namespace || undefined, label: next.label || undefined, sort: next.sort, size: PAGE_SIZE }
     const nextKey = getMarketSkillsKey(nextParams, viewer, language)
     const nextScrollKey = JSON.stringify([nextKey, next.starredOnly])
     clearMarketScroll(nextScrollKey)
@@ -104,11 +108,13 @@ export function SearchPage() {
     if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'auto' })
     navigate({ to: '/search', search: { ...next, page: 0 }, ...(replace ? { replace: true } : {}) })
   }
-  const current: MarketFilters = { q, namespace, label: selectedLabel, sort, starredOnly }
+  const current: MarketFilters = { ...(searchParams.mode && { mode: searchParams.mode }), q, namespace, label: selectedLabel, sort, starredOnly }
   const handleSearch = (text: string) => {
     const parsed = parseNamespaceSearchInput(text, isAuthenticated ? spaces : undefined)
+    if (!starredOnly) markSearch(singleSpace ? normalizeSearchQuery(text) : parsed.query)
     setQueryInput(text)
-    startTransition(() => applyFilters({ ...current, q: singleSpace ? queryInput.trim() : parsed.query, namespace: singleSpace ? '' : parsed.namespace }, true))
+    startTransition(() => applyFilters({ ...current, sort: !q && text.trim() && sort === 'newest' ? 'relevance' : sort,
+      q: singleSpace ? normalizeSearchQuery(text) : parsed.query, namespace: singleSpace ? '' : parsed.namespace }, true))
   }
   const handleStarredToggle = () => {
     if (!isAuthenticated) {
@@ -140,6 +146,8 @@ export function SearchPage() {
     <div className="space-y-4 sm:space-y-6">
       <DashboardPageHeader title={t('nav.marketplace')} />
       <MarketSearchControls query={queryInput} onQueryChange={setQueryInput} onSearch={handleSearch}
+        keywordOnly={mode === 'keyword'} onKeywordToggle={() => applyFilters({ ...current, mode: mode === 'keyword' ? undefined : 'keyword' })}
+        provider={discovery?.provider} searchMode={q ? (pages?.some(page => page.discovery?.mode === 'fallback') ? 'fallback' : discovery?.mode) : undefined}
         labels={labels ?? []} selectedLabel={selectedLabel}
         onLabelChange={label => applyFilters({ ...current, label: label === selectedLabel ? '' : label })}
         starredOnly={starredOnly} onStarredToggle={handleStarredToggle} sort={sort} onSortChange={value => applyFilters({ ...current, sort: value })}
@@ -150,7 +158,9 @@ export function SearchPage() {
       ) : displayItems.length > 0 ? (
         <>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3" aria-busy={isFetchingMore}>
-            {displayItems.map(skill => <SkillCard key={skill.id} variant="market" analyticsId="skill.card.open" skill={skill} highlightStarred onClick={() => {
+            {displayItems.map(skill => <SkillCard key={skill.id} variant="market"
+              discovery={pages?.find(page => page.items.some(item => item.id === skill.id))?.discovery}
+              analyticsId="skill.card.open" skill={skill} highlightStarred onClick={() => {
               saveMarketScroll(scrollKey, favoritesVisible)
               navigate({ to: `/space/${skill.namespace}/${encodeURIComponent(skill.slug)}`, search: { returnTo: toRouterPath(window.location.pathname, window.location.search) } })
             }} />)}

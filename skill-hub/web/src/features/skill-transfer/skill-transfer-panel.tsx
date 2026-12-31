@@ -1,3 +1,4 @@
+import { skillLabel } from '@/shared/lib/skill-label'
 import { useState, type ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
@@ -94,9 +95,9 @@ function TransferResults({ view, space, filters, selectedId, fallback }: SkillTr
                 person={otherParty}
                 content={<>
                   <p className="font-medium">{entry.spaceName ?? entry.skillName ?? entry.namespace}</p>
-                  <p className="mt-1 break-all text-xs text-muted-foreground">@{entry.namespace}{entry.slug ? `/${entry.slug}` : ''}</p>
+                  <p className="mt-1 break-all text-xs text-muted-foreground">{skillLabel(entry.namespace, entry.slug)}</p>
                   {entry.visibility && <p className="mt-1 text-xs text-muted-foreground">{t(`skillVisibility.${entry.visibility}`)}</p>}
-                  {entry.recovery && <p className="mt-1 text-xs text-muted-foreground">{t('skillTransfer.recoveryRequest', { actor: entry.requesterName })}</p>}
+                  {(entry.recovery || (entry.requesterName && entry.requesterName !== entry.originalOwnerName)) && <p className="mt-1 text-xs text-muted-foreground">{t('skillTransfer.recoveryRequest', { owner: entry.originalOwnerName })}</p>}
                   {actions.length > 0 && entry.expiresAt && <p className="mt-1 text-xs text-muted-foreground">
                     {t('skillTransfer.expires', { date: formatLocalDateTime(entry.expiresAt, i18n.language) })}
                   </p>}

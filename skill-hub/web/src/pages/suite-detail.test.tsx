@@ -174,7 +174,7 @@ describe('SuiteDetailPage', () => {
     const pinnedLinks = screen.getAllByRole('link').filter(link => link.getAttribute('href')?.includes('medical-records'))
     expect(pinnedLinks.length).toBeGreaterThan(0)
     expect(pinnedLinks.every(link => link.getAttribute('href')?.includes('version=1.0.0'))).toBe(true)
-    expect(screen.getAllByText('@global/deleted-helper').every(label => label.closest('a') === null)).toBe(true)
+    expect(screen.getAllByText('deleted-helper@global').every(label => label.closest('a') === null)).toBe(true)
     expect(screen.getByText('suite.blockingReasons.DELETED')).not.toBeNull()
   })
 
@@ -218,7 +218,7 @@ describe('SuiteDetailPage', () => {
     expect(screen.getAllByText('Suite Owner')).toHaveLength(1)
     expect(screen.queryByText('suite.versionDetails')).toBeNull()
     expect(screen.getByText('suite.memberInformation')).not.toBeNull()
-    expect(screen.getAllByText('@global/medical-records').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('medical-records@global').length).toBeGreaterThan(0)
   })
 
   it('shows installation actions only for a shell-safe version', () => {

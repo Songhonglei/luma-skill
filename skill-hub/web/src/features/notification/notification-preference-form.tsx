@@ -3,13 +3,14 @@ import type { NotificationPreferenceItem } from '@/api/types'
 import { useNotificationPreferences, useUpdateNotificationPreferences } from './use-notification-preferences'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card'
 
-const CATEGORIES = ['PUBLISH', 'REVIEW', 'PROMOTION', 'REPORT'] as const
+const CATEGORIES = ['PUBLISH', 'REVIEW', 'PROMOTION', 'REPORT', 'FEEDBACK'] as const
 type Category = (typeof CATEGORIES)[number]
 
 const CATEGORY_KEYS: Record<Category, { label: string; desc: string }> = {
   PUBLISH: { label: 'notification.preferences.publish', desc: 'notification.preferences.publishDesc' },
   REVIEW: { label: 'notification.preferences.review', desc: 'notification.preferences.reviewDesc' },
   PROMOTION: { label: 'notification.preferences.promotion', desc: 'notification.preferences.promotionDesc' },
+  FEEDBACK: { label: 'feedback.label', desc: 'feedback.preference' },
   REPORT: { label: 'notification.preferences.report', desc: 'notification.preferences.reportDesc' },
 }
 
@@ -72,7 +73,7 @@ export function NotificationPreferenceForm({ showHeader = true }: { showHeader?:
                 </div>
 
                 {/* Accessible toggle switch */}
-                <button data-analytics-id={category === 'PUBLISH' ? 'notification.preference.publish.toggle' : category === 'REVIEW' ? 'notification.preference.review.toggle' : category === 'PROMOTION' ? 'notification.preference.promotion.toggle' : 'notification.preference.report.toggle'}
+                <button data-analytics-id={category === 'FEEDBACK' ? undefined : category === 'PUBLISH' ? 'notification.preference.publish.toggle' : category === 'REVIEW' ? 'notification.preference.review.toggle' : category === 'PROMOTION' ? 'notification.preference.promotion.toggle' : 'notification.preference.report.toggle'}
                   id={toggleId}
                   role="switch"
                   aria-checked={enabled}

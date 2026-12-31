@@ -100,6 +100,9 @@ public class NotificationController extends BaseApiController {
         String namespace = body.get("namespace") instanceof String value ? value : null;
         String slug = body.get("slug") instanceof String value ? value : null;
 
+        if ("FEEDBACK".equals(entityType) && entityId != null) {
+            return new NotificationTarget(entityType, entityId, "/dashboard/feedback?issue=" + entityId);
+        }
         if (("SKILL_TRANSFER".equals(entityType) || "NAMESPACE_TRANSFER".equals(entityType)) && entityId != null) {
             String target = Boolean.TRUE.equals(body.get("outgoing")) ? "/dashboard/review-progress" : "/dashboard/reviews";
             String param = "NAMESPACE_TRANSFER".equals(entityType) ? "namespaceTransfer" : "transfer";

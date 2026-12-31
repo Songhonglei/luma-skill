@@ -29,6 +29,8 @@ vi.mock('./review-file-diff', () => ({
   default: ({ oldText, newText }: { oldText: string; newText: string }) => <div>{oldText} → {newText}</div>,
 }))
 
+Element.prototype.scrollIntoView ??= () => {}
+
 const source: GithubSyncReviewSource = {
   ingestionId: 'ingestion', runId: 'run', repositoryId: 1, ownerLogin: 'owner', repositoryName: 'repo',
   commitSha: 'a'.repeat(40), skillPath: 'skills/example', contentSha256: 'content', syncRevision: 2,
@@ -59,20 +61,27 @@ describe('GithubSyncReviewDiff', () => {
     expect(queries.staleTimes.slice(-2)).toEqual([300000, 300000])
 
     const select = screen.getByRole('combobox', { name: 'review.githubSelectFile' })
-    fireEvent.change(select, { target: { value: 'removed.md' } })
+    const chooseFile = async (path: string) => {
+      fireEvent.keyDown(select, { key: 'ArrowDown' })
+      const option = await screen.findByRole('option', { name: label => label.endsWith(' · ' + path) })
+      expect(option.getAttribute('data-analytics-id')).toBe('review.file.select')
+      fireEvent.click(option)
+      expect(select.getAttribute('title')).toBe(path)
+    }
+    await chooseFile('removed.md')
     expect(screen.getByText('old instruction')).not.toBeNull()
     expect(queries.enabled.slice(-2)).toEqual([true, false])
 
-    fireEvent.change(select, { target: { value: 'image.png' } })
+    await chooseFile('image.png')
     expect(screen.getByText('filePreview.binaryFile')).not.toBeNull()
     expect(queries.enabled.slice(-2)).toEqual([false, false])
     expect(screen.getByRole('link', { name: 'filePreview.downloadFile' })).not.toBeNull()
 
-    fireEvent.change(select, { target: { value: 'large.md' } })
+    await chooseFile('large.md')
     expect(screen.getByText('filePreview.tooLarge')).not.toBeNull()
     expect(queries.enabled.slice(-2)).toEqual([false, false])
 
-    fireEvent.change(select, { target: { value: 'huge-removed.md' } })
+    await chooseFile('huge-removed.md')
     expect(screen.getByText('review.githubBaseFileUnavailable')).not.toBeNull()
     expect(screen.queryByRole('link', { name: 'filePreview.downloadFile' })).toBeNull()
     expect(queries.enabled.slice(-2)).toEqual([false, false])

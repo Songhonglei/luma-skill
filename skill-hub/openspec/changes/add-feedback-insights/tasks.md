@@ -1,0 +1,4 @@
+- [x] Feedback API, replies, transitions and authorization
+- [x] Notification and workspace surfaces
+- [x] Scoped metrics, global search and optional CLI receipts
+- [x] Verify roles, deduplication and browser behavior and document limits

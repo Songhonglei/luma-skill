@@ -3,6 +3,8 @@ package com.iflytek.skillhub.controller;
 import com.iflytek.skillhub.auth.local.LocalAuthService;
 import com.iflytek.skillhub.auth.local.PasswordResetService;
 import com.iflytek.skillhub.auth.exception.AuthFlowException;
+import com.iflytek.skillhub.ratelimit.RegistrationQuota;
+import jakarta.servlet.http.HttpServletResponse;
 import com.iflytek.skillhub.auth.rbac.PlatformPrincipal;
 import com.iflytek.skillhub.auth.session.PlatformSessionService;
 import com.iflytek.skillhub.auth.settings.LocalAuthSettingsService;
@@ -44,6 +46,7 @@ public class LocalAuthController extends BaseApiController {
     private final PasswordResetService passwordResetService;
     private final AuthMeResponseAssembler authMeResponseAssembler;
     private final LocalAuthSettingsService authSettings;
+    private final RegistrationQuota registrationQuota;
 
     public LocalAuthController(ApiResponseFactory responseFactory,
                                LocalAuthService localAuthService,
@@ -52,7 +55,7 @@ public class LocalAuthController extends BaseApiController {
                                AuthFailureThrottleService authFailureThrottleService,
                                PasswordResetService passwordResetService,
                                AuthMeResponseAssembler authMeResponseAssembler,
-                               LocalAuthSettingsService authSettings) {
+                               LocalAuthSettingsService authSettings, RegistrationQuota registrationQuota) {
         super(responseFactory);
         this.localAuthService = localAuthService;
         this.skillHubMetrics = skillHubMetrics;
@@ -61,6 +64,7 @@ public class LocalAuthController extends BaseApiController {
         this.passwordResetService = passwordResetService;
         this.authMeResponseAssembler = authMeResponseAssembler;
         this.authSettings = authSettings;
+        this.registrationQuota = registrationQuota;
     }
 
     @GetMapping("/capabilities")
@@ -72,9 +76,11 @@ public class LocalAuthController extends BaseApiController {
     }
 
     @PostMapping("/register")
-    @RateLimit(category = "auth-register", authenticated = 10, anonymous = 5, windowSeconds = 300)
+    // Bound validation traffic before looking up invitations. RegistrationQuota enforces the tighter limits.
+    @RateLimit(category = "auth-register-check", authenticated = 200, anonymous = 200, windowSeconds = 300)
     public ApiResponse<AuthMeResponse> register(@Valid @RequestBody LocalRegisterRequest request,
-                                                HttpServletRequest httpRequest) {
+                                                HttpServletRequest httpRequest, HttpServletResponse response) {
+        registrationQuota.check(request, httpRequest, response);
         PlatformPrincipal principal = localAuthService.register(
                 request.username(), request.password(), request.email(), request.invitationToken());
         skillHubMetrics.incrementUserRegister();

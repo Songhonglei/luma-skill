@@ -9,6 +9,7 @@ import com.iflytek.skillhub.domain.skill.metadata.SkillMetadataParser;
 import com.iflytek.skillhub.domain.namespace.SlugValidator;
 import java.nio.charset.StandardCharsets;
 import com.iflytek.skillhub.domain.skill.service.SkillPublishService;
+import com.iflytek.skillhub.domain.skill.service.VersionChanges;
 import com.iflytek.skillhub.domain.skill.validation.PackageEntry;
 import java.util.List;
 import java.util.Map;
@@ -60,7 +61,7 @@ public class SkillPublishAppService {
             String uploadId, String expectedSlug, String displayName, String shortDescription,
             String overview, boolean resetPresentation, AuditRequestContext context, Set<String> tokenCapabilities) {
         return publish(namespace, entries, actor, visibility, roles, confirmWarnings, action, uploadId,
-                expectedSlug, displayName, shortDescription, overview, resetPresentation, context, tokenCapabilities, null);
+                expectedSlug, displayName, shortDescription, overview, resetPresentation, context, tokenCapabilities, null, null);
     }
 
     @Transactional
@@ -68,7 +69,7 @@ public class SkillPublishAppService {
             SkillVisibility visibility, Set<String> roles, boolean confirmWarnings, AvatarAction action,
             String uploadId, String expectedSlug, String displayName, String shortDescription,
             String overview, boolean resetPresentation, AuditRequestContext context, Set<String> tokenCapabilities,
-            String verifiedSourceUrl) {
+            String verifiedSourceUrl, String changelog) {
         if (action == AvatarAction.REPLACE && (uploadId == null || uploadId.isBlank())
                 || action != AvatarAction.REPLACE && uploadId != null && !uploadId.isBlank()) {
             throw new DomainBadRequestException("error.skill.avatar.invalidUpload");
@@ -94,6 +95,7 @@ public class SkillPublishAppService {
                     : publications.publishFromEntries(namespace, entries, actor, visibility, roles, confirmWarnings, displayName))
                 : publications.publishFromEntries(namespace, entries, actor, visibility, roles, confirmWarnings, displayName,
                         shortDescription, overview, resetPresentation);
+        VersionChanges.annotate(result.version(), changelog);
         if (verifiedSourceUrl != null) SkillPackageProvenance.markExternal(result.version(), verifiedSourceUrl);
         var review = reviews.findBySkillVersionIdAndStatus(
                 result.version().getId(), ReviewTaskStatus.PENDING).orElse(null);

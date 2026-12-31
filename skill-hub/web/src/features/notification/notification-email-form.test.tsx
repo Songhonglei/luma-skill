@@ -11,6 +11,13 @@ vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => k
 vi.mock('@tanstack/react-router', () => ({ Link: ({ children }: { children: React.ReactNode }) => <span>{children}</span> }))
 import { NotificationEmailForm } from './notification-email-form'
 
+Element.prototype.scrollIntoView ??= () => {}
+
+async function selectDelivery(mode: string) {
+  fireEvent.keyDown(screen.getByRole('combobox', { name: 'notification.preferences.publish' }), { key: 'ArrowDown' })
+  fireEvent.click(await screen.findByRole('option', { name: 'notificationEmail.mode.' + mode }))
+}
+
 function contact(verified = false) { return { email: 'a***@example.test', verified, available: verified, reason: verified ? null : 'UNVERIFIED', locale: 'en', resendAvailableAt: null } }
 function setup() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
@@ -26,7 +33,14 @@ describe('email notification preferences', () => {
     const send = screen.getByRole('button', { name: 'notificationEmail.sendCode' })
     expect(send.hasAttribute('disabled')).toBe(false)
     const select = screen.getByLabelText('notification.preferences.publish')
-    expect(select.querySelector('option[value="DIGEST"]')?.hasAttribute('disabled')).toBe(true)
+    fireEvent.keyDown(select, { key: 'ArrowDown' })
+    for (const mode of ['IMMEDIATE', 'DIGEST']) {
+      const option = await screen.findByRole('option', { name: 'notificationEmail.mode.' + mode })
+      expect(option.getAttribute('aria-disabled')).toBe('true')
+      fireEvent.click(option)
+    }
+    expect(api.updatePreferences).not.toHaveBeenCalled()
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
     fireEvent.click(send)
     await waitFor(() => expect(api.requestCode.mock.calls[0]?.[0]).toBe('en'))
     fireEvent.change(screen.getByLabelText('notificationEmail.code'), { target: { value: '123456' } })
@@ -67,18 +81,18 @@ describe('email notification preferences', () => {
   })
   it('sends only the changed category, leaving in-app preferences untouched', async () => {
     api.contact.mockResolvedValue(contact(true)); setup(); await screen.findByText('notificationEmail.verified')
-    fireEvent.change(screen.getByLabelText('notification.preferences.publish'), { target: { value: 'DIGEST' } })
+    await selectDelivery('DIGEST')
     await waitFor(() => expect(api.updatePreferences.mock.calls[0]?.[0]).toEqual([{ category: 'PUBLISH', mode: 'DIGEST' }]))
     await screen.findByText('notificationEmail.saved')
   })
   it('keeps the prior selection and reports save failure without false success', async () => {
     api.contact.mockResolvedValue(contact(true)); api.updatePreferences.mockRejectedValue(new Error('temporary'))
     setup(); await screen.findByText('notificationEmail.verified')
-    fireEvent.change(screen.getByLabelText('notification.preferences.publish'), { target: { value: 'IMMEDIATE' } })
+    await selectDelivery('IMMEDIATE')
     await screen.findByRole('alert')
     expect(screen.getByLabelText('notification.preferences.publish').getAttribute('disabled')).toBeNull()
     const select = screen.getByLabelText('notification.preferences.publish')
-    expect(select instanceof HTMLSelectElement && select.value).toBe('OFF')
+    expect(select.textContent).toBe('notificationEmail.mode.OFF')
     expect(screen.queryByText('notificationEmail.saved')).toBeNull()
   })
   it('does not show a previous account contact when identity changes', async () => {

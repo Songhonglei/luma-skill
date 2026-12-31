@@ -13,6 +13,8 @@ function toPanelEntry(entry: NamespaceTransfer): Transfer & { spaceName?: string
     spaceName: entry.spaceName,
     originalOwnerName: entry.originalOwnerName,
     recipientName: entry.recipientName,
+    requesterName: entry.requesterName,
+    recovery: entry.recovery,
     status: entry.status === 'PENDING' ? 'AWAITING_RECIPIENT' : entry.status,
     expiresAt: entry.expiresAt,
     actions: entry.actions,

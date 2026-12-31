@@ -12,6 +12,7 @@ const state = vi.hoisted(() => ({
   remove: vi.fn(),
   autoPublication: vi.fn(),
 }))
+vi.mock('@/features/admin/default-team', () => ({ DefaultTeam: () => null }))
 vi.mock('@/features/registry/registry-mode', () => ({ useRegistryMode: () => ({}) }))
 vi.mock('@/features/registry/registry-actions', () => ({ SpaceJoinRequests: () => null }))
 vi.mock('@tanstack/react-router', () => ({ useParams: () => ({ slug: 'team' }) }))

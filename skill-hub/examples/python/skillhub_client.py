@@ -112,9 +112,13 @@ class SkillHubClient:
         namespace: Optional[str] = None,
         page: int = 0,
         size: int = 20,
+        *,
+        mode: Optional[str] = None,
     ) -> Any:
-        """Search skills visible to the current caller, with zero-based pages."""
-        params = {"q": keyword, "namespace": namespace, "page": page, "size": size}
+        """Search visible skills. On v1.7+, auto may use the site's semantic provider."""
+        if mode not in (None, "keyword", "auto"):
+            raise ValueError("mode must be 'keyword', 'auto', or None")
+        params = {"q": keyword, "namespace": namespace, "page": page, "size": size, "mode": mode}
         params = {k: v for k, v in params.items() if v is not None}
         return self._unwrap(
             self.session.get(
@@ -217,6 +221,7 @@ class SkillHubClient:
     def publish(
         self, zip_path: str, namespace: str, request_id: Optional[str] = None, *,
         visibility: str = "PUBLIC",
+        changelog: Optional[str] = None,
     ) -> Any:
         """Submit a ZIP to the registry and return the current submission state.
 
@@ -227,6 +232,8 @@ class SkillHubClient:
         with open(zip_path, "rb") as fh:
             files = {"file": (os.path.basename(zip_path), fh, "application/zip")}
             data = {"visibility": visibility}
+            if changelog and changelog.strip():
+                data["changelog"] = changelog.strip()
             return self._unwrap(
                 self.session.post(
                     self._url(f"/api/cli/v1/skills/{namespace}/publish"),

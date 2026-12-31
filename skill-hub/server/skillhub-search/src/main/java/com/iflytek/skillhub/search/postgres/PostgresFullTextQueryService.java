@@ -36,6 +36,18 @@ import java.util.Set;
  */
 @Service
 public class PostgresFullTextQueryService implements SearchQueryService {
+    private PostgresDiscovery discovery;
+
+    @Autowired
+    void setDiscovery(PostgresDiscovery discovery) {
+        this.discovery = discovery;
+    }
+
+    @Override
+    public SearchResult discover(SearchQuery query, boolean automatic) {
+        return discovery.search(query, automatic);
+    }
+
     private static final int MAX_QUERY_TERMS = 8;
     private static final int SHORT_PREFIX_LENGTH = 2;
     private static final String TITLE_VECTOR_SQL = "to_tsvector('simple', coalesce(title, ''))";

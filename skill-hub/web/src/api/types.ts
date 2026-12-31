@@ -513,7 +513,11 @@ export interface SkillTag {
 }
 
 // Search and pagination
+export type Discovery = components['schemas']['SearchDiscovery']
+export type SkillSearchPage = PagedResponse<SkillSummary> & Pick<components['schemas']['SearchResponse'], 'discovery'>
+
 export interface SearchParams {
+  mode?: 'auto' | 'keyword'
   source?: SkillSource
   q?: string
   namespace?: string
@@ -875,7 +879,7 @@ export interface AuditLogItem {
 // Notification types
 export interface NotificationItem {
   id: number
-  category: 'PUBLISH' | 'REVIEW' | 'PROMOTION' | 'REPORT'
+  category: 'PUBLISH' | 'REVIEW' | 'PROMOTION' | 'REPORT' | 'FEEDBACK'
   eventType: string
   title: string
   bodyJson?: string

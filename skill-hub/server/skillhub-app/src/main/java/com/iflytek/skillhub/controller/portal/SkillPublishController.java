@@ -125,6 +125,7 @@ public class SkillPublishController extends BaseApiController {
             @RequestParam(value = "shortDescription", required = false) String shortDescription,
             @RequestParam(value = "overview", required = false) String overview,
             @RequestParam(value = "resetPresentation", defaultValue = "false") boolean resetPresentation,
+            @RequestParam(value = "changelog", required = false) String changelog,
             @RequestParam(value = "externalSourceUrl", required = false) String externalSourceUrl,
             @AuthenticationPrincipal PlatformPrincipal principal, HttpServletRequest request) throws IOException {
 
@@ -157,7 +158,7 @@ public class SkillPublishController extends BaseApiController {
                 principal.platformRoles(),
                 confirmWarnings, avatarAction, avatarUploadId, expectedSlug, displayName,
                 shortDescription, overview, resetPresentation, AuditRequestContext.from(request),
-                principal.tokenCapabilities(), verifiedSource
+                principal.tokenCapabilities(), verifiedSource, changelog
         );
 
         PublishResponse response = new PublishResponse(

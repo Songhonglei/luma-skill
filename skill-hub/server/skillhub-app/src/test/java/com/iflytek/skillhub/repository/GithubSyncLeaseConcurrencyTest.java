@@ -62,7 +62,8 @@ class GithubSyncLeaseConcurrencyTest {
 
         var firstRepository = repository(new JdbcTemplate(dataSource));
         var secondRepository = repository(new JdbcTemplate(dataSource));
-        Instant now = Instant.now();
+        // due_at defaults to the database clock, which may be ahead of the test JVM.
+        Instant now = jdbc.queryForObject("SELECT clock_timestamp()", java.sql.Timestamp.class).toInstant();
         var start = new CountDownLatch(1);
         try (var executor = Executors.newFixedThreadPool(2)) {
             var first = executor.submit(() -> {

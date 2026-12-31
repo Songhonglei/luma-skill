@@ -5,6 +5,8 @@ import com.iflytek.skillhub.domain.skill.Skill;
 import com.iflytek.skillhub.domain.skill.SkillVisibility;
 import com.iflytek.skillhub.domain.skill.service.SkillDownloadService;
 import com.iflytek.skillhub.domain.skill.service.SkillPublishService;
+import com.iflytek.skillhub.domain.skill.service.VersionChanges;
+import org.springframework.transaction.annotation.Transactional;
 import com.iflytek.skillhub.domain.skill.service.SkillQueryService;
 import com.iflytek.skillhub.domain.skill.validation.PackageEntry;
 import com.iflytek.skillhub.dto.cli.CliDeleteResponse;
@@ -82,7 +84,7 @@ public class CliSkillAppService {
                 resolved.version(),
                 resolved.versionId(),
                 resolved.fingerprint(),
-                resolved.downloadUrl()
+                resolved.downloadUrl(), resolved.changelog()
         );
     }
 
@@ -179,11 +181,19 @@ public class CliSkillAppService {
     public CliPublishResponse publish(String namespace, List<PackageEntry> entries, String publisherId,
                                       SkillVisibility visibility, Set<String> platformRoles,
                                       Set<String> tokenCapabilities) {
+        return publish(namespace, entries, publisherId, visibility, platformRoles, tokenCapabilities, null);
+    }
+
+    @Transactional
+    public CliPublishResponse publish(String namespace, List<PackageEntry> entries, String publisherId,
+                                      SkillVisibility visibility, Set<String> platformRoles,
+                                      Set<String> tokenCapabilities, String changelog) {
         SkillPublishService.PublishResult result = tokenCapabilities == null
                 ? skillPublishService.publishFromEntries(namespace, entries, publisherId, visibility, platformRoles, false)
                 : skillPublishService.publishCandidateFromEntries(namespace, entries, publisherId, visibility,
                         platformRoles, false, null, null, null, false, tokenCapabilities);
 
+        VersionChanges.annotate(result.version(), changelog);
         return new CliPublishResponse(
                 namespace,
                 result.slug(),

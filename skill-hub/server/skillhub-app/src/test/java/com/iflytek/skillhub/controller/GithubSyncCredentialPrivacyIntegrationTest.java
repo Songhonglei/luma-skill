@@ -138,6 +138,9 @@ class GithubSyncCredentialPrivacyIntegrationTest {
             assertThat(internalError.body()).doesNotContain(token, contentMarker);
 
             var entry = discoveryEntries.createCuratedRepository("privacy-owner", "privacy-repo");
+            // This checks disclosure on a real lease, so seed an entry due on the scheduler's clock.
+            jdbc.update("UPDATE github_discovery_entry SET next_due_at=? WHERE id=?",
+                    java.sql.Timestamp.from(Instant.now()), entry.id());
             assertThat(discoveryEntries.enqueueDue(Instant.now(), 10)).isEqualTo(1);
             var claim = client.send(HttpRequest.newBuilder(URI.create(baseUrl + CLAIM))
                     .header("Authorization", "Bearer " + SERVICE_TOKEN)

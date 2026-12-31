@@ -47,6 +47,7 @@ final class NotificationEmailContent {
             case PUBLISH -> zh ? "发布动态" : "Publishing";
             case REVIEW -> zh ? "审核进度" : "Reviews";
             case PROMOTION -> zh ? "全局提升" : "Promotions";
+            case FEEDBACK -> zh ? "技能反馈" : "Skill feedback";
             case REPORT -> zh ? "举报处理" : "Reports";
         };
     }

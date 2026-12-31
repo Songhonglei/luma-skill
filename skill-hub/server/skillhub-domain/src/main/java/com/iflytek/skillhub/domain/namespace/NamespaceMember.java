@@ -23,6 +23,9 @@ public class NamespaceMember {
     @Column(nullable = false, length = 32)
     private NamespaceRole role;
 
+    @Column(name = "default_enrolled", nullable = false)
+    private boolean defaultEnrolled;
+
     @Column(name = "team_auto_publication_grant_id")
     private UUID teamAutoPublicationGrantId;
 
@@ -60,6 +63,7 @@ public class NamespaceMember {
     public boolean isTeamAutoPublicationGranted() { return teamAutoPublicationGrantId != null; }
     public UUID grantTeamAutoPublication() {
         if (teamAutoPublicationGrantId == null) {
+            defaultEnrolled = false;
             teamAutoPublicationGrantId = UUID.randomUUID();
         }
         return teamAutoPublicationGrantId;
@@ -70,7 +74,10 @@ public class NamespaceMember {
         return previous;
     }
     public NamespaceRole getRole() { return role; }
-    public void setRole(NamespaceRole role) { this.role = role; }
+    public void setRole(NamespaceRole role) {
+        if (role != NamespaceRole.MEMBER) defaultEnrolled = false;
+        this.role = role;
+    }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
 }

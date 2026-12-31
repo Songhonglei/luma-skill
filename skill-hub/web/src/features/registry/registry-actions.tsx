@@ -1,3 +1,4 @@
+import { skillLabel } from '@/shared/lib/skill-label'
 import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -81,14 +82,14 @@ export function RegistryContributionWork({ q, namespace }: { q: string; namespac
   const term = q.trim().toLowerCase()
   const matching = contributions.data?.filter(item =>
     (namespace === 'ALL' || item.namespace === namespace)
-    && (!term || `@${item.namespace}/${item.slug} ${item.version}`.toLowerCase().includes(term)))
+    && (!term || `@${item.namespace}/${item.slug} ${skillLabel(item.namespace, item.slug)} ${item.version}`.toLowerCase().includes(term)))
   if (!matching?.length) return null
   return (
     <Card className="p-4 text-sm">
       <ReviewList label={t('registry.contributionsPending')}>
         {matching.map(item => (
           <ReviewListRow key={item.id} matter={t('registry.contribute')} person={item.submitterName} status="PENDING"
-            content={<><p className="break-all font-medium">@{item.namespace}/{item.slug}</p>
+            content={<><p className="break-all font-medium">{skillLabel(item.namespace, item.slug)}</p>
               <p className="mt-1 text-xs text-muted-foreground">v{item.version}</p></>}
             actions={<Link to="/dashboard/reviews/$id" params={{ id: String(item.id) }} className="text-primary underline">
               {t('reviewCenter.open')}

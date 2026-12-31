@@ -12,6 +12,8 @@ Luma Skill Hub is a self-hosted registry for agent skills. Teams can publish, re
 
 [Fixed releases](https://github.com/Songhonglei/luma-skill/releases) · [Independent verification](docs/skillhub/en/guide/delivery-evidence.md) · [Apache-2.0 application license](LICENSE)
 
+**[v1.7.0](https://github.com/Songhonglei/luma-skill/releases/tag/v1.7.0)** adds [online drafts](docs/skillhub/en/guide/skill-publish.md), [optional semantic search](docs/skillhub/en/guide/skill-discovery.md), [version feedback and statistics](docs/skillhub/en/guide/social.md), and [team onboarding and handovers](docs/skillhub/en/guide/operating-modes.md). See the [upgrade notes](docs/10-delivery-roadmap-en.md) before migrating.
+
 ![Luma Skill Hub home page with search, top downloads, and recent releases](docs/skillhub/public/screenshots/en/luma-home.png)
 
 Browse and search from the home page. Open a skill to see its versions, files, and install commands. Screenshots use sample data from local acceptance testing.

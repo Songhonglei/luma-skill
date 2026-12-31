@@ -9,5 +9,8 @@ package com.iflytek.skillhub.domain.event;
  *
  * @param username the name the authentication path knows the user by, or {@code null}
  */
-public record UserActivatedEvent(String userId, String username, String email) {
+public record UserActivatedEvent(String userId, String username, String email, boolean reactivation) {
+    public UserActivatedEvent(String userId, String username, String email) {
+        this(userId, username, email, false);
+    }
 }

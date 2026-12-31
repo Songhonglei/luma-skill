@@ -14,6 +14,7 @@ import com.iflytek.skillhub.domain.shared.exception.DomainNotFoundException;
 import com.iflytek.skillhub.domain.user.UserAccount;
 import com.iflytek.skillhub.domain.user.UserAccountRepository;
 import com.iflytek.skillhub.domain.user.UserStatus;
+import com.iflytek.skillhub.domain.user.OffboardingPolicy;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import java.time.Clock;
@@ -87,13 +88,24 @@ public class SkillOwnershipTransferService {
 
     @Transactional
     public SkillTransferEntry submit(long skillId, String actor, String expectedOwner, String recipient, String reason) {
+        return submit(skillId, actor, expectedOwner, recipient, reason, false);
+    }
+
+    @Transactional
+    public SkillTransferEntry handover(long skillId, String actor, String owner, String recipient, String reason) {
+        return submit(skillId, actor, owner, recipient, reason, true);
+    }
+
+    private SkillTransferEntry submit(long skillId, String actor, String expectedOwner, String recipient,
+                                      String reason, boolean offboarding) {
         RegistryMode mode = modes.forMutation();
         Skill snapshot = requireSkill(skillId);
         LockedResource resource = lockResource(snapshot, actor, expectedOwner, recipient);
         Skill skill = resource.skill();
         Namespace space = resource.namespace();
         assertResource(skill, space, mode);
-        assertInitiator(skill, space, actor);
+        if (offboarding) OffboardingPolicy.require(em, actor, expectedOwner, recipient);
+        else assertInitiator(skill, space, actor);
         if (!expectedOwner.equals(skill.getOwnerId())) {
             throw conflict("error.skillTransfer.ownerChanged");
         }
@@ -121,6 +133,7 @@ public class SkillOwnershipTransferService {
             throw conflict("error.skillTransfer.pending");
         }
         SkillOwnershipTransfer transfer = new SkillOwnershipTransfer(skill, space, actor, recipient, recovery, note, now);
+        transfer.offboarding = offboarding;
         em.persist(transfer);
         audit(transfer, actor);
         send(transfer, transfer.status == AWAITING_OWNER ? expectedOwner : recipient);
@@ -210,7 +223,11 @@ public class SkillOwnershipTransferService {
                 || transfer.visibility != skill.getVisibility()) {
             throw conflict("error.skillTransfer.ownerChanged");
         }
-        assertInitiator(skill, space, transfer.requesterId);
+        if (transfer.offboarding) {
+            OffboardingPolicy.require(em, transfer.requesterId, transfer.originalOwnerId, transfer.recipientId);
+        } else {
+            assertInitiator(skill, space, transfer.requesterId);
+        }
         if (transfer.recovery == ownerAvailable(skill, space)) {
             throw conflict("error.skillTransfer.eligibilityChanged");
         }
@@ -372,7 +389,8 @@ public class SkillOwnershipTransferService {
         var detail = AuditDetail.builder().put("request", transfer.id).put("from", transfer.originalOwnerId)
                 .put("to", transfer.recipientId).put("status", transfer.status.name());
         if (transfer.recovery) {
-            detail.put("reason", transfer.reason);
+            detail.put("reason", transfer.reason).put("offboarding", transfer.offboarding)
+                    .put("requester", transfer.requesterId);
         }
         audit.record(actor, "SKILL_OWNERSHIP_TRANSFER", "SKILL", transfer.skillId, null, null, null, detail.build());
     }

@@ -1,4 +1,5 @@
 import { assertDirectTargetOwnership } from './inventory-ownership'
+import { createHash } from 'node:crypto'
 import { realpathSync } from 'node:fs'
 import { isAbsolute, relative, resolve, sep } from 'node:path'
 import { canonicalizeExistingPath, pathExists } from '../platform/paths'
@@ -9,6 +10,7 @@ import { EXIT } from '../shared/constants'
 import { hasExplicitNamespace, parseSkillName, resolveSkillName } from '../shared/skill-name-parser'
 import { diffSkillFiles, snapshotSkillDirectory } from './skill-fingerprint'
 import { snapshotInstalledSkillDirectory } from './installed-skill-snapshot'
+import { reportInstallation } from './install-receipt'
 import { installSkill } from './install-service'
 import { readManagedSkillMetadata, sameInstalledSkillSource } from './installed-skill-metadata'
 import { compareSkillVersions } from './skill-version-order'
@@ -17,6 +19,7 @@ const MAX_UPGRADE_SELECTION = 50
 
 export interface UpgradeSelectionOptions {
   coordinates: string[]
+  all?: boolean | undefined
   namespace?: string | undefined
   registry?: string | undefined
   agents?: string[] | undefined
@@ -68,11 +71,12 @@ export interface UpgradeExecutionResult {
 }
 
 type UpgradeExecutionOptions = Pick<UpgradeSelectionOptions, 'home' | 'tokenForRegistry'> & {
+  reportInstall?: boolean
   installSkillFn?: typeof installSkill
 }
 
 export async function planSkillUpgrades(options: UpgradeSelectionOptions): Promise<UpgradePlan> {
-  if (options.coordinates.length === 0) {
+  if (!options.all && options.coordinates.length === 0) {
     throw new CliError('provide at least one installed skill coordinate', EXIT.usage)
   }
   if (options.coordinates.length > MAX_UPGRADE_SELECTION) {
@@ -81,7 +85,12 @@ export async function planSkillUpgrades(options: UpgradeSelectionOptions): Promi
 
   const store = new InventoryStore(options.home)
   const inventory = await store.read()
-  const selected = selectInventoryItems(inventory.items, options)
+  const coordinates = options.all ? inventory.items
+    .filter(item => options.registry && normalizeRegistry(item.registry) === normalizeRegistry(options.registry)
+      && (!options.namespace || item.namespace === options.namespace)
+      && item.targets.some(target => matchesTargetFilters(target, options.agents, options.dir)))
+    .map(item => `@${item.namespace}/${item.slug}`) : options.coordinates
+  const selected = selectInventoryItems(inventory.items, { ...options, coordinates })
   const items: UpgradePlanItem[] = []
 
   // Each row has one actual release baseline, even when a coordinate has split versions.
@@ -124,7 +133,13 @@ export async function planSkillUpgrades(options: UpgradeSelectionOptions): Promi
       continue
     }
 
-    const inspection = await inspectTargets(selection.item, selection.targets)
+    let inspection: Awaited<ReturnType<typeof inspectTargets>>
+    try {
+      inspection = await inspectTargets(selection.item, selection.targets)
+    } catch {
+      items.push({ ...base, remoteVersion: resolved.version, action: 'blocked', reason: 'cannot verify installed files' })
+      continue
+    }
     const hardConflict = inspection.hardConflicts[0]
     if (hardConflict) {
       items.push({
@@ -136,6 +151,11 @@ export async function planSkillUpgrades(options: UpgradeSelectionOptions): Promi
         expectedTargetFiles: inspection.currentFiles,
         resolved
       })
+      continue
+    }
+    if (options.all && (selection.targets[0]!.installationState === 'disabled' || !inspection.metadataCurrent)) {
+      items.push({ ...base, resolved, remoteVersion: resolved.version, changedFiles: inspection.changedFiles,
+        action: 'blocked', reason: 'disabled installation or inconsistent baseline' })
       continue
     }
     if (inspection.changedFiles.length > 0 && !options.force) {
@@ -263,10 +283,13 @@ export async function executeSkillUpgradePlan(
         requireExistingTargets: true,
         expectedInventoryItem: item.inventoryItem
       })
+      const receipt = options.reportInstall
+        ? await reportInstallation(item.registry, token, installed.versionId, installed.installed.length) : undefined
+      const warnings = [...(installed.warnings ?? []), ...(receipt ? [receipt] : [])]
       items.push({
         coordinate: item.coordinate,
         action: 'upgraded',
-        ...(installed.warnings?.length ? { warnings: installed.warnings } : {})
+        ...(warnings.length ? { warnings } : {})
       })
     } catch (error) {
       items.push({
@@ -414,4 +437,28 @@ function isSameOrWithin(parent: string, candidate: string): boolean {
 
 function normalizeRegistry(registry: string): string {
   return registry.replace(/\/+$/, '')
+}
+
+// Bind confirmation to one installation and proposed release, never a mutable row number.
+export function upgradeSelectionId(item: UpgradePlanItem): string | undefined {
+  if (item.action !== 'upgrade' || !item.resolved || item.allowTargetDrift ||
+      item.selectedTargets.some(target => target.installationState === 'disabled')) return undefined
+  const { versionId, fingerprint, changelog } = item.resolved
+  if (!fingerprint || !versionId || !item.selectedTargets[0]?.fingerprint) return undefined
+  return 'u-' + createHash('sha256').update(JSON.stringify([
+    item.registry, item.coordinate, item.targets, item.currentVersion, item.selectedTargets[0]?.fingerprint,
+    item.remoteVersion, versionId, fingerprint, changelog, item.expectedTargetFiles
+  ])).digest('hex').slice(0, 20)
+}
+
+export function confirmUpgradeRows(plan: UpgradePlan, ids: string[]): UpgradePlan {
+  const requested = new Set(ids)
+  const items = plan.items.filter(item => {
+    const id = upgradeSelectionId(item)
+    return id && requested.delete(id)
+  })
+  if (!items.length || requested.size || items.length !== ids.length) {
+    throw new CliError('Selection changed, duplicated or unavailable. Run upgrade --check again.', EXIT.validation)
+  }
+  return { items, upgrades: items.length, blocked: 0, unchanged: 0 }
 }

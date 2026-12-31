@@ -1,3 +1,4 @@
+import { skillLabel } from '@/shared/lib/skill-label'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { ReviewSkillDetail, ReviewTask } from '@/api/types'
@@ -54,7 +55,7 @@ export function ReviewTaskHeader({ review, detail, title, hasBaseline, submitted
             <h1 className="min-w-0 break-words text-[27px] font-medium leading-9 tracking-[-0.8px]">{title}</h1>
             <ReviewTaskStatus status={review.status} />
           </div>
-          <p className="break-all text-xs leading-5 text-muted-foreground">@{review.namespace}/{review.subjectSlug || review.skillSlug}</p>
+          <p className="break-all text-xs leading-5 text-muted-foreground">{kind === 'suite' ? `@${review.namespace}/${review.subjectSlug || review.skillSlug}` : skillLabel(review.namespace, review.subjectSlug || review.skillSlug)}</p>
         </div>
       </div>
       <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-x-6 gap-y-4">

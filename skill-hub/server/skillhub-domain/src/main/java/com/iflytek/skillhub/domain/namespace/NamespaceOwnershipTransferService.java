@@ -8,6 +8,7 @@ import com.iflytek.skillhub.domain.shared.exception.DomainConflictException;
 import com.iflytek.skillhub.domain.shared.exception.DomainForbiddenException;
 import com.iflytek.skillhub.domain.shared.exception.DomainNotFoundException;
 import com.iflytek.skillhub.domain.user.UserAccount;
+import com.iflytek.skillhub.domain.user.OffboardingPolicy;
 import com.iflytek.skillhub.domain.user.UserAccountRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
@@ -30,7 +31,7 @@ public class NamespaceOwnershipTransferService {
 
     public record NamespaceTransferEntry(long id, String namespace, String spaceName,
             String originalOwnerName, String recipientName, NamespaceOwnershipTransfer.Status status,
-            List<Decision> actions, Instant expiresAt) {}
+            List<Decision> actions, Instant expiresAt, String requesterName, boolean recovery) {}
 
     @PersistenceContext
     private EntityManager em;
@@ -58,14 +59,33 @@ public class NamespaceOwnershipTransferService {
 
     @Transactional
     public NamespaceTransferEntry submit(String slug, String owner, String recipient) {
+        return submit(namespaces.findIdBySlug(slug).orElseThrow(this::unavailable), owner, recipient, owner, null);
+    }
+
+    @Transactional
+    public NamespaceTransferEntry submitByAdmin(long id, String actor, String owner, String recipient) {
+        return submit(id, owner, recipient, actor, null);
+    }
+
+    @Transactional
+    public NamespaceTransferEntry handover(long id, String actor, String owner, String recipient, String reason) {
+        if (reason == null || reason.isBlank()) throw conflict("error.skillTransfer.reasonRequired");
+        return submit(id, owner, recipient, actor, reason.strip());
+    }
+
+    private NamespaceTransferEntry submit(long spaceId, String owner, String recipient, String actor, String reason) {
         RegistryModePolicy.requireNamespace(modes.forMutation(), NamespaceType.TEAM);
         if (owner.equals(recipient)) {
             throw conflict("error.namespaceTransfer.recipient");
         }
-        lockUsers(owner, recipient);
-        Long spaceId = namespaces.findIdBySlug(slug).orElseThrow(this::unavailable);
+        lockUsers(owner, recipient, actor);
         Namespace space = namespaces.findLockedById(spaceId).orElseThrow(this::unavailable);
-        if (!isOwner(spaceId, owner)) {
+        if (reason != null) OffboardingPolicy.require(em, actor, owner, recipient);
+        else if (!actor.equals(owner)) {
+            OffboardingPolicy.requireAdministrator(em, actor, recipient);
+            if (!active(owner)) throw conflict("error.offboarding.useHandover");
+        }
+        if (!holdsOwnership(spaceId, owner) || (reason == null && !active(owner))) {
             throw new DomainForbiddenException("error.namespaceTransfer.owner");
         }
         if (!access.canTransferOwnership(space)) {
@@ -83,7 +103,8 @@ public class NamespaceOwnershipTransferService {
         for (NamespaceOwnershipTransfer current : pending) {
             if (current.effectiveStatus(now) == EXPIRED) {
                 current.close(EXPIRED, now);
-            } else if (!current.ownerId.equals(owner) || !isRecipient(spaceId, current.recipientId)) {
+            } else if (!current.ownerId.equals(owner) || !isRecipient(spaceId, current.recipientId)
+                    || (reason == null) != (current.reason == null)) {
                 current.close(CANCELLED, now);
             } else {
                 throw conflict("error.namespaceTransfer.pending");
@@ -91,15 +112,19 @@ public class NamespaceOwnershipTransferService {
         }
         em.flush();
         var transfer = new NamespaceOwnershipTransfer(space, owner, recipient, now);
+        if (!actor.equals(owner)) {
+            transfer.requesterId = actor;
+            transfer.reason = reason;
+        }
         em.persist(transfer);
-        record(transfer, owner);
+        record(transfer, actor);
         return entry(transfer, View.OUTGOING, now);
     }
 
     @Transactional(readOnly = true)
     public List<NamespaceTransferEntry> list(String actor, View view, Filter filter, int offset, String q, String scope) {
         Instant now = clock.instant();
-        String party = view == View.OUTGOING ? "t.ownerId" : "t.recipientId";
+        String party = view == View.OUTGOING ? "coalesce(t.requesterId, t.ownerId)" : "t.recipientId";
         return em.createQuery("""
                 SELECT t FROM NamespaceOwnershipTransfer t
                 WHERE %s = :actor
@@ -130,7 +155,7 @@ public class NamespaceOwnershipTransferService {
         var mode = modes.forMutation();
         View view = action == Decision.CANCEL ? View.OUTGOING : View.INCOMING;
         NamespaceOwnershipTransfer transfer = require(id, actor, view);
-        lockUsers(transfer.ownerId, transfer.recipientId);
+        lockUsers(transfer.ownerId, transfer.recipientId, transfer.requester());
         Namespace space = namespaces.findLockedById(transfer.namespaceId).orElse(null);
         em.refresh(transfer, LockModeType.PESSIMISTIC_WRITE);
 
@@ -146,13 +171,19 @@ public class NamespaceOwnershipTransferService {
             case CANCEL -> CANCELLED;
             case DECLINE -> DECLINED;
             case ACCEPT -> {
+                if (transfer.reason != null) {
+                    OffboardingPolicy.require(em, transfer.requesterId, transfer.ownerId, transfer.recipientId);
+                } else if (transfer.requesterId != null) {
+                    OffboardingPolicy.requireAdministrator(em, transfer.requesterId, transfer.recipientId);
+                }
                 if (space == null || !access.canTransferOwnership(space)
                         || mode != null && mode.singleSpace()
-                        || !isOwner(transfer.namespaceId, transfer.ownerId)
+                        || !holdsOwnership(transfer.namespaceId, transfer.ownerId)
+                        || (transfer.reason == null && !active(transfer.ownerId))
                         || !isRecipient(transfer.namespaceId, transfer.recipientId)) {
                     yield CANCELLED;
                 }
-                membership.transferOwnership(transfer.namespaceId, transfer.ownerId, actor);
+                membership.transferOwnership(transfer.namespaceId, transfer.ownerId, actor, transfer.requester());
                 yield ACCEPTED;
             }
         };
@@ -163,24 +194,27 @@ public class NamespaceOwnershipTransferService {
 
     private NamespaceOwnershipTransfer require(long id, String actor, View view) {
         var transfer = em.find(NamespaceOwnershipTransfer.class, id);
-        if (transfer == null || !actor.equals(view == View.OUTGOING ? transfer.ownerId : transfer.recipientId)) {
+        if (transfer == null || !actor.equals(view == View.OUTGOING ? transfer.requester() : transfer.recipientId)) {
             throw unavailable();
         }
         return transfer;
     }
 
-    private void lockUsers(String owner, String recipient) {
-        Stream.of(owner, recipient).sorted().forEach(users::findLockedFreshById);
+    private void lockUsers(String... participants) {
+        Stream.of(participants).distinct().sorted().forEach(users::findLockedFreshById);
     }
 
-    private boolean isOwner(long spaceId, String userId) {
-        return membership.getMemberRole(spaceId, userId).orElse(null) == NamespaceRole.OWNER
-                && users.findById(userId).map(UserAccount::isActive).orElse(false);
+    private boolean holdsOwnership(long spaceId, String userId) {
+        return membership.getMemberRole(spaceId, userId).orElse(null) == NamespaceRole.OWNER;
+    }
+
+    private boolean active(String userId) {
+        return users.findById(userId).filter(user -> !user.isSystemAccount()).map(UserAccount::isActive).orElse(false);
     }
 
     private boolean isRecipient(long spaceId, String userId) {
         return membership.getMemberRole(spaceId, userId).filter(role -> role != NamespaceRole.OWNER).isPresent()
-                && users.findById(userId).map(UserAccount::isActive).orElse(false);
+                && active(userId);
     }
 
     private NamespaceTransferEntry entry(NamespaceOwnershipTransfer transfer, View view, Instant now) {
@@ -189,7 +223,8 @@ public class NamespaceOwnershipTransferService {
                 ? view == View.OUTGOING ? List.of(Decision.CANCEL) : List.of(Decision.ACCEPT, Decision.DECLINE)
                 : List.of();
         return new NamespaceTransferEntry(transfer.id, transfer.namespaceSlug, transfer.namespaceName,
-                name(transfer.ownerId), name(transfer.recipientId), status, actions, transfer.expiresAt);
+                name(transfer.ownerId), name(transfer.recipientId), status, actions, transfer.expiresAt,
+                name(transfer.requester()), transfer.reason != null);
     }
 
     private String name(String userId) {
@@ -197,12 +232,14 @@ public class NamespaceOwnershipTransferService {
     }
 
     private void record(NamespaceOwnershipTransfer transfer, String actor) {
-        audit.record(actor, "NAMESPACE_OWNERSHIP_TRANSFER", "NAMESPACE", transfer.namespaceId, null, null, null,
-                AuditDetail.builder().put("request", transfer.id).put("from", transfer.ownerId)
-                        .put("to", transfer.recipientId).put("status", transfer.status.name()).build());
-        boolean outgoing = !actor.equals(transfer.ownerId);
+        var detail = AuditDetail.builder().put("request", transfer.id).put("from", transfer.ownerId)
+                        .put("to", transfer.recipientId).put("status", transfer.status.name());
+        if (transfer.requesterId != null) detail.put("requester", transfer.requesterId);
+        if (transfer.reason != null) detail.put("reason", transfer.reason);
+        audit.record(actor, "NAMESPACE_OWNERSHIP_TRANSFER", "NAMESPACE", transfer.namespaceId, null, null, null, detail.build());
+        boolean outgoing = !actor.equals(transfer.requester());
         events.publishEvent(new NamespaceTransferNotice(transfer.id,
-                outgoing ? transfer.ownerId : transfer.recipientId, transfer.status.name(), outgoing));
+                outgoing ? transfer.requester() : transfer.recipientId, transfer.status.name(), outgoing));
     }
 
     private DomainNotFoundException unavailable() {

@@ -39,6 +39,10 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.asyncDispatch;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -78,6 +82,7 @@ class SkillAuthoringControllerAuthorizationTest {
 
     @Autowired private MockMvc mockMvc;
     @Autowired private SkillDraftService draftService;
+    @Autowired private com.iflytek.skillhub.domain.authoring.service.ValidationRunService runs;
     @Autowired private NamespaceRepository namespaceRepository;
     @Autowired private NamespaceMemberRepository namespaceMemberRepository;
     @Autowired private UserAccountRepository userAccountRepository;
@@ -158,6 +163,29 @@ class SkillAuthoringControllerAuthorizationTest {
             mockMvc.perform(get(prefix + "/drafts/" + draft.getId() + "/runs")
                             .with(asUser(OTHER_USER)).with(csrf()))
                     .andExpect(status().isForbidden());
+        }
+    }
+
+    @Test
+    void packageRequiresValidationAndOwnershipAndReturnsAZip() throws Exception {
+        var draft = draftService.createDraft(NS_SLUG, OWNER, "authz-package", "Check: notes", null);
+        String path = "/api/web/authoring/drafts/" + draft.getId() + "/package";
+        mockMvc.perform(post(path).param("revision", "1").with(asUser(OWNER)).with(csrf()))
+                .andExpect(status().isConflict());
+        var run = runs.startRun(draft.getId(), OWNER, null);
+        runs.claimForExecution(run.getId());
+        runs.settleIfActive(run.getId(),
+                com.iflytek.skillhub.domain.authoring.validation.ValidationRunStatus.SUCCEEDED, 0, 0, java.util.Map.of());
+        mockMvc.perform(post(path).param("revision", "1").with(asUser(OTHER_USER)).with(csrf()))
+                .andExpect(status().isForbidden());
+        var result = mockMvc.perform(post(path).param("revision", "1").with(asUser(OWNER)).with(csrf()))
+                .andExpect(request().asyncStarted()).andReturn();
+        byte[] bytes = mockMvc.perform(asyncDispatch(result)).andExpect(status().isOk())
+                .andExpect(content().contentType("application/zip")).andReturn().getResponse().getContentAsByteArray();
+        try (var zip = new java.util.zip.ZipInputStream(new java.io.ByteArrayInputStream(bytes))) {
+            org.assertj.core.api.Assertions.assertThat(zip.getNextEntry().getName()).isEqualTo("SKILL.md");
+            org.assertj.core.api.Assertions.assertThat(new String(zip.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8))
+                    .contains("Check: notes");
         }
     }
 

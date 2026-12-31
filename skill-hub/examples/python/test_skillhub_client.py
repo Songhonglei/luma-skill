@@ -12,6 +12,34 @@ from requests.cookies import MockRequest, MockResponse
 from skillhub_client import SkillHubClient
 
 
+class ReleaseOptionsTest(unittest.TestCase):
+    def setUp(self):
+        self.session = Mock()
+        self.client = SkillHubClient("https://skills.example.com", session=self.session)
+
+    def test_search_mode_is_opt_in(self):
+        self.client.search("notes", "team", 1, 5)
+        self.assertEqual(self.session.get.call_args.kwargs["params"],
+                         {"q": "notes", "namespace": "team", "page": 1, "size": 5})
+        for mode in ("keyword", "auto"):
+            self.client.search("notes", mode=mode)
+            self.assertEqual(self.session.get.call_args.kwargs["params"]["mode"], mode)
+        with self.assertRaises(ValueError):
+            self.client.search("notes", mode="invalid")
+        self.assertEqual(self.session.get.call_count, 3)
+
+    def test_optional_release_notes(self):
+        with TemporaryDirectory() as directory:
+            package = Path(directory) / "skill.zip"
+            package.write_bytes(b"fixture")
+            for notes in (None, " ", "  更新说明  "):
+                self.client.publish(str(package), "global", visibility="PRIVATE", changelog=notes)
+                expected = {"visibility": "PRIVATE"}
+                if notes and notes.strip():
+                    expected["changelog"] = "更新说明"
+                self.assertEqual(self.session.post.call_args.kwargs["data"], expected)
+
+
 class RegistryCredentialsTest(unittest.TestCase):
     def search_request(self, environment, **client_options):
         session = Mock()
