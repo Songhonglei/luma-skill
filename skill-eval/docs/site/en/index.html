@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Luma Skill Eval · Self-hosted testing for agent skills</title>
+  <meta name="description" content="Run the same cases against two versions. Inspect each response and its assertions to find fixes and regressions.">
+  <link rel="alternate" hreflang="zh-CN" href="https://songhonglei.github.io/luma-skill/skill-eval/">
+  <link rel="alternate" hreflang="en" href="https://songhonglei.github.io/luma-skill/skill-eval/en/">
+  <link rel="icon" href="../images/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../site.css">
+  <script defer src="../site.js"></script>
+</head>
+<body id="top">
+  <header>
+    <nav class="wrap" aria-label="Main navigation">
+      <a class="logo" href="#top"><img src="../images/mark.svg" width="36" height="36" alt=""><span>Luma Skill <b>Eval</b></span></a>
+      <div class="sections"><a href="#tour">Product</a>
+        <a href="#local-install">Install</a>
+        <a href="#faq">FAQ</a></div>
+      <a class="lang" hreflang="zh-CN" href="../">中文</a>
+      <a class="repo" href="https://github.com/Songhonglei/luma-skill/tree/main/skill-eval">GitHub <span aria-hidden="true">↗</span></a>
+    </nav>
+  </header>
+  <main>
+    <section class="hero">
+      <div class="wrap split">
+        <div class="pitch">
+          <div class="eyebrow"><img src="../images/mark.svg" width="36" height="36" alt="">Self-hosted evaluation for agent skills</div>
+          <h1>New revision.<br><em>What changed?</em></h1>
+          <p>Run the same cases against two versions. Inspect each response and its assertions to find fixes and regressions.</p>
+          <div class="actions">
+            <a class="primary" href="#local-install">Install locally</a>
+            <a class="secondary" href="#tour">See the workbench</a>
+          </div>
+        </div>
+        <div class="sheet">
+          <div class="sheet-title"><strong>label-text</strong><span>Example comparison</span></div>
+          <div class="scores">
+            <div><span>Revision 2</span><strong>60%</strong><small>3 / 5 passed</small></div>
+            <div><span>Revision 3</span><strong>80%</strong><small>4 / 5 passed</small></div>
+          </div>
+          <div class="filters" role="group" aria-label="Filter changes">
+            <button aria-pressed="true" data-filter="all">All 5</button>
+            <button aria-pressed="false" data-filter="fix">Fixed 2</button>
+            <button aria-pressed="false" data-filter="fail">New failure 1</button>
+          </div>
+          <table aria-label="Example case results">
+            <thead><tr><th>Case</th><th>Rev. 2</th><th>Rev. 3</th><th>Change</th></tr></thead>
+            <tbody>
+              <tr data-change="same"><th scope="row">Letter case</th><td><span class="pass" role="img" aria-label="Passed">✓</span></td><td><span class="pass" role="img" aria-label="Passed">✓</span></td><td>—</td></tr>
+              <tr data-change="fix"><th scope="row">Punctuation</th><td><span class="miss" role="img" aria-label="Failed">×</span></td><td><span class="pass" role="img" aria-label="Passed">✓</span></td><td>Fixed</td></tr>
+              <tr data-change="fix"><th scope="row">Empty input</th><td><span class="miss" role="img" aria-label="Failed">×</span></td><td><span class="pass" role="img" aria-label="Passed">✓</span></td><td>Fixed</td></tr>
+              <tr data-change="fail"><th scope="row">Line breaks</th><td><span class="pass" role="img" aria-label="Passed">✓</span></td><td><span class="miss" role="img" aria-label="Failed">×</span></td><td>Regressed</td></tr>
+              <tr data-change="same"><th scope="row">Digits and spaces</th><td><span class="pass" role="img" aria-label="Passed">✓</span></td><td><span class="pass" role="img" aria-label="Passed">✓</span></td><td>—</td></tr>
+            </tbody>
+          </table>
+          <p class="finding" hidden aria-live="polite"></p>
+        </div>
+      </div>
+    </section>
+    <section class="wrap tour" id="tour">
+      <h2>Inside the workbench</h2>
+      <div class="gallery">
+        <div class="choices">
+          <button data-slide="compare" aria-pressed="true" aria-controls="screen">
+            <strong>Compare versions</strong><span>The pass rate rose from 60% to 80%, yet line breaks regressed. Filter for new failures to find that case.</span>
+          </button>
+          <button data-slide="coverage" aria-pressed="false" aria-controls="screen">
+            <strong>Check coverage</strong><span>Three of four capabilities have cases. Add a multiline example and review its grading criteria.</span>
+          </button>
+          <button data-slide="history" aria-pressed="false" aria-controls="screen">
+            <strong>Review results</strong><span>Separate execution errors from failed assertions. Open a run for the response, evidence and logs.</span>
+          </button>
+          <button data-slide="library" aria-pressed="false" aria-controls="screen">
+            <strong>Manage skills</strong><span>Upload a ZIP or directory. Add a revision to an existing skill, choose a suite and confirm the run.</span>
+          </button>
+        </div>
+        <p class="mobile-description">The pass rate rose from 60% to 80%, yet line breaks regressed. Filter for new failures to find that case.</p>
+        <figure>
+          <a href="../images/compare.png" target="_blank" rel="noopener"><img id="screen" src="../images/compare.png" alt="Compare versions" width="1200" height="934"></a>
+          <figcaption>Chinese UI with sample data · Open the full screenshot</figcaption>
+        </figure>
+      </div>
+    </section>
+    <section class="install" id="local-install">
+      <div class="wrap">
+        <h2>Run your first evaluation</h2>
+        <p>Install Git and Docker Compose v2. Allow access to GitHub, container registries, npm and PyPI.</p>
+        <ol>
+          <li><div><h3>Start the workbench</h3>
+            <p>Run from an empty directory. When ready, open <a href="http://127.0.0.1:8765/" target="_blank" rel="noopener">127.0.0.1:8765</a> and set an administrator password.</p></div>
+            <div class="command"><div><span>Docker Compose</span><button type="button" data-copy>Copy</button></div><pre tabindex="0"><code>git clone --depth 1 https://github.com/Songhonglei/luma-skill.git
+cd luma-skill/skill-eval
+docker compose up -d --build</code></pre></div>
+          </li>
+          <li><div><h3>Sign in on the worker</h3>
+            <p>Use the same terminal to sign in to Codex. In Settings, select the connection, enter your model name and save.</p></div>
+            <div class="command"><div><span>Worker</span><button type="button" data-copy>Copy</button></div><pre tabindex="0"><code>docker compose exec -it worker codex login --device-auth</code></pre></div>
+          </li>
+          <li><div><h3>Try label-text</h3>
+            <p>Connection checks, case generation and evaluation call the model and may incur charges.</p></div>
+            <div class="first-run"><p>Choose Add example in an empty Skills list. Review the three cases, save and activate the suite, then run it from Skills and open the result in History.</p>
+              <a href="https://github.com/Songhonglei/luma-skill/tree/main/skill-eval/examples/label-text">Example files</a> <a href="https://github.com/Songhonglei/luma-skill/blob/main/skill-eval/docs/OPERATIONS.md">Operations guide</a></div>
+          </li>
+        </ol>
+      </div>
+    </section>
+    <section class="wrap faq" id="faq">
+      <h2>FAQ</h2>
+      <div>
+        <details><summary>Which revisions can I compare?</summary><p>Both runs need valid results for the same skill. The workbench checks suite contents, case IDs, model settings, connection and tool versions. It explains mismatches and marks unverified model identities.</p></details>
+        <details><summary>What counts toward the pass rate?</summary><p>History uses the current attempt of each task. The pass rate is the share of fully passing tasks among those with a definite verdict. Generation, pending, stopped, errored and inconclusive tasks are excluded. Version comparison counts individual cases.</p></details>
+        <details><summary>Where does my data go?</summary><p>Skills, suites and reports live on your infrastructure. Credentials stay with the worker. Connection checks, case generation and evaluations contact your model provider and may incur charges. Only run trusted skills, scripts and attachments.</p></details>
+        <details><summary>Which environments have been tested?</summary><p>The 0.1.0 development candidate targets single-admin self-hosting. Real model runs have been tested on Docker Desktop for macOS ARM64. Linux x86_64 CI covers container builds, startup and restart persistence. Native standalone Linux worker validation with a real model is pending.</p></details>
+      </div>
+    </section>
+  </main>
+  <footer><div class="wrap"><a class="logo" href="#top"><img src="../images/mark.svg" width="36" height="36" alt=""><span>Luma Skill <b>Eval</b></span></a>
+    <a href="https://github.com/Songhonglei/luma-skill/blob/main/skill-eval/docs/CASE-REVIEW.md">Case review</a>
+    <a href="https://github.com/Songhonglei/luma-skill/blob/main/skill-eval/docs/WORKER.md">Standalone worker</a>
+    <a href="https://github.com/Songhonglei/luma-skill/actions/workflows/skill-eval-checks.yml">CI</a>
+    <a href="https://github.com/Songhonglei/luma-skill/blob/main/skill-eval/LICENSE">MIT</a>
+    <a href="https://songhonglei.github.io/luma-skill/skill-hub/en/">Skill Hub</a>
+  </div></footer>
+  <div id="notice" role="status"><span></span><button aria-label="Close">×</button></div>
+</body>
+</html>

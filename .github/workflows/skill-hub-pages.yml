@@ -5,6 +5,9 @@ on:
     branches: [main]
     paths: &pages_paths
       - 'README.md'
+      - 'skill-eval/README.md'
+      - 'skill-eval/README.en.md'
+      - 'skill-eval/docs/site/**'
       - 'skill-hub/*.md'
       - 'skill-hub/docs/**/*.md'
       - 'skill-hub/docs/skillhub/**'
@@ -13,6 +16,11 @@ on:
   pull_request:
     paths: *pages_paths
   workflow_dispatch:
+    inputs:
+      hub_docs_commit:
+        description: Optional prior main SHA to preserve the published Hub site during an Eval-only deployment
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -29,6 +37,16 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           persist-credentials: false
+          fetch-depth: ${{ inputs.hub_docs_commit && '0' || '1' }}
+      - name: Select a published Hub revision for an Eval-only deployment
+        if: github.event_name == 'workflow_dispatch' && inputs.hub_docs_commit != ''
+        env:
+          HUB_SHA: ${{ inputs.hub_docs_commit }}
+        working-directory: .
+        run: |
+          [[ "$HUB_SHA" =~ ^[0-9a-f]{40}$ ]]
+          git merge-base --is-ancestor "$HUB_SHA" HEAD
+          git restore --source="$HUB_SHA" --worktree -- skill-hub/docs/skillhub skill-hub/.nvmrc
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version-file: skill-hub/.nvmrc
@@ -77,11 +95,62 @@ jobs:
                   raise SystemExit(f"{page}: missing installation section")
               print(f"{page}: installation section and local resources verified")
           PY
-      - name: Stage the Skill Hub subdirectory
+      - name: Check Skill Eval landing pages and README assets
+        working-directory: skill-eval
+        run: |
+          python3 - <<'PY'
+          import re
+          from html.parser import HTMLParser
+          from pathlib import Path
+          from urllib.parse import unquote, urlsplit
+
+          site = Path("docs/site").resolve()
+
+          def verify_file(path):
+              if not path.is_relative_to(site) or not path.is_file() or not path.stat().st_size:
+                  raise SystemExit(f"Missing or invalid site asset: {path}")
+
+          class EvalPage(HTMLParser):
+              def __init__(self, path):
+                  super().__init__()
+                  self.path = path
+                  self.anchors = set()
+                  self.links = {"tour", "local-install", "faq"}
+
+              def handle_starttag(self, tag, attrs):
+                  for name, value in attrs:
+                      if name == "id":
+                          self.anchors.add(value)
+                      elif name == "data-slide":
+                          verify_file((site / "images" / f"{value}.png").resolve())
+                      elif name in ("src", "href") and value:
+                          url = urlsplit(value)
+                          if url.scheme or url.netloc:
+                              continue
+                          if not url.path:
+                              self.links.add(unquote(url.fragment))
+                              continue
+                          target = (self.path.parent / unquote(url.path)).resolve()
+                          verify_file(target / "index.html" if target.is_dir() else target)
+
+          for path in (site / "index.html", site / "en/index.html"):
+              page = EvalPage(path)
+              page.feed(path.read_text(encoding="utf-8"))
+              if page.links - page.anchors:
+                  raise SystemExit(f"{path}: missing anchors {page.links - page.anchors}")
+          for path in (Path("README.md"), Path("README.en.md")):
+              for link in re.findall(r"\]\(([^)]+)\)", path.read_text(encoding="utf-8")):
+                  url = urlsplit(link)
+                  if not url.scheme and url.path and not Path(unquote(url.path)).exists():
+                      raise SystemExit(f"{path}: missing {link}")
+          print("Skill Eval pages, anchors, screenshots and README links verified")
+          PY
+      - name: Stage Skill Hub and Skill Eval together
         if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
         run: |
           mkdir -p "$RUNNER_TEMP/pages/skill-hub"
           cp -R .vitepress/dist/. "$RUNNER_TEMP/pages/skill-hub/"
+          cp -R "$GITHUB_WORKSPACE/skill-eval/docs/site" "$RUNNER_TEMP/pages/skill-eval"
       - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
         if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
         with:

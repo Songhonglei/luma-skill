@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Luma Skill Eval · 自托管的 Agent Skill 评测工作台</title>
+  <meta name="description" content="用同一组案例对比两个版本。查看每条回复和判分依据，找到已修复的问题和新增失败。">
+  <link rel="alternate" hreflang="zh-CN" href="https://songhonglei.github.io/luma-skill/skill-eval/">
+  <link rel="alternate" hreflang="en" href="https://songhonglei.github.io/luma-skill/skill-eval/en/">
+  <link rel="icon" href="./images/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./site.css">
+  <script defer src="./site.js"></script>
+</head>
+<body id="top">
+  <header>
+    <nav class="wrap" aria-label="主导航">
+      <a class="logo" href="#top"><img src="./images/mark.svg" width="36" height="36" alt=""><span>Luma Skill <b>Eval</b></span></a>
+      <div class="sections"><a href="#tour">产品预览</a>
+        <a href="#local-install">本机安装</a>
+        <a href="#faq">常见问题</a></div>
+      <a class="lang" hreflang="en" href="en/">English</a>
+      <a class="repo" href="https://github.com/Songhonglei/luma-skill/tree/main/skill-eval">GitHub <span aria-hidden="true">↗</span></a>
+    </nav>
+  </header>
+  <main>
+    <section class="hero">
+      <div class="wrap split">
+        <div class="pitch">
+          <div class="eyebrow"><img src="./images/mark.svg" width="36" height="36" alt="">自托管的 Agent Skill 评测工作台</div>
+          <h1>改完 Skill，<br><em>哪些案例变了？</em></h1>
+          <p>用同一组案例对比两个版本。查看每条回复和判分依据，找到已修复的问题和新增失败。</p>
+          <div class="actions">
+            <a class="primary" href="#local-install">本机安装</a>
+            <a class="secondary" href="#tour">查看工作台</a>
+          </div>
+        </div>
+        <div class="sheet">
+          <div class="sheet-title"><strong>label-text</strong><span>版本对比示例</span></div>
+          <div class="scores">
+            <div><span>修订 2</span><strong>60%</strong><small>3 / 5 通过</small></div>
+            <div><span>修订 3</span><strong>80%</strong><small>4 / 5 通过</small></div>
+          </div>
+          <div class="filters" role="group" aria-label="按变化筛选">
+            <button aria-pressed="true" data-filter="all">全部 5</button>
+            <button aria-pressed="false" data-filter="fix">已修复 2</button>
+            <button aria-pressed="false" data-filter="fail">新增失败 1</button>
+          </div>
+          <table aria-label="示例案例对比">
+            <thead><tr><th>案例</th><th>修订 2</th><th>修订 3</th><th>变化</th></tr></thead>
+            <tbody>
+              <tr data-change="same"><th scope="row">保留大小写</th><td><span class="pass" role="img" aria-label="通过">✓</span></td><td><span class="pass" role="img" aria-label="通过">✓</span></td><td>—</td></tr>
+              <tr data-change="fix"><th scope="row">中文标点</th><td><span class="miss" role="img" aria-label="未通过">×</span></td><td><span class="pass" role="img" aria-label="通过">✓</span></td><td>已修复</td></tr>
+              <tr data-change="fix"><th scope="row">空文本处理</th><td><span class="miss" role="img" aria-label="未通过">×</span></td><td><span class="pass" role="img" aria-label="通过">✓</span></td><td>已修复</td></tr>
+              <tr data-change="fail"><th scope="row">保留换行</th><td><span class="pass" role="img" aria-label="通过">✓</span></td><td><span class="miss" role="img" aria-label="未通过">×</span></td><td>新增失败</td></tr>
+              <tr data-change="same"><th scope="row">数字与空格</th><td><span class="pass" role="img" aria-label="通过">✓</span></td><td><span class="pass" role="img" aria-label="通过">✓</span></td><td>—</td></tr>
+            </tbody>
+          </table>
+          <p class="finding" hidden aria-live="polite"></p>
+        </div>
+      </div>
+    </section>
+    <section class="wrap tour" id="tour">
+      <h2>从评测集到逐案对比</h2>
+      <div class="gallery">
+        <div class="choices">
+          <button data-slide="compare" aria-pressed="true" aria-controls="screen">
+            <strong>版本对比</strong><span>通过率从 60% 升到 80%，但换行处理退步了。点「新增失败」就能找到这个案例。</span>
+          </button>
+          <button data-slide="coverage" aria-pressed="false" aria-controls="screen">
+            <strong>覆盖分析</strong><span>示例清单里有 4 项能力，只有 3 项关联了案例。补上多行输入，再检查判分条件。</span>
+          </button>
+          <button data-slide="history" aria-pressed="false" aria-controls="screen">
+            <strong>评测记录</strong><span>分别查看执行状态和评测结论。打开详情，对照原始回复、判分依据和执行日志。</span>
+          </button>
+          <button data-slide="library" aria-pressed="false" aria-controls="screen">
+            <strong>Skill 库</strong><span>上传 ZIP 或目录，给已有 Skill 添加新版本。选好修订和评测集，确认后运行。</span>
+          </button>
+        </div>
+        <p class="mobile-description">通过率从 60% 升到 80%，但换行处理退步了。点「新增失败」就能找到这个案例。</p>
+        <figure>
+          <a href="./images/compare.png" target="_blank" rel="noopener"><img id="screen" src="./images/compare.png" alt="版本对比" width="1200" height="934"></a>
+          <figcaption>本地示例数据 · 点击截图查看原图</figcaption>
+        </figure>
+      </div>
+    </section>
+    <section class="install" id="local-install">
+      <div class="wrap">
+        <h2>在本机跑一次评测</h2>
+        <p>准备 Git 和 Docker Compose v2，确保能访问 GitHub、容器镜像源、npm 和 PyPI。</p>
+        <ol>
+          <li><div><h3>启动工作台</h3>
+            <p>从空目录运行。服务就绪后，打开<a href="http://127.0.0.1:8765/" target="_blank" rel="noopener">127.0.0.1:8765</a>，设置管理员密码。</p></div>
+            <div class="command"><div><span>Docker Compose</span><button type="button" data-copy>复制</button></div><pre tabindex="0"><code>git clone --depth 1 https://github.com/Songhonglei/luma-skill.git
+cd luma-skill/skill-eval
+docker compose up -d --build</code></pre></div>
+          </li>
+          <li><div><h3>登录 Agent</h3>
+            <p>在同一终端登录 Codex。进入「系统配置」，选择连接、填写模型名称并保存。</p></div>
+            <div class="command"><div><span>Worker</span><button type="button" data-copy>复制</button></div><pre tabindex="0"><code>docker compose exec -it worker codex login --device-auth</code></pre></div>
+          </li>
+          <li><div><h3>试跑 label-text</h3>
+            <p>检查连接、生成案例和运行评测都会调用模型，可能产生费用。</p></div>
+            <div class="first-run"><p>在空白 Skills 列表点「添加示例」。进入评测集，核对三个案例的输入和预期，点「保存并启用」。回到 Skills 点「评测」，在「评测记录」查看结果。</p>
+              <a href="https://github.com/Songhonglei/luma-skill/tree/main/skill-eval/examples/label-text">查看示例文件</a> <a href="https://github.com/Songhonglei/luma-skill/blob/main/skill-eval/docs/OPERATIONS.md">配置与排障</a></div>
+          </li>
+        </ol>
+      </div>
+    </section>
+    <section class="wrap faq" id="faq">
+      <h2>常见问题</h2>
+      <div>
+        <details><summary>怎样判断两个版本能否直接对比？</summary><p>选择同一 Skill 的两次有效评测。系统核对评测集内容、案例编号、模型配置、连接和工具版本。条件不同会列出原因。实际模型身份缺失时，报告标记为「未核实」。</p></details>
+        <details><summary>通过率怎么算？</summary><p>评测记录按任务统计，每个任务取当前执行。全部通过的任务数除以有明确结论的任务数。案例生成、运行中、已停止、执行异常和待确认都排除。版本对比按案例统计。</p></details>
+        <details><summary>评测会调用哪些服务？</summary><p>工作台在本机保存 Skill、评测集和报告，登录凭据保存在 Worker。检查连接、生成案例和评测会向配置的模型服务发送请求，可能产生费用。只运行可信的 Skill、脚本和附件。</p></details>
+        <details><summary>支持哪些部署环境？</summary><p>当前提供 0.1.0 开发候选源码，适合单管理员自托管。macOS ARM64 的 Docker Desktop 已完成真实模型评测。Linux x86_64 的 CI 覆盖容器构建、启动和重启恢复，原生独立 Worker 的真实模型验收仍待完成。</p></details>
+      </div>
+    </section>
+  </main>
+  <footer><div class="wrap"><a class="logo" href="#top"><img src="./images/mark.svg" width="36" height="36" alt=""><span>Luma Skill <b>Eval</b></span></a>
+    <a href="https://github.com/Songhonglei/luma-skill/blob/main/skill-eval/docs/CASE-REVIEW.md">案例审查</a>
+    <a href="https://github.com/Songhonglei/luma-skill/blob/main/skill-eval/docs/WORKER.md">独立 Worker</a>
+    <a href="https://github.com/Songhonglei/luma-skill/actions/workflows/skill-eval-checks.yml">CI</a>
+    <a href="https://github.com/Songhonglei/luma-skill/blob/main/skill-eval/LICENSE">MIT</a>
+    <a href="https://songhonglei.github.io/luma-skill/skill-hub/">Skill Hub</a>
+  </div></footer>
+  <div id="notice" role="status"><span></span><button aria-label="关闭">×</button></div>
+</body>
+</html>

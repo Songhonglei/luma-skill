@@ -2,9 +2,20 @@ name: Skill Eval checks
 on:
   push:
     branches: [main]
-    paths: ['skill-eval/**', '.github/workflows/skill-eval-checks.yml']
+    paths: &full_check_paths
+      - 'skill-eval/**'
+      # Static project pages are checked by the shared Pages workflow.
+      - '!skill-eval/README.md'
+      - '!skill-eval/README.en.md'
+      - '!skill-eval/docs/site/index.html'
+      - '!skill-eval/docs/site/en/index.html'
+      - '!skill-eval/docs/site/site.css'
+      - '!skill-eval/docs/site/site.js'
+      - '!skill-eval/docs/site/images/*.png'
+      - '!skill-eval/docs/site/images/*.svg'
+      - '.github/workflows/skill-eval-checks.yml'
   pull_request:
-    paths: ['skill-eval/**', '.github/workflows/skill-eval-checks.yml']
+    paths: *full_check_paths
   workflow_dispatch:
 defaults:
   run:

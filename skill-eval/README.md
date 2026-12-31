@@ -1,44 +1,118 @@
 # Luma Skill Eval
 
-自托管的通用 Skill 评测工作台。上传本地 Skill，维护可复用的评测集，由独立 Worker 使用 Codex 执行真实评测。
+**简体中文** · [English](README.en.md)
 
-2026-11-03：[候选实物与补验](docs/verification/local/release-candidate-2026-11-03.md)已准备，源码检查点 21240ea；修复 Mac 安装、中心断网提示和报告识别；57 项后端 / 23 项前端通过，当前 Mac ZIP 原生 1/1、Docker 附件组合手动重试后 2/2。详见[候选指南与发布范围草案](docs/RELEASE-CANDIDATE.md)。Docker 再次关闭，原生 Linux x86_64 继续暂缓；尚未正式发布。
+[![Skill Eval CI](https://github.com/Songhonglei/luma-skill/actions/workflows/skill-eval-checks.yml/badge.svg?branch=main&event=push)](https://github.com/Songhonglei/luma-skill/actions/workflows/skill-eval-checks.yml?query=branch%3Amain)
+[![MIT](https://img.shields.io/badge/License-MIT-1754D8)](LICENSE)
+[![Docker Compose](https://img.shields.io/badge/Docker-Compose%20v2-1671E8)](#快速开始)
 
-2026-10-31 增量：加强生成案例对实际输入、空字符串、完整断言和附件隔离的要求，增加启用前审查清单与正反例，明确区分结构校验和案例质量。[案例审查指南](docs/CASE-REVIEW.md)。
+自托管的 Agent Skill 评测工作台。上传 Skill，维护可复用的评测集，用相同案例对比不同版本的表现。
 
-2026-10-28 增量：[浏览器边界与运行快照验收](docs/verification/local/browser-boundaries-2026-10-28.md)。修复跨页丢附件、批内同名覆盖和详情等待原因缺失；后端 46 / 前端 23 项通过。旧任务冻结、新任务切新版、新 Skill 复用旧案例及会话/离线恢复有新证据。Linux x86_64 继续暂缓。
+**[项目首页](https://songhonglei.github.io/luma-skill/skill-eval/)**　·　[快速开始](#快速开始)　·　[界面预览](#界面预览)　·　[案例审查](docs/CASE-REVIEW.md)　·　[部署与运维](docs/OPERATIONS.md)
 
-**源码已合入并推送 main，当前为 0.1.0 开发候选。** 10/31 功能整合基线 b606150（PR #8）；[main CI 41213636469](https://github.com/Songhonglei/luma-skill/actions/runs/41213636469) 已通过。阶段进展与后续优先级见 [实现进度](docs/IMPLEMENTATION-STATUS.md)。
+[![版本对比示例。5 个案例中，修订 3 修复了 2 个，但新增 1 个失败。点击打开交互示例。](docs/site/images/banner.png)](https://songhonglei.github.io/luma-skill/skill-eval/)
 
-Docker Desktop 原生 ARM64 已通过 Pro 独立登录的真实模型连接、三类裁判 3/3、生成 3 个案例、维护启用复用和配套恢复。原生成案例复跑 2/3 的结果保留；只明确空文本输入后的保存版本连续两次 3/3，错误前缀 Skill 为 0/3，正确判错。详见 [Pro Docker 实测](docs/verification/local/pro-docker-e2e-2026-10-25.md)。
+示例中，通过率从 **60% 升到 80%**，原本通过的「保留换行」却失败了。打开[交互示例](https://songhonglei.github.io/luma-skill/skill-eval/)，点「新增失败」就能定位这条变化。
 
-用户已暂缓原生 Linux x86_64 验证，保留 NOT_RUN/PARTIAL，不作为本轮源码合并阻塞。amd64 模拟路径的 seccomp EINVAL 和 Podman 历史沙箱故障没有由 ARM64 结果解除。正式 Release/GHCR 尚未发布；当前继续收敛剩余操作边界与发布候选；案例质量审查方式见上述指南。
+## 快速开始
 
-固定使用 **skill-up 0.14.0 + Codex CLI 0.162.1**，仅提供标准评测、全部案例、单裁判。没有内部平台或企业账号依赖。
+准备 Git 和 Docker Compose v2。首次构建需要访问 GitHub、容器镜像源、npm 和 PyPI。当前提供 **0.1.0 开发候选源码**，适合单管理员自托管。
 
-## 开始使用
-
-### 源码部署候选
-
-在合集仓库中先进入 `skill-eval/`。前提：Docker Engine + Compose v2，或 macOS Docker Desktop；能访问镜像、PyPI、npm 和 GitHub。
+### 1. 启动工作台
 
 ```bash
+git clone --depth 1 https://github.com/Songhonglei/luma-skill.git
+cd luma-skill/skill-eval
 docker compose up -d --build
 ```
 
-打开 [本机工作台](http://127.0.0.1:8765)，设置管理员密码。数据库、实例密钥与内置 Worker 接入自动初始化。当前源码使用有限 seccomp 配置，并在 Docker Desktop 原生 arm64 通过真实模型验证；Podman 的历史 devpts 故障与原生 Linux x86_64 的未验收状态仍单独保留，不保证任意宿主内核均可运行。
+打开 [本机工作台](http://127.0.0.1:8765/)，设置管理员密码。Compose 会初始化 PostgreSQL、实例密钥和内置 Worker。
 
-在内置 Worker 的独立凭据卷中登录 Codex：
+### 2. 登录 Agent
+
+在同一终端运行以下命令，按提示完成 Codex 登录。凭据保存在 Worker 的专用数据卷。
 
 ```bash
 docker compose exec -it worker codex login --device-auth
 ```
 
-登录后，在“系统配置”选择 Worker 连接并填写可用模型名称；点击“检查连接”才会发起真实模型请求。上传 Skill 或添加合成示例，即可维护案例和发起评测。容器不挂载宿主机 HOME、Docker socket 或中心文件库。
+在「系统配置」选择 Worker 连接，填写可用的模型名称并保存。**检查连接、生成案例和运行评测会调用模型，可能产生费用。** 仅运行可信的 Skill、脚本和附件。
+
+### 3. 跑通内置示例
+
+1. 在空白 Skills 列表点「添加示例」。已有 Skill 时，可上传 [label-text 目录](examples/label-text/)。
+2. 打开随附的评测集，核对英文大小写、中文标点、空文本三个案例的输入与预期，点击「保存并启用」。
+3. 回到 Skills，点「评测」并确认。打开「评测记录 → 详情」，查看实际回复、断言和原始报告。
+
+要测试自己的 Skill，上传含 `SKILL.md` 的目录或 ZIP。已有案例可导入含唯一 `evals/eval.yaml` 的评测包或 `evals.json`。也可让 Agent 生成草稿，审查并启用后再评测。
+
+## 界面预览
+
+以下截图来自本地工作台，使用示例数据。点击图片可查看原图。
+
+### 逐条比较版本
+
+为同一 Skill 上传新修订，复用原评测集。运行后在详情点「版本对比」，查看已修复和新增失败的案例。系统会核对评测集内容、案例编号、模型配置、连接和工具版本，条件不一致时列出原因。
+
+![版本对比，含两个修订的通过数、筛选器和逐案结论](docs/site/images/compare.png)
+
+### 找出遗漏的场景
+
+「覆盖分析」展示场景、输入和判分方式。下图里的能力清单有四项，三项关联了案例，还缺多行输入。
+
+![评测集详情，能力覆盖 75%，按场景、输入和判分方式展示分布](docs/site/images/coverage.png)
+
+<details>
+<summary>如何维护能力清单</summary>
+
+在评测集中添加可选文件 `evals/coverage.yaml`。每项能力关联一个或多个入口案例 ID，空列表表示还缺案例。
+
+```yaml
+capabilities:
+  保留大小写: [label-basic]
+  处理空文本: [label-empty]
+  多语言: [label-chinese]
+  多行输入: []
+```
+
+能力覆盖率按已关联案例的能力数除以清单总数计算。清单缺失或引用无效时显示「未量化」。场景识别和弱断言提示供人工复核。检查范围和示例见[案例审查指南](docs/CASE-REVIEW.md)。
+
+</details>
+
+<details>
+<summary>查看评测记录和 Skill 库</summary>
+
+**评测记录**区分执行状态和评测结论。任务通过率只统计有明确结论的评测，每个任务取当前执行。重跑保留历次记录，停止、技术异常和待确认均排除在通过率之外。
+
+![评测记录中的有效评测、通过率、执行异常、筛选和任务列表](docs/site/images/history.png)
+
+**Skill 库**展示版本、启用案例数和状态。每次评测固定输入快照，后续编辑不会改写已有报告。
+
+![Skill 库中的搜索、启用案例数和评测入口](docs/site/images/library.png)
+
+</details>
+
+## 部署与验证
+
+| 使用场景 | 入口 |
+| --- | --- |
+| 另一台电脑执行评测 | [独立 Worker 安装与接入](docs/WORKER.md) · [配置与排障](docs/OPERATIONS.md) |
+| 升级和迁移 | [配套备份](docs/OPERATIONS.md#配套备份) · [恢复到新环境](docs/OPERATIONS.md#恢复到新环境) |
+| 查阅验证范围 | [自动检查](https://github.com/Songhonglei/luma-skill/actions/workflows/skill-eval-checks.yml) · [真实模型与 Docker 实测](docs/verification/local/pro-docker-e2e-2026-10-25.md) · [兼容记录](docs/COMPATIBILITY.md) |
+| 参与开发 | [实现进度](docs/IMPLEMENTATION-STATUS.md) · [工程交接](docs/AGENT-HANDOFF.md) · [验收标准](docs/ACCEPTANCE-CRITERIA.md) |
+
+当前固定使用 **skill-up 0.14.0** 和 **Codex CLI 0.162.1**。每次运行全部案例，每个案例可选规则、脚本或 Agent 语义裁判。实际模型身份缺少可信回执时，报告显示「未核实」。
+
+macOS ARM64 的 Docker Desktop 已验证真实模型评测。Linux x86_64 CI 覆盖容器构建、启动和重启后的数据保留。原生 Linux 独立 Worker 的真实模型验收仍待完成。Podman 的沙箱兼容问题见[历史验证记录](docs/verification/local/README.md)。
+
+<details>
+<summary>本机开发、构建 Worker 和运行测试</summary>
+
+以下命令在仓库的 `skill-eval/` 目录执行。
 
 ### 本机开发
 
-前提：Python 3.11+（验证版本 3.12.12）、uv、Node.js 22.12+（验证版本 24.19.0）、PostgreSQL 17、Codex 0.162.1 与可用模型登录。
+准备 Python 3.11+（验证版本 3.12.12）、uv、Node.js 22.12+（验证版本 24.19.0）、PostgreSQL 17、Codex 0.162.1 与可用模型登录。
 
 ```bash
 uv sync --locked --group dev
@@ -51,44 +125,17 @@ export OSE_DATA_DIR=data
 uv run --locked uvicorn backend.api:app --host 127.0.0.1 --port 8765
 ```
 
-另开终端启动 Worker，在系统配置生成接入码后粘贴：
+另开终端，在同一项目目录启动 Worker。进入「系统配置」生成接入码，按终端提示粘贴。
 
 ```bash
 uv run --locked python3 -m worker --skill-up .local/bin/skill-up
 ```
 
-默认读取当前用户选择的 Codex 登录目录；可用 `--codex-home` 明确指定独立目录。不会替换全局 skill-up 或 Codex。详细参数见[配置与排障](docs/OPERATIONS.md)。
+用 `--codex-home` 可指定独立的 Codex 登录目录。详细参数见[配置与排障](docs/OPERATIONS.md)。
 
-## 日常流程
+### 构建独立 Worker
 
-1. **Skills**：上传 ZIP 或目录，选择 Skill 版本和评测集。
-2. **评测集管理**：导入原生包、目录或 evals.json；编辑案例、断言、脚本和附件，校验后保存并启用。
-3. **评测记录**：按有效结论查看通过率、趋势和异常。在详情查看输入、判分、Markdown 回复、原文和日志，或打开版本对比。
-4. **系统配置**：集中管理模型、Worker、单次接入码和管理员密码。
-
-已有启用案例时直接复用；只有草稿时先处理草稿；无案例时确认生成或上传。生成只保存新草稿，不修改 Skill、不覆盖启用版本、不自动评测。启用前按[审查清单](docs/CASE-REVIEW.md)逐案核对，结构校验通过不代表质量已确认。每次评测固定输入版本，历史报告继续引用原快照。
-
-### 解读评测结果
-
-按任务的当前执行统计，重跑保留每次执行记录。通过率为全部通过的任务数除以有明确通过或未通过结论的任务数。生成、执行中、停止、执行异常和待确认均排除。旧报告在首次启动时从已有证据建立独立索引，原始报告保留。评测记录的日期按任务创建时间筛选。
-
-在详情中选择「版本对比」，优先对照同一 Skill、相同评测集内容、模型配置、连接和运行工具的最近其他版本。仅比较两边都有明确结论的相同案例。实际模型身份缺失时显示「未核实」，对照仅反映该配置下两次执行的差异。
-
-在评测集详情展开「覆盖分析」。场景和弱断言提示用于人工核对。可在评测集中添加可选的 `evals/coverage.yaml`，键为能力名称，值为入口案例 ID 列表。空列表表示尚无案例。下例基于内置示例。
-
-```yaml
-capabilities:
-  保留大小写: [label-basic]
-  处理空文本: [label-empty]
-  多语言: [label-chinese]
-  多行输入: []
-```
-
-上例覆盖 3/4 项。清单缺失或引用无效时显示「未量化」。覆盖分析只读取案例，不触发模型调用。
-
-## 独立 Worker
-
-支持目标为 Linux x86_64 与 macOS arm64；macOS 安装已验证，Linux 待验收。运行 Worker 不需要安装中心或数据库。
+安装包的目标平台为 Linux x86_64 与 macOS arm64。macOS 安装已验证，Linux 原生安装待验收。
 
 ```bash
 python3 deploy/build_worker.py
@@ -101,9 +148,9 @@ python3 deploy/install_worker.py --directory "$HOME/.local/share/skill-eval/app-
 "$HOME/.local/share/skill-eval/app-0.1.0/start-worker"
 ```
 
-安装目录需要是新目录，安装依赖需要联网。前提为 Python 3.11+、可用 venv/pip、Codex 0.162.1 和模型登录；需要私有 Codex 时增加 `--install-codex`（另需 Node.js 22+ 与 npm）。安装到应用私有目录，保留系统版本。首次启动输入一个接入码，以后自动重连。
+安装目录需要是新目录，安装依赖需要联网。前提为 Python 3.11+、可用 venv/pip、Codex 0.162.1 和模型登录。需要私有 Codex 时增加 `--install-codex`（另需 Node.js 22+ 与 npm）。安装到应用私有目录，保留系统版本。首次启动输入一个接入码，以后自动重连。
 
-## 验证与边界
+### 运行测试
 
 ```bash
 createdb skill_eval_test
@@ -114,19 +161,17 @@ npm --prefix frontend test
 npm --prefix frontend run build
 ```
 
-真实模型测试需要显式运行 `tests/real_smoke.py`；普通测试使用隔离 PG schema 和合成协议回执，不冒充模型验收。模型请求可能产生费用。已验证的真实调用、摘要和限制见[兼容记录](docs/COMPATIBILITY.md)。
+真实模型检查需单独运行 `tests/real_smoke.py`，会调用模型。普通测试使用隔离数据库和模拟回执。
 
-一期面向单管理员自用。任务目录、环境变量白名单和 Codex 沙箱用于减少无关上下文；它们不构成不可信多租户的强隔离。仅运行你信任的 Skill、脚本和附件。实际服务端模型身份无法从上游报告核实时，页面显示“未核实”。
+</details>
 
-## 文档
+<details>
+<summary>设计与历史记录</summary>
 
-- [完整 Agent 交接：进展、复盘、接手步骤与待办](docs/AGENT-HANDOFF.md)
+- [产品与技术方案](docs/PRODUCT-AND-TECHNICAL-PLAN.md) · [开发计划](docs/DEVELOPMENT-PLAN.md) · [来源清单](docs/SOURCE-INVENTORY.md)
+- [候选发布范围](docs/RELEASE-CANDIDATE.md) · [候选包补验](docs/verification/local/release-candidate-2026-11-03.md) · [运行快照实测](docs/verification/local/browser-boundaries-2026-10-28.md)
+- [历次验证记录](docs/verification/local/README.md) · [早期开发与平台验收说明](https://github.com/Songhonglei/luma-skill/blob/2ca29408a1c1cc95f3e1d0a197ae948e6771e385/skill-eval/README.md)
 
-- [配置、升级、备份恢复与排障](docs/OPERATIONS.md)
-- [产品与技术方案](docs/PRODUCT-AND-TECHNICAL-PLAN.md) · [开发计划](docs/DEVELOPMENT-PLAN.md) · [实现进度](docs/IMPLEMENTATION-STATUS.md)
-- [验收标准](docs/ACCEPTANCE-CRITERIA.md) · [本机验收证据](docs/verification/local/README.md)
-- [来源清单](docs/SOURCE-INVENTORY.md) · [第三方许可](THIRD-PARTY-NOTICES.md)
+</details>
 
-原创代码采用 [MIT](LICENSE)，第三方许可见 notices。项目位于 [luma-skill](https://github.com/Songhonglei/luma-skill) 的 `skill-eval/`；合集源码的候选 PR 与正式发布分别记录。未完成的平台验收不因源码公开而变成通过，当前不发布正式版本或预构建镜像。
-
-不包含录制采集、回放、远程同步、企业平台、多引擎、多裁判、跨 Skill 共享和角色体系。
+原创代码采用 [MIT 许可](LICENSE)。[第三方许可](THIRD-PARTY-NOTICES.md) · [Luma Skill 合集](../README.md) · [Skill Hub](../skill-hub/README.md)
