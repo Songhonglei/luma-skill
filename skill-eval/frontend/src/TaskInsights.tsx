@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { Button, date, LoadError, useData } from './ui'
 import type { Task, Attempt, TaskSummary } from './types'
 import { Pagination } from './Pagination'
@@ -15,6 +15,8 @@ export function TaskStats({ data, selected, filter, period, changePeriod }: {
   data?: TaskPage; selected: string; filter: (value: string) => void
   period: number; changePeriod: (days: number) => void
 }) {
+  const [trendOpen, setTrendOpen] = useState(false)
+  const trendId = useId()
   const stats = data?.stats
   const valid = stats ? stats.passed + stats.failed : 0
   const values = [
@@ -27,22 +29,24 @@ export function TaskStats({ data, selected, filter, period, changePeriod }: {
       <div className="filter-chips">{[7,30,0].map(days =>
         <button key={days} className={period === days ? 'active' : ''} aria-pressed={period === days}
           onClick={() => changePeriod(days)}>{days ? '近 ' + days + ' 天' : '全部'}</button>)}</div>
+      <Button variant="link" className="trend-link" aria-expanded={trendOpen} aria-controls={trendId}
+        onClick={() => setTrendOpen(open => !open)}>通过率趋势</Button>
       <span className="muted">仅统计常规评测的有效结论和异常</span>
     </div>
     <div className="metric-row">{values.map(([value,label,count]) => <button key={label} type="button"
       aria-pressed={selected === value} onClick={() => filter(selected === value ? '' : value)}>
       <span>{label}</span><strong>{count ?? '—'}</strong>
     </button>)}</div>
-    <details><summary>通过率趋势</summary>
+    <section id={trendId} className="trend-panel" aria-label="通过率趋势" hidden={!trendOpen}>
       {data?.trend?.length ? <>
-        <p className="muted">最近 30 个有有效评测的日期 · UTC</p>
+        <p className="muted">按有效评测日统计，最多显示 30 天 · UTC</p>
         <div className="trend-chart">{data.trend.map(item => {
           const percent = Math.round(100 * item.passed / item.total)
           return <div key={item.day} title={item.day + ' · ' + item.passed + '/' + item.total}>
             <span>{percent}%</span><div><i style={{height: percent + '%'}} /></div><span>{item.day.slice(5)}</span>
           </div>
         })}</div></> : <p className="muted">暂无有效评测</p>}
-    </details>
+    </section>
   </section>
 }
 

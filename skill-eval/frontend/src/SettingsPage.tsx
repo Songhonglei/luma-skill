@@ -131,7 +131,7 @@ export function SettingsPage(common: Common) {
       </form>
     </section>
     <section className="panel">
-      <div className="panel-head"><div className="inline"><h2>Worker</h2><span className="count">{activeWorkers.length}</span></div><Button variant="primary" disabled={!common.settings} onClick={() => setShowOnboarding(true)}>接入 Worker</Button></div>
+      <div className="panel-head"><div className="inline"><h2>Worker</h2><span className="count">{activeWorkers.length}</span></div><Button variant="link" disabled={!common.settings} onClick={() => setShowOnboarding(true)}>接入 Worker</Button></div>
       {activeWorkers.length > 0 && activeWorkers.every(worker => !worker.online) && <div className="callout in-panel" role="status">Worker 离线。请在执行电脑启动 Worker，检查网络和中心地址；恢复后自动领取排队任务。</div>}
       {common.workers.some(worker => worker.revoked) && <div className="worker-list-options"><label><input type="checkbox" checked={showRevoked} onChange={event => { setShowRevoked(event.target.checked); paging.setPage(0) }} />显示已撤销（{common.workers.filter(worker => worker.revoked).length}）</label></div>}
       {!filteredWorkers.length ? <Empty title="连接 Worker" description="复制安装指令到执行电脑，安装后再授权接入。" /> : <TableScroll label="Worker 列表" tall>
