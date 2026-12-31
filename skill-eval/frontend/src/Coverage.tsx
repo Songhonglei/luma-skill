@@ -71,13 +71,14 @@ function analyze(files: Files) {
 }
 
 const explanations = {
+  分项核验: '通过率按有明确结果的案例计算，覆盖率按应检案例计算。点击卡片查看证据。未配置的分项可在 evals/checks.yaml 中声明。',
   能力覆盖: '已关联案例的能力数 ÷ 能力总数。能力清单来自 evals/coverage.yaml，未提供清单或引用无效时显示“未量化”。',
   场景: '按案例名称和编号识别正常、异常和边界场景。无法识别的案例归入“待分类”。',
   输入: '按上下文中的文件和附件数分类。无附件时，根据案例名称、编号和提示词识别空输入。',
   判分: '按每个案例使用的裁判统计。案例未指定裁判时，沿用评测集的判分方式。',
 }
 
-function CardHeading({ name }: { name: keyof typeof explanations }) {
+export function CardHeading({ name }: { name: keyof typeof explanations }) {
   const id = useId()
   const [placement, setPlacement] = useState<'above' | 'below' | null>(null)
   const visible = placement !== null
@@ -92,7 +93,10 @@ function CardHeading({ name }: { name: keyof typeof explanations }) {
       if (!trigger.current?.parentElement?.contains(event.target as Node)) setPlacement(null)
     }
     const escape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setPlacement(null)
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        setPlacement(null)
+      }
     }
     document.addEventListener('pointerdown', dismiss)
     document.addEventListener('keydown', escape)

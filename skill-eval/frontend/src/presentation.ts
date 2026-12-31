@@ -8,7 +8,7 @@ const states: Record<string, [string, Tone]> = {
   INTERRUPTED: ['已中断', 'bad'], EXPIRED: ['已中断', 'bad'],
   ERROR: ['执行异常', 'bad'], REVIEW: ['待确认', 'warm'],
   PASSED: ['全部通过', 'good'], FAILED: ['未通过', 'bad'], INCOMPLETE: ['未完成', 'warm'],
-  DRAFT: ['草稿', 'warm'], SAVED: ['已保存', 'muted'], ENABLED: ['已启用', 'good'], ARCHIVED: ['已归档', 'muted'],
+  DISABLED: ['已停用', 'muted'], DRAFT: ['草稿', 'warm'], SAVED: ['已保存', 'muted'], ENABLED: ['已启用', 'good'], ARCHIVED: ['已归档', 'muted'],
   ONLINE: ['在线', 'good'], OFFLINE: ['离线', 'muted'], REVOKED: ['已撤销', 'muted'],
   NOT_PREPARED: ['待准备', 'muted'], PENDING: ['未开始', 'muted'], WAITING_RESULT: ['等待结果', 'info'], SKIPPED: ['未执行', 'muted'],
   PROBE_PENDING: ['检查中', 'info'], PROBE_PASSED: ['检查通过', 'good'], PROBE_FAILED: ['检查失败', 'bad'],

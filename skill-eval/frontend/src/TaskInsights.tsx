@@ -27,7 +27,7 @@ export function TaskStats({ data, selected, filter, period, changePeriod }: {
       <div className="filter-chips">{[7,30,0].map(days =>
         <button key={days} className={period === days ? 'active' : ''} aria-pressed={period === days}
           onClick={() => changePeriod(days)}>{days ? '近 ' + days + ' 天' : '全部'}</button>)}</div>
-      <span className="muted">通过率仅统计有效评测</span>
+      <span className="muted">仅统计常规评测的有效结论和异常</span>
     </div>
     <div className="metric-row">{values.map(([value,label,count]) => <button key={label} type="button"
       aria-pressed={selected === value} onClick={() => filter(selected === value ? '' : value)}>
@@ -71,11 +71,18 @@ export function Diagnostics({task, attempt, state, summary, settings}: {
   const problems = summary?.cases?.filter(row => row.verdict === 'INCOMPLETE').map(row => row.reason) ?? []
   const reason = [summary?.reason, ...problems].join(' ')
   const tip = advice(state, reason)
-  const usage = summary?.usage?.overall_tokens
+  const usage = summary?.usage
+  const tokens = (value: unknown) => typeof value === 'number' && value >= 0 ? value.toLocaleString() : '未知'
+  const count = summary?.cases?.filter(item => typeof item.raw?.duration_ms === 'number') ?? []
+  const elapsed = count.reduce((sum, item) => sum + (item.raw.duration_ms || 0), 0)
   const overdue = state === 'RUNNING' && task.input.timeout_seconds && span > task.input.timeout_seconds * 1000
   return <div className="diagnostics">
     <span>{attempt ? '执行' : '等待'} {duration(span)}</span>
-    {task.kind === 'evaluate' && <span>Token 用量 {typeof usage === 'number' ? usage.toLocaleString() : '未提供'}</span>}
+    {count.length > 0 && <span>平均耗时 {(elapsed / count.length / 1000).toFixed(1)} 秒 / 案例</span>}
+    {task.kind === 'evaluate' && <details className="usage">
+      <summary>总 Token {tokens(usage?.overall_tokens)}</summary>
+      <p>被测 Agent {tokens(usage?.total_tokens)}　裁判 {tokens(usage?.judge_tokens)}　费用未知</p>
+    </details>}
     {overdue ? <span className="small-note">已超过任务时限，请先核对 Worker 进程和日志。</span> : null}
     {state === 'QUEUED' && span > 600000 && <span className="small-note">排队超过 10 分钟，请检查 Worker。</span>}
     {tip && <span className="small-note">{tip}</span>}

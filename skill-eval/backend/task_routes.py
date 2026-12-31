@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 from backend.common import canonical, db_connection, digest, jsonb, new_id, required, setting
 from backend.quality import compare_versions, conclusion, review
 from backend.queue import TERMINAL, capable, expire_leases
+from backend.report_analysis import analysis
 from backend.security import get_admin
 from backend.storage import files_digest, unpack_zip
 from backend.validation import validate_suite
@@ -24,6 +25,7 @@ class TaskInput(BaseModel):
     expected_set_version_id: UUID | None = None
     expected_model_id: UUID | None = None
     confirmed: bool = False
+    technical: bool = False
     new_set: bool = False
     count: int = Field(default=5, ge=1, le=30)
     requirements: str = Field(default="", max_length=8000)
@@ -59,6 +61,10 @@ def annotate_queue_waiting(connection, rows):
 def create_task(body: TaskInput, request: Request,
                 idempotency_key: Annotated[str | None, Header()] = None, connection=Depends(db_connection, scope="function")):
     payload = body.model_dump()
+    if not body.technical:
+        payload.pop("technical")
+    elif body.kind != "evaluate":
+        raise HTTPException(422, "技术对照仅支持评测任务")
     if not body.new_set:
         payload.pop("new_set")  # Preserve the request identity of existing tasks.
     if body.new_set and (body.kind != "generate" or body.set_id):
@@ -69,7 +75,7 @@ def create_task(body: TaskInput, request: Request,
         if existing["request_hash"] != request_hash:
             raise HTTPException(409, "同一请求标识不能用于不同任务内容")
         return existing
-    source = required(connection.execute("SELECT v.*,s.name,s.default_set_id FROM skill_versions v JOIN skills s ON s.id=v.skill_id WHERE v.id=%s AND NOT s.archived", (body.skill_version_id,)).fetchone())
+    source = required(connection.execute("SELECT v.*,s.name,s.default_set_id FROM skill_versions v JOIN skills s ON s.id=v.skill_id WHERE v.id=%s AND NOT s.archived FOR SHARE OF s", (body.skill_version_id,)).fetchone())
     model = setting(connection, "model")
     if not model or not model.get("name") or not model.get("connection_fingerprint"):
         raise HTTPException(409, "请先在系统配置中选择 Agent 连接与模型")
@@ -80,11 +86,13 @@ def create_task(body: TaskInput, request: Request,
                 "model": model, "engine": "codex", "skill_up_version": "0.14.0"}
     skill_files = unpack_zip(request.app.state.store.get(source["blob"]))
     snapshot["source_digest"] = files_digest({name: file for name, file in skill_files.items() if not name.startswith("evals/")})
+    if body.technical:
+        snapshot["technical"] = True
     if body.kind == "evaluate":
         chosen = body.set_id or source["default_set_id"]
         suite = connection.execute(
             """SELECT v.*,e.id AS evaluation_set_id,e.name FROM evaluation_sets e JOIN set_versions v ON v.id=e.active_version_id
-               WHERE e.id=%s AND e.skill_id=%s AND NOT e.archived AND NOT v.archived AND v.kind='SAVED'""",
+               WHERE e.id=%s AND e.skill_id=%s AND NOT e.archived AND NOT v.archived AND v.kind='SAVED' FOR SHARE OF e""",
             (chosen, source["skill_id"])).fetchone() if chosen else None
         if suite is None:
             raise HTTPException(409, "请先处理已有草稿，或导入并启用一个非空评测集")
@@ -102,7 +110,7 @@ def create_task(body: TaskInput, request: Request,
         if not body.confirmed:
             raise HTTPException(409, "需要明确确认后才能调用 Agent 生成案例")
         if body.set_id:
-            suite = required(connection.execute("SELECT id,name FROM evaluation_sets WHERE id=%s AND skill_id=%s AND NOT archived", (body.set_id, source["skill_id"])).fetchone())
+            suite = required(connection.execute("SELECT id,name FROM evaluation_sets WHERE id=%s AND skill_id=%s AND NOT archived FOR SHARE", (body.set_id, source["skill_id"])).fetchone())
             snapshot.update(set_id=str(suite["id"]), set_name=suite["name"])
         elif not body.new_set:
             previous = connection.execute("SELECT id FROM evaluation_sets WHERE skill_id=%s AND NOT archived LIMIT 1", (source["skill_id"],)).fetchone()
@@ -129,7 +137,7 @@ def list_tasks(connection=Depends(db_connection, scope="function"), limit: int =
                verdict: Literal["PASSED", "FAILED", "INCOMPLETE"] | None = None,
                skill_id: UUID | None = None, since: datetime | None = None, until: datetime | None = None,
                paginated: bool = False, compact: bool = False,
-               outcome: Literal["VALID", "PASSED", "FAILED", "ERROR", "REVIEW", "CANCELLED"] | None = None):
+               outcome: Literal["VALID", "PASSED", "FAILED", "ERROR", "REVIEW", "CANCELLED", "TECHNICAL"] | None = None):
     if any(value is not None and value.tzinfo is None for value in (since, until)):
         raise HTTPException(422, "筛选时间需要包含时区")
     if since and until and since >= until:
@@ -147,17 +155,18 @@ def list_tasks(connection=Depends(db_connection, scope="function"), limit: int =
                       skill=skill_id, since=since, until=until, outcome=outcome, limit=min(max(limit, 1), 200),
                       offset=offset)
     columns = "*" if not compact else """id,kind,state,verdict,created_at,queued_at,finished_at,outcome,
-        jsonb_build_object('skill_name',input->'skill_name','skill_id',skill_id,
+        jsonb_build_object('technical',input->'technical','skill_name',input->'skill_name','skill_id',skill_id,
         'skill_revision',input->'skill_revision','model',input->'model','set_name',input->'set_name',
         'set_revision',input->'set_revision','count',input->'count',
         'case_count',jsonb_array_length(input->'cases')) AS input"""
     # Aggregate only small fields. Keep the selected outcome out of the facet counts.
     sql = f"""WITH base AS NOT MATERIALIZED (
-        SELECT t.*,CASE WHEN kind='generate' THEN NULL WHEN state='CANCELLED' THEN 'CANCELLED'
+        SELECT t.*,coalesce(input->>'technical'='true',false) AS technical,CASE WHEN kind='generate' THEN NULL WHEN state='CANCELLED' THEN 'CANCELLED'
         WHEN state='INTERRUPTED' THEN 'ERROR' ELSE o.outcome END AS outcome
         FROM tasks t LEFT JOIN evaluation_outcomes o ON o.attempt_id=t.current_attempt_id {filters}),
         filtered AS NOT MATERIALIZED (SELECT * FROM base WHERE %(outcome)s::text IS NULL
-            OR outcome=%(outcome)s OR (%(outcome)s='VALID' AND outcome IN ('PASSED','FAILED'))),
+            OR (%(outcome)s='TECHNICAL' AND technical)
+            OR (NOT technical AND (outcome=%(outcome)s OR (%(outcome)s='VALID' AND outcome IN ('PASSED','FAILED'))))),
         page AS (SELECT {columns} FROM filtered ORDER BY created_at DESC,id DESC LIMIT %(limit)s OFFSET %(offset)s)
         SELECT (SELECT count(*) FROM filtered) AS total,
             COALESCE((SELECT jsonb_agg(to_jsonb(page) ORDER BY created_at DESC,id DESC) FROM page), '[]'::jsonb) AS items"""
@@ -168,11 +177,11 @@ def list_tasks(connection=Depends(db_connection, scope="function"), limit: int =
             'errors',count(*) FILTER (WHERE outcome='ERROR'),
             'review',count(*) FILTER (WHERE outcome='REVIEW'),
             'skills',count(DISTINCT skill_id) FILTER (WHERE outcome IN ('PASSED','FAILED')))
-            FROM base) AS stats,
+            FROM base WHERE NOT technical) AS stats,
             (SELECT jsonb_agg(to_jsonb(bucket) ORDER BY day) FROM (
                 SELECT (created_at AT TIME ZONE 'UTC')::date AS day,
                        count(*) FILTER (WHERE outcome='PASSED') AS passed, count(*) AS total
-                FROM base WHERE outcome IN ('PASSED','FAILED') GROUP BY 1 ORDER BY 1 DESC LIMIT 30
+                FROM base WHERE NOT technical AND outcome IN ('PASSED','FAILED') GROUP BY 1 ORDER BY 1 DESC LIMIT 30
             ) bucket) AS trend"""
     result = connection.execute(sql, parameters).fetchone()
     rows = result["items"]
@@ -206,6 +215,11 @@ def task_detail(task_id: UUID, connection=Depends(db_connection, scope="function
 def comparison(task_id: UUID, baseline: UUID | None = None, attempt_id: UUID | None = None,
                connection=Depends(db_connection, scope="function")):
     return compare_versions(connection, task_id, baseline, attempt_id)
+
+
+@router.get("/tasks/{task_id}/attempts/{attempt_id}/analysis")
+def attempt_analysis(task_id: UUID, attempt_id: UUID, connection=Depends(db_connection, scope="function")):
+    return analysis(connection, task_id, attempt_id)
 
 
 @router.get("/tasks/{task_id}/events")
@@ -249,6 +263,11 @@ def retry_task(task_id: UUID, idempotency_key: Annotated[str | None, Header()] =
         if prior["task_id"] != task_id:
             raise HTTPException(409, "重试请求标识已用于其他任务")
         return row
+    required(connection.execute("SELECT id FROM skills WHERE id=%s AND NOT archived FOR SHARE",
+                                (row["skill_id"],)).fetchone(), "Skill 已停用，请先恢复")
+    if row["input"].get("set_id"):
+        required(connection.execute("SELECT id FROM evaluation_sets WHERE id=%s AND NOT archived FOR SHARE",
+                                    (row["input"]["set_id"],)).fetchone(), "评测集已停用，请先恢复")
     reviewed = review(row["summary"], row["input"]) if row["kind"] == "evaluate" else None
     if row["state"] not in {"FAILED", "CANCELLED", "INTERRUPTED"} and not (
             row["state"] == "SUCCEEDED" and reviewed and reviewed["verdict"] in ("FAILED", "INCOMPLETE")):

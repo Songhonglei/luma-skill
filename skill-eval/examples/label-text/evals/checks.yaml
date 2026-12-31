@@ -1,0 +1,9 @@
+label-basic:
+  output: [expect.must_contain]
+  process: [expect.exit_code]
+label-empty:
+  output: [expect.must_contain]
+  process: [expect.exit_code]
+label-chinese:
+  output: [expect.must_contain]
+  process: [expect.exit_code]

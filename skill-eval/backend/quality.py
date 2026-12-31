@@ -51,19 +51,26 @@ def index_history(connection):
 
 
 def compare(current, previous):
-    reasons = []
+    differences, missing = [], []
+    if current.get("version") == previous.get("version") and current.get("source") != previous.get("source"):
+        differences.append("Skill 源码")
     for key, label in (("suite_blob", "评测集内容"), ("engine", "引擎"), ("skill_up_version", "skill-up 版本"),
-                       ("cli", "Agent CLI 版本"), ("model", "请求模型"), ("connection", "模型连接")):
-        if not current[key] or current[key] != previous[key]:
-            reasons.append(label)
-    if current["actual"] and previous["actual"] and current["actual"] != previous["actual"]:
-        reasons.append("实际模型")
-    return reasons
+                       ("cli", "Agent CLI 版本"), ("model", "请求模型"), ("connection", "模型连接"),
+                       ("timeout", "任务时限"), ("actual", "实际模型")):
+        if not current[key] or not previous[key]:
+            missing.append(label)
+        elif current[key] != previous[key]:
+            differences.append(label)
+    return differences, missing
 
 
 def compare_versions(connection, task_id, baseline, attempt_id):
     # Only completed attempts can supply a baseline. A manual retry keeps previous evidence.
     sql = """SELECT t.id, t.skill_id, t.input->>'skill_name' AS skill_name, a.id AS attempt_id,a.number,a.finished_at,
+        t.input->>'timeout_seconds' AS timeout,t.input->>'source_digest' AS source,
+        coalesce(t.input->>'technical'='true',false) AS technical,
+        extract(epoch from a.finished_at-a.created_at)::float AS seconds,
+        a.summary#>'{usage,overall_tokens}' AS tokens,
         t.input->>'skill_revision' AS revision,t.input->>'set_revision' AS set_revision,
         t.input->>'skill_version_id' AS version,t.input->>'suite_blob' AS suite_blob,
         t.input->>'engine' AS engine,t.input->>'skill_up_version' AS skill_up_version,
@@ -75,20 +82,20 @@ def compare_versions(connection, task_id, baseline, attempt_id):
                                  (task_id, attempt_id)).fetchone()
     if not current:
         raise HTTPException(404, "本次执行没有有效结论")
-    history = connection.execute(sql + """AND t.skill_id=%s AND t.input->>'skill_version_id'<>%s
-        AND a.finished_at<=%s ORDER BY a.finished_at DESC,a.id DESC""",
-        (current["skill_id"], current["version"], current["finished_at"])).fetchall()
-    options = {}
-    for row in history:
-        row["reasons"] = compare(current, row)
-        prior = options.get(row["version"])
-        if not prior or (prior["reasons"] and not row["reasons"]):
-            options[row["version"]] = row
-    ordered = sorted(options.values(), key=lambda row: (bool(row["reasons"]), -row["finished_at"].timestamp()))
+    history = connection.execute(sql + """AND t.skill_id=%s AND a.id<>%s AND a.finished_at<=%s
+        ORDER BY a.finished_at DESC,a.id DESC""",
+        (current["skill_id"], current["attempt_id"], current["finished_at"])).fetchall()
+
+    def priority(row):
+        differences, missing = compare(current, row)
+        return (bool(row["technical"]) != bool(current["technical"]), bool(differences),
+                bool(missing), row["version"] == current["version"])
+
+    ordered = sorted(history, key=priority)
 
     def public(row):
         return {key: row[key] for key in ("id", "skill_name", "attempt_id", "revision", "number", "finished_at",
-                                         "set_revision", "model", "actual", "cli")}
+                                         "set_revision", "model", "actual", "cli", "seconds", "tokens", "technical", "timeout", "skill_up_version")}
 
     result = {"current": public(current), "options": [public(row) for row in ordered]}
     if not ordered:
@@ -96,8 +103,18 @@ def compare_versions(connection, task_id, baseline, attempt_id):
     previous = next((row for row in ordered if row["attempt_id"] == baseline), None) if baseline else ordered[0]
     if not previous:
         raise HTTPException(404, "对照版本已变化，请刷新")
-    result.update(previous=public(previous), reasons=previous["reasons"])
-    if result["reasons"]:
+    reasons, missing = compare(current, previous)
+    technical = current["technical"] or previous["technical"]
+    if technical:
+        qualification = "technical"
+    elif reasons:
+        qualification = "incomparable"
+    elif missing:
+        qualification = "insufficient"
+    else:
+        qualification = "comparable"
+    result.update(previous=public(previous), reasons=reasons, missing=missing, qualification=qualification)
+    if reasons and not technical:
         return result
     cases = {}
     for row in (previous, current):
@@ -107,12 +124,12 @@ def compare_versions(connection, task_id, baseline, attempt_id):
         if (len(outcomes) != len(data["results"]) or len(outcomes) != len(data["frozen"])
                 or set(outcomes) != {item["id"] for item in data["frozen"]}
                 or set(outcomes.values()) - {"PASSED", "FAILED"}):
-            result["reasons"].append("有效案例")
+            result.update(qualification="insufficient", missing=[*missing, "有效案例"])
             return result
         cases[row["attempt_id"]] = outcomes
     before, after = cases[previous["attempt_id"]], cases[current["attempt_id"]]
     if before.keys() != after.keys():
-        result["reasons"].append("案例编号")
+        result.update(qualification="incomparable", reasons=[*reasons, "案例编号"])
         return result
     result["rows"] = [{"id": item["id"], "title": item["title"], "before": before[item["id"]],
                        "after": after[item["id"]]} for item in data["frozen"]]

@@ -50,6 +50,8 @@ docker compose exec -it worker codex login --device-auth
 
 以下截图来自本地工作台，使用示例数据。点击图片可查看原图。
 
+查看 [报告判读、分项清单与停用恢复](docs/REPORT-AND-GOVERNANCE-PLAN.md#操作说明)。
+
 ### 逐条比较版本
 
 为同一 Skill 上传新修订，复用原评测集。运行后在详情点「版本对比」，查看已修复和新增失败的案例。系统会核对评测集内容、案例编号、模型配置、连接和工具版本，条件不一致时列出原因。

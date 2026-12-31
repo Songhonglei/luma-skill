@@ -12,6 +12,7 @@ export function TaskDialog({ common, skill, versionId, revision, kind, generatio
   const [model] = useState(common.settings?.model)
   const ready = common.workers.some(worker => worker.online && !worker.revoked && worker.capabilities.login_configured && worker.capabilities.connection_fingerprint === model?.connection_fingerprint)
   const [key] = useState(() => crypto.randomUUID())
+  const [technical, setTechnical] = useState(false)
   const [countText, setCountText] = useState('5')
   const count = Number(countText)
   const countValid = Number.isInteger(count) && count >= 1 && count <= 30
@@ -33,7 +34,7 @@ export function TaskDialog({ common, skill, versionId, revision, kind, generatio
       countInput.current?.focus()
       return
     }
-    const body = submission || { kind, skill_version_id: versionId,
+    const body = submission || { kind, technical, skill_version_id: versionId,
       set_id: kind === 'evaluate' ? skill.default_set_id : destination || undefined,
       new_set: kind === 'generate' && !!generationSets && !destination,
       expected_set_version_id: kind === 'evaluate' ? skill.active_version_id : undefined,
@@ -68,7 +69,11 @@ export function TaskDialog({ common, skill, versionId, revision, kind, generatio
         <textarea ref={requirementsInput} id={`${requirementsError.id}-input`} {...requirementsError.props} rows={3} value={requirements} maxLength={8000} disabled={busy || !!submission} onChange={event => { setRequirements(event.target.value); if (errorField === 'requirements') setError('') }} placeholder="例如：覆盖空字符串和中文，核对大小写与标点。" />
         {requirementsError.props['aria-invalid'] && <span id={requirementsError.id} className="field-error" role="alert">{error}</span>}
       </div>
-    </> : <p className="muted">将调用所选模型，执行当前版本的全部案例。</p>}
+    </> : <>
+      <p className="muted">将调用所选模型，执行当前版本的全部案例。</p>
+      <label className="inline"><input type="checkbox" checked={technical} disabled={!!submission || busy}
+        onChange={event => setTechnical(event.target.checked)}/>技术对照（不计入质量统计）</label>
+    </>}
     {error && (kind !== 'generate' || !['count', 'requirements'].includes(errorField)) && <p className="field-error" role="alert">{error}</p>}
     <div className="dialog-actions">{onImport && <Button variant="link" onClick={onImport}>导入案例</Button>}<Button variant="link" data-initial-focus={kind === 'evaluate' ? 'true' : undefined} disabled={busy} onClick={onClose}>取消</Button><Button type="submit" variant="primary" busy={busy} disabled={!model}>{!ready && model ? '加入队列' : kind === 'generate' ? '生成草稿' : '开始评测'}</Button></div>
     </form>

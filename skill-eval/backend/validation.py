@@ -1,11 +1,13 @@
 """Product-scope checks followed by whole-suite skill-up validation; never run uploaded scripts."""
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
 import subprocess
 import tempfile
+from collections import Counter
 from pathlib import Path
 
 import yaml
@@ -229,6 +231,26 @@ def _validate_suite(files: dict[str, PackageFile], skill_up: Path | None = None)
         cases.append({"id": case_id, "file": path, "title": title,
                       "prompt": data.get("prompt", ""), "judge": (grader or {}).get("type") if isinstance(grader, dict) else None,
                       "timeout_seconds": timeout, "judge_timeout_seconds": judge_timeout})
+    plan_path = "evals/checks.yaml"
+    if plan_path in files:
+        try:
+            plan = load_mapping(files[plan_path], plan_path)
+        except PackageError as error:
+            issue(plan_path, str(error))
+            plan = {}
+        indexed = {case["id"]: case for case in cases}
+        for key, dimensions in plan.items():
+            if key not in indexed or not isinstance(dimensions, dict) or not dimensions:
+                issue(plan_path, f"请核对案例编号和检查项：{key}")
+                continue
+            for dimension, names in dimensions.items():
+                if (dimension not in ("output", "process", "artifact", "safety")
+                        or not isinstance(names, list) or not names
+                        or not all(isinstance(name, str) and name.strip() for name in names)
+                        or len(set(names)) != len(names)):
+                    issue(plan_path, f"{key} 的 {dimension} 需要有效维度和唯一的断言名称列表")
+                    continue
+                indexed[key].setdefault("checks", {})[dimension] = names
     for name in files:
         if name.startswith("evals/cases/") and name.endswith((".yaml", ".yml")) and name not in referenced:
             issue(name, "案例文件未被入口引用；请加入清单或移除后再启用")
@@ -279,14 +301,27 @@ def normalize_suite(files: dict[str, PackageFile]) -> tuple[dict, list[dict]]:
     if not isinstance(rows, list):
         raise PackageError("evals.json 需要 evals 数组")
     output, entries, notes = {}, [], []
+    source_ids = {}
+    used = set()
+    folded_ids = Counter(str(row.get("id", index + 1)).casefold()
+                         for index, row in enumerate(rows) if isinstance(row, dict))
     for index, row in enumerate(rows):
         if not isinstance(row, dict) or not isinstance(row.get("prompt"), str):
             raise PackageError(f"evals[{index}].prompt 必须是文本")
-        case_id = re.sub(r"[^a-zA-Z0-9_-]", "-", str(row.get("id", index + 1))).strip("-")
-        case_id = f"case-{case_id or index+1}"
+        original = str(row.get("id", index + 1))
+        if original in used:
+            raise PackageError(f"evals[{index}].id 重复，请填写唯一编号")
+        used.add(original)
+        slug = re.sub(r"[^a-zA-Z0-9_-]", "-", original).strip("-")
+        case_id = "case-" + slug
+        if not slug or original != slug or len(case_id) > 64 or folded_ids[original.casefold()] > 1:
+            suffix = hashlib.sha256(original.encode()).hexdigest()[:16]
+            case_id = (case_id[:47].rstrip("-") + "-" + suffix)
+            notes.append({"path": f"evals[{index}].id", "message": f"已生成 {case_id}，原编号见 import-ids.json"})
         path = f"evals/cases/{case_id}.yaml"
         if path in output:
             raise PackageError(f"转换后案例 ID 重复：{case_id}")
+        source_ids[case_id] = original
         criteria = row.get("expectations") or ([row["expected_output"]] if row.get("expected_output") else [])
         if not isinstance(criteria, list) or not all(isinstance(item, str) for item in criteria):
             raise PackageError(f"evals[{index}] 的预期条件必须是文本列表")
@@ -303,6 +338,8 @@ def normalize_suite(files: dict[str, PackageFile]) -> tuple[dict, list[dict]]:
               "engine": {"name": "codex", "version": CODEX_VERSION},
               "skills": [{"source": "local_path", "path": "."}], "cases": {"files": entries},
               "report": {"formats": ["json", "html"]}}
+    if any(item["path"].endswith(".id") for item in notes):
+        output["evals/import-ids.json"] = PackageFile(json.dumps(source_ids, ensure_ascii=False, indent=2).encode())
     output["evals/eval.yaml"] = PackageFile(yaml.safe_dump(config, sort_keys=False).encode())
     notes.append({"path": "judge", "message": "预期条件转换为单个语义裁判标准；请预览确认，建议将确定性条件改为规则断言"})
     return output, notes

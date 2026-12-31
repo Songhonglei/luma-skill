@@ -18,7 +18,7 @@ export function readRoute(hash: string): WorkspaceRoute {
   let setId: string | undefined
   try { setId = parts[1] ? identifier(decodeURIComponent(parts[1])) : undefined } catch { /* Invalid links return to the directory. */ }
   return { page, selection: { setId, setVersionId: setId ? identifier(params.get('version')) : undefined, setsView: setId && parts[2] === 'history' ? 'history' : undefined,
-    setFilter: !setId && (filter === 'pending' || filter === 'drafts' || filter === 'active') ? filter : undefined,
+    setFilter: !setId && (filter === 'pending' || filter === 'drafts' || filter === 'active' || filter === 'disabled') ? filter : undefined,
     skillId: identifier(params.get('skill')), action: params.get('action') === 'import' ? 'import' : undefined } }
 }
 export function routeHash(page: Page, selection: Selection = {}) {

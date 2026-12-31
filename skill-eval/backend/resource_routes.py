@@ -8,7 +8,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, Response, UploadFile
 from pydantic import BaseModel, Field
 
-from backend.common import db_connection, digest, jsonb, new_id, required
+from backend.common import canonical, db_connection, digest, jsonb, new_id, required
 from backend.security import get_admin
 from backend.storage import (
     MAX_ARCHIVE,
@@ -140,31 +140,34 @@ _SKILL_QUERY = """SELECT s.*,v.id AS latest_version_id,v.revision AS latest_revi
            (SELECT * FROM skill_versions WHERE skill_id=s.id ORDER BY revision DESC LIMIT 1) v ON true
            LEFT JOIN evaluation_sets e ON e.id=s.default_set_id AND NOT e.archived
            LEFT JOIN set_versions sv ON sv.id=e.active_version_id
-           WHERE NOT s.archived """
-SKILLS = _SKILL_QUERY.format(validation="sv.validation AS active_validation")
-SKILL_ROWS = _SKILL_QUERY.format(validation="jsonb_array_length(sv.validation->'cases') AS case_count")
+           WHERE {scope} """
+SKILLS = _SKILL_QUERY.format(scope="NOT s.archived", validation="sv.validation AS active_validation")
 
 
 @router.get("/directory")
 def directory(view: Literal["skills", "sets"] = "skills", query: Annotated[str, Query(max_length=200)] = "",
-              status: Literal["all", "drafts", "active", "pending"] = "all",
+              status: Literal["all", "drafts", "active", "pending", "disabled"] = "all",
               limit: Annotated[int, Query(ge=1, le=100)] = 20,
               offset: Annotated[int, Query(ge=0)] = 0,
               connection=Depends(db_connection, scope="function")):
     # Preserve Skills with no set, and count matching Skills separately from rows.
+    library = _SKILL_QUERY.format(
+        scope="s.archived" if view == "skills" and status == "disabled" else "NOT s.archived",
+        validation="jsonb_array_length(sv.validation->'cases') AS case_count")
     sql = f"""WITH library AS (
-        {SKILL_ROWS}
+        {library}
     ), matches AS (
         SELECT s.id AS skill_id,s.created_at AS added,e.created_at AS created,
             coalesce(e.id,s.id) AS key,to_jsonb(s) AS skill,
             CASE WHEN e.id IS NOT NULL THEN jsonb_build_object('id',e.id,'name',e.name,
-              'active_version_id',e.active_version_id,'active_revision',v.revision,'draft_count',d.n) END AS suite
-        FROM library s LEFT JOIN evaluation_sets e ON %(sets)s AND e.skill_id=s.id AND NOT e.archived
+              'archived',e.archived,'active_version_id',e.active_version_id,'active_revision',v.revision,'draft_count',d.n) END AS suite
+        FROM library s LEFT JOIN evaluation_sets e ON %(sets)s AND e.skill_id=s.id AND e.archived=(%(status)s='disabled')
         LEFT JOIN set_versions v ON v.id=e.active_version_id
         LEFT JOIN LATERAL (SELECT count(*) AS n FROM set_versions
             WHERE set_id=e.id AND kind='DRAFT' AND NOT archived) d ON true
         WHERE strpos(lower(concat_ws(' ',s.name,s.description,e.name,s.id::text)),lower(%(term)s))>0
-            AND (%(status)s='all' OR (%(status)s='drafts' AND d.n>0)
+            AND ((%(status)s='disabled' AND (NOT %(sets)s OR e.id IS NOT NULL))
+                OR %(status)s='all' OR (%(status)s='drafts' AND d.n>0)
                 OR (%(status)s='active' AND e.active_version_id IS NOT NULL)
                 OR (%(status)s='pending' AND e.active_version_id IS NULL))
     ), page AS (SELECT * FROM matches ORDER BY added DESC,skill_id,created DESC,key LIMIT %(limit)s OFFSET %(offset)s)
@@ -240,7 +243,7 @@ class NewSet(BaseModel):
 
 @router.post("/skills/{skill_id}/sets")
 def new_set(skill_id: UUID, body: NewSet, request: Request, connection=Depends(db_connection, scope="function")):
-    skill = required(connection.execute("SELECT * FROM skills WHERE id=%s FOR UPDATE", (skill_id,)).fetchone())
+    skill = required(connection.execute("SELECT * FROM skills WHERE id=%s AND NOT archived FOR UPDATE", (skill_id,)).fetchone())
     required(connection.execute("SELECT id FROM skill_versions WHERE id=%s AND skill_id=%s", (body.source_skill_version_id, skill_id)).fetchone(), "来源版本不属于当前 Skill")
     if body.original_blob:
         request.app.state.store.get(body.original_blob)
@@ -261,13 +264,13 @@ def list_sets(skill_id: UUID | None = None, connection=Depends(db_connection, sc
                   v.validation AS active_validation,
                   (SELECT count(*) FROM set_versions d WHERE d.set_id=e.id AND d.kind='DRAFT' AND NOT d.archived) AS draft_count
            FROM evaluation_sets e JOIN skills s ON s.id=e.skill_id LEFT JOIN set_versions v ON v.id=e.active_version_id
-           WHERE NOT e.archived AND (%s::uuid IS NULL OR e.skill_id=%s) ORDER BY e.created_at DESC""",
+           WHERE NOT e.archived AND NOT s.archived AND (%s::uuid IS NULL OR e.skill_id=%s) ORDER BY e.created_at DESC""",
         (skill_id, skill_id)).fetchall()
 
 
 @router.get("/sets/{set_id}")
 def set_detail(set_id: UUID, connection=Depends(db_connection, scope="function")):
-    item = required(connection.execute("SELECT e.*,s.name AS skill_name FROM evaluation_sets e JOIN skills s ON s.id=e.skill_id WHERE e.id=%s", (set_id,)).fetchone())
+    item = required(connection.execute("SELECT e.*,s.archived AS skill_disabled,s.name AS skill_name FROM evaluation_sets e JOIN skills s ON s.id=e.skill_id WHERE e.id=%s", (set_id,)).fetchone())
     versions = connection.execute("SELECT v.*,s.revision AS source_skill_revision FROM set_versions v JOIN skill_versions s ON s.id=v.source_skill_version_id WHERE set_id=%s ORDER BY v.revision DESC", (set_id,)).fetchall()
     return {**item, "versions": versions}
 
@@ -280,13 +283,25 @@ def version_detail(version_id: UUID, request: Request, connection=Depends(db_con
     return {**row, "files": editor_files(unpack_zip(request.app.state.store.get(row["blob"])))}
 
 
+def writable_set(connection, set_id):
+    # Take the same parent-first locks as availability changes and task creation.
+    owner = required(connection.execute("SELECT skill_id FROM evaluation_sets WHERE id=%s", (set_id,)).fetchone())
+    skill = required(connection.execute("SELECT archived FROM skills WHERE id=%s FOR SHARE",
+                                        (owner["skill_id"],)).fetchone())
+    suite = required(connection.execute("SELECT * FROM evaluation_sets WHERE id=%s FOR UPDATE",
+                                        (set_id,)).fetchone())
+    if skill["archived"] or suite["archived"]:
+        raise HTTPException(409, "Skill 或评测集已停用，请恢复后再修改")
+    return suite
+
+
 class DraftSource(BaseModel):
     source_version_id: UUID | None = None
 
 
 @router.post("/sets/{set_id}/import")
 def import_into_set(set_id: UUID, body: NewSet, request: Request, connection=Depends(db_connection, scope="function")):
-    item = required(connection.execute("SELECT * FROM evaluation_sets WHERE id=%s AND NOT archived FOR UPDATE", (set_id,)).fetchone())
+    item = writable_set(connection, set_id)
     required(connection.execute("SELECT id FROM skill_versions WHERE id=%s AND skill_id=%s", (body.source_skill_version_id, item["skill_id"])).fetchone())
     if body.original_blob:
         request.app.state.store.get(body.original_blob)
@@ -297,7 +312,7 @@ def import_into_set(set_id: UUID, body: NewSet, request: Request, connection=Dep
 
 @router.post("/sets/{set_id}/drafts")
 def fork_draft(set_id: UUID, body: DraftSource, request: Request, connection=Depends(db_connection, scope="function")):
-    item = required(connection.execute("SELECT * FROM evaluation_sets WHERE id=%s FOR UPDATE", (set_id,)).fetchone())
+    item = writable_set(connection, set_id)
     source = required(connection.execute("SELECT * FROM set_versions WHERE id=%s AND set_id=%s", (body.source_version_id or item["active_version_id"], set_id)).fetchone(), "请先选择需要编辑的版本")
     files = unpack_zip(request.app.state.store.get(source["blob"]))
     return create_draft(connection, request.app.state.store, set_id, source["source_skill_version_id"], files,
@@ -311,6 +326,8 @@ class DraftUpdate(BaseModel):
 
 @router.put("/set-versions/{version_id}")
 def update_draft(version_id: UUID, body: DraftUpdate, request: Request, connection=Depends(db_connection, scope="function")):
+    hint = required(connection.execute("SELECT set_id FROM set_versions WHERE id=%s", (version_id,)).fetchone())
+    writable_set(connection, hint["set_id"])
     row = required(connection.execute("SELECT * FROM set_versions WHERE id=%s FOR UPDATE", (version_id,)).fetchone())
     if row["kind"] != "DRAFT" or row["archived"]:
         raise HTTPException(409, "已保存版本不可修改，请先创建草稿")
@@ -338,7 +355,7 @@ class RevisionInput(BaseModel):
 def save_version(version_id: UUID, body: RevisionInput, request: Request, connection=Depends(db_connection, scope="function")):
     # Always lock the set before its versions, matching fork and activation operations.
     hint = required(connection.execute("SELECT set_id FROM set_versions WHERE id=%s", (version_id,)).fetchone())
-    connection.execute("SELECT id FROM evaluation_sets WHERE id=%s FOR UPDATE", (hint["set_id"],))
+    writable_set(connection, hint["set_id"])
     row = required(connection.execute("SELECT * FROM set_versions WHERE id=%s FOR UPDATE", (version_id,)).fetchone())
     if row["kind"] != "DRAFT" or row["archived"] or row["edit_number"] != body.expected_edit_number:
         raise HTTPException(409, "草稿状态已改变，请刷新后重试")
@@ -360,7 +377,7 @@ class VersionInput(BaseModel):
 
 @router.post("/sets/{set_id}/activate")
 def activate(set_id: UUID, body: VersionInput, request: Request, connection=Depends(db_connection, scope="function")):
-    required(connection.execute("SELECT id FROM evaluation_sets WHERE id=%s AND NOT archived FOR UPDATE", (set_id,)).fetchone())
+    writable_set(connection, set_id)
     row = required(connection.execute("SELECT * FROM set_versions WHERE id=%s AND set_id=%s AND NOT archived AND kind='SAVED'", (body.version_id, set_id)).fetchone())
     validation = validate_suite(unpack_zip(request.app.state.store.get(row["blob"])), request.app.state.settings.skill_up)
     if not validation["valid"]:
@@ -375,6 +392,7 @@ class SetInput(BaseModel):
 
 @router.post("/skills/{skill_id}/default-set")
 def default_set(skill_id: UUID, body: SetInput, connection=Depends(db_connection, scope="function")):
+    required(connection.execute("SELECT id FROM skills WHERE id=%s AND NOT archived FOR UPDATE", (skill_id,)).fetchone())
     required(connection.execute("SELECT id FROM evaluation_sets WHERE id=%s AND skill_id=%s AND NOT archived", (body.set_id, skill_id)).fetchone())
     connection.execute("UPDATE skills SET default_set_id=%s WHERE id=%s", (body.set_id, skill_id))
     return {"default_set_id": body.set_id}
@@ -391,6 +409,8 @@ def export_version(version_id: UUID, request: Request, connection=Depends(db_con
 
 @router.delete("/set-versions/{version_id}")
 def archive_version(version_id: UUID, connection=Depends(db_connection, scope="function")):
+    hint = required(connection.execute("SELECT set_id FROM set_versions WHERE id=%s", (version_id,)).fetchone())
+    writable_set(connection, hint["set_id"])
     row = required(connection.execute("SELECT * FROM set_versions WHERE id=%s FOR UPDATE", (version_id,)).fetchone())
     active = connection.execute("SELECT 1 FROM evaluation_sets WHERE active_version_id=%s", (version_id,)).fetchone()
     if active:
@@ -401,3 +421,68 @@ def archive_version(version_id: UUID, connection=Depends(db_connection, scope="f
         return {"deleted": True}
     connection.execute("UPDATE set_versions SET archived=true WHERE id=%s", (version_id,))
     return {"archived": True}
+
+
+class AvailabilityChange(BaseModel):
+    disabled: bool
+    preview: str
+
+
+def impact(connection, kind, item_id):
+    skill_id = item_id
+    if kind == "sets":
+        skill_id = required(connection.execute("SELECT skill_id FROM evaluation_sets WHERE id=%s",
+                                               (item_id,)).fetchone())["skill_id"]
+    skill = required(connection.execute("SELECT * FROM skills WHERE id=%s FOR UPDATE", (skill_id,)).fetchone())
+    if kind == "sets" and skill["archived"]:
+        raise HTTPException(409, "请先恢复所属 Skill")
+    suite_id = item_id if kind == "sets" else None
+    suites = connection.execute("""SELECT e.id,e.name,e.archived,e.active_version_id,
+        coalesce(jsonb_array_length(v.validation->'cases'),0) AS cases
+        FROM evaluation_sets e LEFT JOIN set_versions v ON v.id=e.active_version_id
+        WHERE e.skill_id=%s AND (%s::uuid IS NULL OR e.id=%s) ORDER BY e.id FOR UPDATE OF e""",
+        (skill_id, suite_id, suite_id)).fetchall()
+    target = skill if kind == "skills" else suites[0]
+    counts = connection.execute("""SELECT count(*) FILTER (WHERE state='QUEUED') AS queued,
+        count(*) FILTER (WHERE state IN ('RUNNING','CANCEL_REQUESTED')) AS running FROM tasks
+        WHERE skill_id=%s AND (%s::uuid IS NULL OR input->>'set_id'=%s)""",
+        (skill_id, suite_id, str(suite_id))).fetchone()
+    affected = [s for s in suites if suite_id or not s["archived"]]
+    default = skill["default_set_id"]
+    replacement = None
+    if suite_id and default == suite_id and not target["archived"]:
+        replacement = connection.execute("""SELECT id,name FROM evaluation_sets
+            WHERE skill_id=%s AND id<>%s AND NOT archived
+            ORDER BY active_version_id IS NOT NULL DESC, created_at DESC,id LIMIT 1""",
+            (skill_id, suite_id)).fetchone()
+    preview = digest(canonical([kind, skill, suites, counts, replacement]))
+    return dict(name=target["name"], disabled=target["archived"], preview=preview, sets=len(affected),
+                cases=sum(s["cases"] for s in affected), skill_id=skill_id, default=default,
+                replacement=replacement, **counts)
+
+
+@router.get("/availability/{kind}/{item_id}")
+def availability(kind: Literal["skills", "sets"], item_id: UUID,
+                 connection=Depends(db_connection, scope="function")):
+    return impact(connection, kind, item_id)
+
+
+@router.post("/availability/{kind}/{item_id}")
+def change_availability(kind: Literal["skills", "sets"], item_id: UUID, body: AvailabilityChange,
+                        connection=Depends(db_connection, scope="function")):
+    prior = impact(connection, kind, item_id)
+    if prior["disabled"] == body.disabled:
+        return {"disabled": body.disabled}
+    if prior["preview"] != body.preview:
+        raise HTTPException(409, "影响范围已变化，请重新确认")
+    if kind == "skills":
+        connection.execute("UPDATE skills SET archived=%s WHERE id=%s", (body.disabled, item_id))
+    else:
+        connection.execute("UPDATE evaluation_sets SET archived=%s WHERE id=%s", (body.disabled, item_id))
+        if body.disabled and prior["default"] == item_id:
+            replacement = prior["replacement"]
+            connection.execute("UPDATE skills SET default_set_id=%s WHERE id=%s",
+                               (replacement["id"] if replacement else None, prior["skill_id"]))
+        elif not body.disabled and not prior["default"]:
+            connection.execute("UPDATE skills SET default_set_id=%s WHERE id=%s", (item_id, prior["skill_id"]))
+    return {"disabled": body.disabled}
