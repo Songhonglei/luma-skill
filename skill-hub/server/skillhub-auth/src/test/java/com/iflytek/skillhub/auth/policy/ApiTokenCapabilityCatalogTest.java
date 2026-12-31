@@ -33,6 +33,15 @@ class ApiTokenCapabilityCatalogTest {
     private final AntPathMatcher matcher = new AntPathMatcher();
 
     @Test
+    void installationReceiptsRequireAuthenticationAndReadCapability() {
+        String path = "/api/cli/v1/install-receipts";
+        assertEquals(RouteSecurityPolicyRegistry.AccessLevel.AUTHENTICATED, registry.accessLevel("POST", path));
+        assertTrue(scopes.authorize("POST", path, Set.of("skill:read")).allowed());
+        assertFalse(scopes.authorize("POST", path, Set.of("skill:submit")).allowed());
+        assertFalse(scopes.authorize("POST", path, Set.of()).allowed());
+    }
+
+    @Test
     void subscriptionWritesAreAuthenticatedAndDoNotMatchTheHardDeleteRoleRule() {
         for (String prefix : List.of("/api/v1", "/api/web")) {
             for (String method : List.of("PUT", "DELETE")) {
@@ -163,6 +172,7 @@ class ApiTokenCapabilityCatalogTest {
 
     private Set<String> additions() {
         Set<String> keys = new HashSet<>();
+        keys.add("POST /api/cli/v1/install-receipts");
         for (String prefix : List.of("/api/v1", "/api/web")) {
             keys.add("GET " + prefix + "/me/namespaces");
             keys.add("GET " + prefix + "/me/namespaces/page");
