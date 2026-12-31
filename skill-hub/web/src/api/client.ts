@@ -1198,11 +1198,13 @@ export const reviewApi = {
   async getSyncSource(id: number): Promise<GithubSyncReviewSource> {
     return fetchJson<GithubSyncReviewSource>(`${WEB_API_PREFIX}/reviews/sync/${id}/source`)
   },
-  async list(params: { status: string; namespaceId?: number; q?: string; reviewKind?: string; originType?: string; page?: number; size?: number; sortDirection?: 'ASC' | 'DESC' }) {
+  async list(params: { status: string; namespaceId?: number; q?: string; reviewKind?: string; originType?: string; scanStatus?: string; groupByOrigin?: boolean; page?: number; size?: number; sortDirection?: 'ASC' | 'DESC' }) {
     const searchParams = new URLSearchParams()
     searchParams.set('status', params.status)
     if (params.q?.trim()) searchParams.set('q', params.q.trim())
     if (params.reviewKind && params.reviewKind !== 'ALL') searchParams.set('reviewKind', params.reviewKind)
+    if (params.scanStatus && params.scanStatus !== 'ALL') searchParams.set('scanStatus', params.scanStatus)
+    if (params.groupByOrigin) searchParams.set('groupByOrigin', 'true')
     if (params.originType && params.originType !== 'ALL') searchParams.set('originType', params.originType)
     if (params.namespaceId !== undefined) {
       searchParams.set('namespaceId', String(params.namespaceId))
@@ -1716,6 +1718,20 @@ export const adminApi = {
       headers: getCsrfHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({ status }),
     })
+  },
+
+  async memberInvitations(action: 'preview' | 'batch', batch: components['schemas']['MemberInvitationBatch']) {
+    return fetchJson<components['schemas']['MemberInvitationResult'][]>(`/api/v1/admin/users/invitations/${action}`, {
+      method: 'POST',
+      headers: await ensureCsrfHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify(batch),
+    })
+  },
+
+  async offboardingSummary(userId: string, signal: AbortSignal) {
+    return fetchJson<components['schemas']['OffboardingSummary']>(
+      `/api/v1/admin/users/${encodeURIComponent(userId)}/offboarding`, { signal },
+    )
   },
 
   async inviteMember(email: string): Promise<{ token: string; expiresAt: string }> {

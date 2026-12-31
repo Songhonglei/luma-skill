@@ -89,7 +89,10 @@ class NotificationEmailContactServiceTest {
     }
     @Test
     void defaultsOffAndDuplicateCategoryRejectedBeforeLock() {
-        assertThat(service.preferences("user")).hasSize(4).allMatch(p -> p.mode().equals("OFF"));
+        assertThat(service.preferences("user"))
+                .allMatch(p -> p.mode().equals("OFF"))
+                .extracting(NotificationEmailPreferenceResponse::category)
+                .containsExactlyInAnyOrder("PUBLISH", "REVIEW", "PROMOTION", "REPORT", "FEEDBACK");
         var pref = new NotificationEmailPreferenceResponse("REVIEW", "DIGEST");
         assertThatThrownBy(()
                                    -> service.updatePreferences(

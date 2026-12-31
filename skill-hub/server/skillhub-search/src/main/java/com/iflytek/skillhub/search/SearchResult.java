@@ -9,5 +9,10 @@ public record SearchResult(
         List<Long> skillIds,
         long total,
         int page,
-        int size
-) {}
+        int size,
+        SearchDiscovery discovery
+) {
+    public SearchResult(List<Long> skillIds, long total, int page, int size) {
+        this(skillIds, total, page, size, null);
+    }
+}

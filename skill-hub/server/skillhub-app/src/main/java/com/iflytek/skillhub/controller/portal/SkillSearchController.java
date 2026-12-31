@@ -33,12 +33,15 @@ public class SkillSearchController extends BaseApiController {
     private static final int DEFAULT_SIZE = 20;
 
     private final SkillSearchAppService skillSearchAppService;
+    private final com.iflytek.skillhub.service.UsageCollector usage;
     private final SkillLabelProjectionService skillLabelProjectionService;
 
     public SkillSearchController(SkillSearchAppService skillSearchAppService,
                                  SkillLabelProjectionService skillLabelProjectionService,
-                                 ApiResponseFactory responseFactory) {
+                                 ApiResponseFactory responseFactory,
+                                 com.iflytek.skillhub.service.UsageCollector usage) {
         super(responseFactory);
+        this.usage=usage;
         this.skillSearchAppService = skillSearchAppService;
         this.skillLabelProjectionService = skillLabelProjectionService;
     }
@@ -46,7 +49,11 @@ public class SkillSearchController extends BaseApiController {
     @GetMapping
     @RateLimit(category = "search", authenticated = 60, anonymous = 20)
     public ApiResponse<SkillSearchAppService.SearchResponse> search(
+            @RequestHeader(value="X-Search-Intent",required=false) String intent,
             @RequestParam(required = false) String q,
+            @Parameter(description = "Web discovery. Omit for legacy search.",
+                    schema = @Schema(allowableValues = {"auto", "keyword"}))
+            @RequestParam(required = false) String mode,
             @RequestParam(required = false) String namespace,
             @Parameter(description = "Skill origin; omitted means all sources",
                     schema = @Schema(allowableValues = {"all", "platform", "github"}, defaultValue = "all"))
@@ -64,18 +71,24 @@ public class SkillSearchController extends BaseApiController {
             @RequestAttribute(value = "userNsRoles", required = false) Map<Long, NamespaceRole> userNsRoles) {
 
         boolean includeLabels = IncludeOptions.includesLabels(include);
-        SkillSearchAppService.SearchResponse response = skillSearchAppService.search(
-                q,
-                namespace,
-                normalizeSort(sort),
-                parseNonNegativeInt(page, DEFAULT_PAGE),
-                parsePositiveInt(size, DEFAULT_SIZE),
-                labels,
-                userId,
-                userNsRoles,
-                parseSource(source)
-        );
+        SkillSearchAppService.SearchResponse response;
+        if (mode != null) {
+            if (!("auto".equals(mode) || "keyword".equals(mode)) || (q != null && q.length() > 240)) {
+                throw new DomainBadRequestException("error.search.discovery.invalid");
+            }
+            String order = (sort == null || sort.isBlank()) && q != null && !q.isBlank() ? "relevance" : normalizeSort(sort);
+            response = skillSearchAppService.discover(q, namespace, order, parseNonNegativeInt(page, DEFAULT_PAGE),
+                    Math.min(100, parsePositiveInt(size, DEFAULT_SIZE)), labels, userId, userNsRoles,
+                    parseSource(source), "auto".equals(mode));
+        } else {
+            response = skillSearchAppService.search(q, namespace, normalizeSort(sort),
+                    parseNonNegativeInt(page, DEFAULT_PAGE), parsePositiveInt(size, DEFAULT_SIZE),
+                    labels, userId, userNsRoles, parseSource(source));
+        }
 
+        if (intent != null && response != null && response.page()==0 && response.discovery()!=null) {
+            usage.search(intent,q,response.discovery().mode(),response.total()==0);
+        }
         return ok("response.success.read", includeLabels ? withLabels(response) : response);
     }
 
@@ -87,7 +100,7 @@ public class SkillSearchController extends BaseApiController {
                 .map(item -> item.withLabels(labelsBySkillId.getOrDefault(item.id(), List.of())))
                 .toList();
 
-        return new SkillSearchAppService.SearchResponse(items, response.total(), response.page(), response.size());
+        return new SkillSearchAppService.SearchResponse(items, response.total(), response.page(), response.size(), response.discovery());
     }
 
     private SkillSearchSource parseSource(String source) {

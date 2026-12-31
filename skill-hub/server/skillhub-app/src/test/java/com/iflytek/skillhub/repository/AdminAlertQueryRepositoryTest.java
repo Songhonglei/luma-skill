@@ -59,6 +59,22 @@ class AdminAlertQueryRepositoryTest {
         assertThat(alerts.list(Category.SCAN_TIMEOUT, 0, 10).total()).isZero();
         jdbc.update("UPDATE skill_version SET status = 'SCAN_FAILED' WHERE id = ?", version);
         assertThat(alerts.summary().scanFailed()).isEqualTo(1);
+        jdbc.update("INSERT INTO user_account (id,display_name,status) VALUES ('departed','Old owner','DISABLED'),('receiver','New owner','ACTIVE')");
+        jdbc.update("UPDATE skill SET owner_id='departed' WHERE id=?", skill);
+        assertThat(alerts.summary().inactiveOwner()).isEqualTo(1);
+        assertThat(alerts.list(Category.INACTIVE_OWNER, 0, 5).items().getFirst().ownerId()).isEqualTo("departed");
+        jdbc.update("""
+                INSERT INTO skill_ownership_transfer(skill_id,namespace_id,namespace_slug,skill_slug,skill_name,
+                    visibility,requester_id,original_owner_id,recipient_id,recovery,offboarding,recipient_visible,
+                    status,created_at,expires_at)
+                SELECT id, namespace_id,'global',slug,slug,visibility,'admin','departed','receiver',true,true,true,
+                    'AWAITING_RECIPIENT',now()-interval '8 days',now()-interval '1 day' FROM skill WHERE id=?
+                """, skill);
+        assertThat(alerts.summary().overdueHandover()).isEqualTo(1);
+        assertThat(alerts.list(Category.OVERDUE_HANDOVER, 0, 5).total()).isEqualTo(1);
+        jdbc.update("UPDATE skill SET owner_id='receiver' WHERE id=?", skill);
+        assertThat(alerts.summary().inactiveOwner()).isZero();
+        assertThat(alerts.summary().overdueHandover()).isZero();
         assertThat(alerts.summary().scanTimeout()).isZero();
     }
 }

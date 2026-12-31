@@ -72,6 +72,7 @@ vi.mock('@/shared/lib/toast', () => ({
 }))
 
 vi.mock('@/api/client', () => ({
+  WEB_API_PREFIX: '/api/web',
   authApi: { getMe: vi.fn() },
   ApiError: class ApiError extends Error {
     serverMessageKey?: string

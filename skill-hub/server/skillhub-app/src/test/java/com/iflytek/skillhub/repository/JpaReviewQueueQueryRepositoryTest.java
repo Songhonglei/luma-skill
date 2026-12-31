@@ -64,6 +64,26 @@ class JpaReviewQueueQueryRepositoryTest {
     }
 
     @Test
+    void onlyLatestActiveScanInAuthorizedScopeCountsBeforePaging() {
+        var space = namespace("queue-scans", NamespaceType.TEAM);
+        var review = task(space, "retry", "1.0.0", "2026-01-01T00:00:00Z");
+        var scopes = Set.of(space.getId());
+        String insert = """
+                INSERT INTO security_audit(skill_version_id, scanner_type, verdict, is_safe, scanned_at)
+                VALUES (:id, 'SKILL_SCANNER', 'SAFE', true, now())
+                """;
+        entities.getEntityManager().createNativeQuery(insert).setParameter("id", review.getSkillVersionId()).executeUpdate();
+        var passed = new ReviewQueueQueryRepository.Filter("PENDING",null,"",null,"USER","PASSED",true);
+        assertThat(repository.list(passed, false, scopes, page(0,1)).getTotalElements()).isOne();
+        assertThat(repository.list(passed, false, Set.of(), page(0,1)).getTotalElements()).isZero();
+        entities.getEntityManager().createNativeQuery(insert.replace("now()", "NULL"))
+                .setParameter("id", review.getSkillVersionId()).executeUpdate();
+        assertThat(repository.list(passed, false, scopes, page(0,1)).getTotalElements()).isZero();
+        var waiting = new ReviewQueueQueryRepository.Filter("PENDING",null,"",null,null,"WAITING",false);
+        assertThat(repository.list(waiting, false, scopes, page(0,1)).getTotalElements()).isOne();
+    }
+
+    @Test
     void authorizationAndTotalAreAppliedBeforePaginationAcrossManagedTeams() {
         Namespace first = namespace("queue-first", NamespaceType.TEAM);
         Namespace second = namespace("queue-second", NamespaceType.TEAM);

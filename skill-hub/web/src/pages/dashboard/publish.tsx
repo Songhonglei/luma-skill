@@ -1,8 +1,10 @@
+import { skillLabel } from '@/shared/lib/skill-label'
 import { isSingleSpace, useRegistryMode } from '@/features/registry/registry-mode'
 import { useEffect, useId, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useBlocker, useNavigate, useSearch } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
+import { DraftStudio } from '@/features/authoring/draft-studio'
 import { UploadZone } from '@/features/publish/upload-zone'
 import { packageFolderAsZip } from '@/features/publish/folder-zip'
 import {
@@ -75,6 +77,7 @@ function PublishForm({ search, draftKey }: { search: PublishSearch; draftKey: st
   const [fileRevision, setFileRevision] = useState(0)
   const [displayName, setDisplayName] = useState(restoredDraft?.displayName ?? '')
   const [shortDescription, setShortDescription] = useState(restoredDraft?.shortDescription ?? '')
+  const [changelog, setChangelog] = useState(restoredDraft?.changelog ?? '')
   const [overview, setOverview] = useState(restoredDraft?.overview ?? '')
   const [editorOpen, setEditorOpen] = useState(false)
   const [confirmOpen, setConfirmOpen] = useState(false)
@@ -214,11 +217,11 @@ function PublishForm({ search, draftKey }: { search: PublishSearch; draftKey: st
       namespace: namespaceSlug, visibility, visibilityEdited, hadPackage: Boolean(selectedFile || mustReselectPackage),
       externalSourceUrl: externalSourceUrl || (sourceMode === 'external' && mustReselectPackage ? restoredDraft?.externalSourceUrl : undefined),
       displayName: displayNameEdited.current ? displayName : undefined,
-      shortDescription, overview, shortSource, overviewSource,
+      shortDescription, overview, changelog, shortSource, overviewSource,
       shortTouched: sourceTouched.current.short, overviewTouched: sourceTouched.current.overview,
     })
   }, [draftKey, accepted, draftChanged, displayName, namespaceSlug, visibility, visibilityEdited, selectedFile,
-    mustReselectPackage, shortDescription, overview, shortSource, overviewSource, externalSourceUrl, sourceMode, restoredDraft?.externalSourceUrl])
+    mustReselectPackage, shortDescription, overview, changelog, shortSource, overviewSource, externalSourceUrl, sourceMode, restoredDraft?.externalSourceUrl])
   const canSubmit = resourceReady && resubmitReady && (avatarOnly || !blockedNamespace) && !ownerReadOnly && !isPackaging && !importing && (!selectedFile || packagePreview.isSuccess) && displayName.trim().length <= 200 && (avatarOnly || (!shortInvalid && !overviewInvalid && !readingOverview && !readingPrevious && !previousFailed)) && !!namespaceSlug && avatarEdit.ready && !avatarUnavailable && !isBusy && (selectedFile !== null || (avatarOnly && avatarEdit.action !== 'KEEP'))
 
   const handleRemoveSelectedFile = () => {
@@ -306,6 +309,7 @@ function PublishForm({ search, draftKey }: { search: PublishSearch; draftKey: st
         namespace: namespaceSlug,
         file: selectedFile!,
         externalSourceUrl,
+        changelog: changelog.trim() || undefined,
         visibility: effectiveVisibility,
         confirmWarnings,
         avatarAction: avatarEdit.action,
@@ -444,7 +448,7 @@ function PublishForm({ search, draftKey }: { search: PublishSearch; draftKey: st
         </div>}
         {ownerReadOnly && <p role="status" className="rounded-lg border bg-muted/20 p-3 text-sm text-muted-foreground">{t('mySkills.ownerReadOnly')}</p>}
         {prefill.resubmitSkill && prefill.resubmitVersion && <div className="rounded-xl border border-amber-500/25 bg-amber-500/5 p-4">
-          <h2 className="text-sm font-semibold">{t('publish.resubmitNotice.title', { skill: `@${prefill.namespace}/${prefill.resubmitSkill}`, version: prefill.resubmitVersion })}</h2>
+          <h2 className="text-sm font-semibold">{t('publish.resubmitNotice.title', { skill: skillLabel(prefill.namespace, prefill.resubmitSkill), version: prefill.resubmitVersion })}</h2>
           <p className="mt-1 text-sm text-muted-foreground">{t('publish.resubmitNotice.description')}</p>
         </div>}
 
@@ -468,6 +472,17 @@ function PublishForm({ search, draftKey }: { search: PublishSearch; draftKey: st
                   {t(`publish.external.${mode}`)}
                 </Button>
               ))}
+              <DraftStudio viewer={draftKey} spaces={(namespaces ?? []).filter(s => !singleSpace || s.slug === 'global')}
+                namespace={namespaceSlug} locked={!!updateSlug || singleSpace}
+                disabled={ownerReadOnly || importing || isBusy || isPackaging || isLoadingNamespaces}
+                onUse={(file, space, notes) => {
+                  setNamespaceSlug(space)
+                  setSourceMode('local')
+                  setExternalSourceUrl(undefined)
+                  setImportError('')
+                  if (notes && (!changelog.trim() || window.confirm(t('studio.replaceNotes')))) setChangelog(notes)
+                  handleFileSelect(file)
+                }} />
             </div>
             {sourceMode === 'local' ? (
               <UploadZone
@@ -637,6 +652,11 @@ function PublishForm({ search, draftKey }: { search: PublishSearch; draftKey: st
                 {avatarTarget.isError && <p role="alert" className="text-sm text-destructive">{t('skillAvatar.failed')}</p>}
               </div>
             </details>
+            {!avatarOnly && <div className="space-y-2">
+              <Label htmlFor="release-notes">{t('publish.releaseNotes')}</Label>
+              <Textarea id="release-notes" rows={2} maxLength={2000} disabled={ownerReadOnly || isBusy}
+                placeholder={t('publish.releaseNotesHint')} value={changelog} onChange={event => setChangelog(event.target.value)} />
+            </div>}
             <footer className="flex flex-wrap items-center justify-end gap-2 border-t pt-4">
               <Button id="publish-confirm-action" data-analytics-id={avatarOnly ? 'skill.avatar.save' : 'skill.publish.request'}
                 className="sm:min-w-32"
@@ -701,9 +721,10 @@ function PublishForm({ search, draftKey }: { search: PublishSearch; draftKey: st
             <span className="block space-y-3 text-left">
               <span className="block space-y-0.5 rounded-lg border bg-muted/30 p-3">
                 <strong className="block font-medium text-foreground">{displayName.trim() || packagePreview.data?.displayName || packagePreview.data?.name}</strong>
-                <code className="block break-all text-xs">@{namespaceSlug}/{packagePreview.data?.name}@{packagePreview.data?.version}</code>
+                <code className="block break-all text-xs">{skillLabel(namespaceSlug, packagePreview.data?.name)} · v{packagePreview.data?.version}</code>
                 <span className="block text-xs">{audience}</span>
               </span>
+              {changelog.trim() && <span className="block max-h-32 overflow-auto whitespace-pre-wrap break-words">{changelog}</span>}
               {externalSourceUrl && <span className="block break-all text-xs">{externalSourceUrl}</span>}
               <span className="block max-h-24 overflow-y-auto whitespace-pre-wrap [overflow-wrap:anywhere]">{previewShortDescription}</span>
               <span className="block text-xs">{t('publish.reviewNotice.description')}</span>

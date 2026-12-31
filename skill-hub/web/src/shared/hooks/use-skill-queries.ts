@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import type { SkillSummary, SkillDetail, SkillVersion, SkillVersionDetail, SkillVersionCompare, SkillFile, SearchParams, PagedResponse, PublishResult } from '@/api/types'
+import type { SkillSearchPage, SkillDetail, SkillVersion, SkillVersionDetail, SkillVersionCompare, SkillFile, SearchParams, PagedResponse, PublishResult } from '@/api/types'
 import { fetchJson, fetchText, getCsrfHeaders, skillLifecycleApi, WEB_API_PREFIX } from '@/api/client'
 import { clearDeletedSkillQueries } from '@/features/skill/skill-delete-flow'
 import { getSkillDetailQueryKey } from './query-keys'
@@ -8,8 +8,8 @@ import { buildSkillSearchUrl } from './skill-query-helpers'
 const PUBLISH_REQUEST_TIMEOUT_MS = 60_000
 const SCAN_POLL_INTERVAL_MS = 5_000
 
-async function searchSkills(params: SearchParams): Promise<PagedResponse<SkillSummary>> {
-  return fetchJson<PagedResponse<SkillSummary>>(buildSkillSearchUrl(params))
+async function searchSkills(params: SearchParams): Promise<SkillSearchPage> {
+  return fetchJson<SkillSearchPage>(buildSkillSearchUrl(params))
 }
 
 async function getSkillDetail(namespace: string, slug: string): Promise<SkillDetail> {
@@ -45,7 +45,7 @@ async function getSkillDocumentation(namespace: string, slug: string, version: s
   return fetchText(`${WEB_API_PREFIX}/skills/${cleanNamespace}/${encodeURIComponent(slug)}/versions/${encodeURIComponent(version)}/file?path=${encodeURIComponent(path)}`)
 }
 
-async function publishSkill(params: { namespace: string; file: File; visibility: string; confirmWarnings?: boolean; avatarAction?: 'KEEP' | 'REPLACE' | 'REMOVE'; avatarUploadId?: string; expectedSlug?: string; displayName?: string; shortDescription?: string; overview?: string; resetPresentation?: boolean; externalSourceUrl?: string }): Promise<PublishResult> {
+async function publishSkill(params: { namespace: string; file: File; visibility: string; confirmWarnings?: boolean; avatarAction?: 'KEEP' | 'REPLACE' | 'REMOVE'; avatarUploadId?: string; expectedSlug?: string; displayName?: string; shortDescription?: string; overview?: string; resetPresentation?: boolean; externalSourceUrl?: string; changelog?: string }): Promise<PublishResult> {
   const cleanNamespace = params.namespace.startsWith('@') ? params.namespace.slice(1) : params.namespace
   const formData = new FormData()
   formData.append('file', params.file)
@@ -58,6 +58,7 @@ async function publishSkill(params: { namespace: string; file: File; visibility:
   if (params.shortDescription !== undefined) formData.append('shortDescription', params.shortDescription)
   if (params.overview !== undefined) formData.append('overview', params.overview)
   if (params.resetPresentation) formData.append('resetPresentation', 'true')
+  if (params.changelog?.trim()) formData.append('changelog', params.changelog.trim())
   if (params.externalSourceUrl) formData.append('externalSourceUrl', params.externalSourceUrl)
 
   return fetchJson<PublishResult>(`${WEB_API_PREFIX}/skills/${cleanNamespace}/publish`, {

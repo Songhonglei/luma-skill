@@ -107,3 +107,15 @@ export function useTriggerUserPasswordReset() {
     },
   })
 }
+
+export function useOffboardingSummary(userId: string) {
+  return useQuery({
+    enabled: !!userId,
+    queryKey: ['admin', 'users', userId, 'offboarding'],
+    queryFn: ({ signal }) => adminApi.offboardingSummary(userId, signal),
+    retry: false,
+    gcTime: 0,
+    meta: { skipGlobalErrorHandler: true },
+    staleTime: 0,
+  })
+}

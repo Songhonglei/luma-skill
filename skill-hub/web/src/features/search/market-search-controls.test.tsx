@@ -26,6 +26,23 @@ function setup(labelCount = 8) {
 afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 
 describe('market search controls', () => {
+  it('keeps provider details out of the layout and explains keyword fallback without losing the query', () => {
+    const props = setup()
+    cleanup()
+    const toggle = vi.fn()
+    const view = render(<MarketSearchControls {...props} onKeywordToggle={toggle} provider="local"
+      query="find invoices" searchMode="fallback" />)
+    expect(screen.getByRole('status').textContent).toContain('search.market.fallback')
+    expect(screen.queryByText('search.market.provider')).toBeNull()
+    expect(screen.getByRole('checkbox').title).toBe('search.market.provider')
+    fireEvent.click(screen.getByRole('checkbox'))
+    expect(toggle).toHaveBeenCalledOnce()
+    view.rerender(<MarketSearchControls {...props} onKeywordToggle={toggle} keywordOnly provider="local"
+      query="find invoices" searchMode="keyword" />)
+    expect(screen.queryByText('search.market.provider')).toBeNull()
+    expect(screen.getByDisplayValue('find invoices')).toBeTruthy()
+  })
+
   it('keeps search explicit and routes favorite selection to the page', () => {
     const props = setup()
     const input = screen.getByRole('textbox', { name: 'search.market.placeholder' })

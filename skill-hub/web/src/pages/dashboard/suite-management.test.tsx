@@ -184,7 +184,7 @@ describe('SuiteManagementPage', () => {
     mocks.search = { version: '1.0.0', tab: 'members' }
     render(<SuiteManagementPage />)
 
-    expect(screen.getAllByText('@global/member-one').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('member-one@global').length).toBeGreaterThan(0)
     expect(screen.getByText('suite.entrySkill')).not.toBeNull()
     expect(screen.getAllByRole('link').some(link => link.getAttribute('href')?.includes('version=1.0.0'))).toBe(true)
     expect(screen.queryByText('suite.management.publishChecklist')).toBeNull()

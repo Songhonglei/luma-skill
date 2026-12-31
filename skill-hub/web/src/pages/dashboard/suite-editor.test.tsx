@@ -173,7 +173,7 @@ describe('SuiteEditor', () => {
 
     render(<SuiteEditor namespace="global" slug="starter" version="1.0.0" mode="new-version" />)
 
-    await waitFor(() => expect(screen.getByText('@global/weather@1.0.0')).not.toBeNull())
+    await waitFor(() => expect(screen.getByText('weather@global · v1.0.0')).not.toBeNull())
     fireEvent.click(screen.getByRole('button', { name: 'suite.saveDraft' }))
 
     expect(mocks.toast.error).toHaveBeenCalledWith('suite.versionRequired')
@@ -276,15 +276,15 @@ describe('SuiteEditor', () => {
     }]
 
     render(<SuiteEditor namespace="global" slug="starter" version="1.0.0" mode="edit" />)
-    await waitFor(() => expect(screen.getByText('@global/weather@1.0.0')).not.toBeNull())
+    await waitFor(() => expect(screen.getByText('weather@global · v1.0.0')).not.toBeNull())
     fireEvent.click(screen.getByRole('button', { name: 'suite.search' }))
     fireEvent.click(screen.getByText('suite.updatePinnedVersion').closest('button')!)
 
     expect(screen.getByRole('dialog', { name: 'suite.confirmVersionUpdateTitle' })).not.toBeNull()
-    expect(screen.getByText('@global/weather@1.0.0')).not.toBeNull()
+    expect(screen.getByText('weather@global · v1.0.0')).not.toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'dialog.confirm' }))
 
-    await waitFor(() => expect(screen.getByText('@global/weather@2.0.0')).not.toBeNull())
+    await waitFor(() => expect(screen.getByText('weather@global · v2.0.0')).not.toBeNull())
   })
 
   it('offers local Bundle import for create and binds update imports to the current Suite', async () => {

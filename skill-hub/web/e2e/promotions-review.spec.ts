@@ -258,7 +258,7 @@ test.describe('Promotion review dashboard', () => {
 
     await expect(page.getByRole('heading', { name: 'Promotion Review' })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Knowledge Helper' })).toBeVisible()
-    await expect(page.getByText('@team-ai/knowledge-helper -> @global')).toBeVisible()
+    await expect(page.getByText('knowledge-helper@team-ai -> @global')).toBeVisible()
     await expect(page.getByText('Summary for Knowledge Helper')).toBeVisible()
     await expect(page.getByText(/Jun 18, 2026/)).toBeVisible()
     await expect(page.getByText('v1.3.0')).toBeVisible()

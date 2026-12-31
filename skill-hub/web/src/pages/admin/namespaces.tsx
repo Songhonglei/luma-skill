@@ -1,3 +1,6 @@
+import './namespace-tables.css'
+import { useAuth } from '@/features/auth/use-auth'
+import { DefaultTeam } from '@/features/admin/default-team'
 import { namespaceRoleLabel } from '@/shared/lib/namespace-role-label'
 import { DashboardPageHeader } from '@/shared/components/dashboard-page-header'
 import { KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react'
@@ -88,13 +91,8 @@ function statusLabel(t: (key: string) => string, status: string) {
   return t('namespaceStatus.active')
 }
 
-function statusClassName(status: string) {
-  if (status === 'FROZEN') return 'bg-amber-500/10 text-amber-500 border-amber-500/20'
-  if (status === 'ARCHIVED') return 'bg-slate-500/10 text-slate-500 border-slate-500/20'
-  return 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20'
-}
-
 function namespaceTypeLabel(t: (key: string) => string, type: string) {
+  if (type === 'CATALOG') return t('adminNamespaces.typeCatalog')
   return type === 'GLOBAL' ? t('adminNamespaces.typeGlobal') : t('adminNamespaces.typeTeam')
 }
 
@@ -163,10 +161,10 @@ export function AdminNamespacesPage() {
   }, [keyword, statusFilter, typeFilter])
 
   useEffect(() => {
-    if (!selectedSlug && namespaces.length > 0) {
-      setSelectedSlug(namespaces[0].slug)
+    if (!namespacesQuery.isFetching && !namespaces.some(item => item.slug === selectedSlug)) {
+      setSelectedSlug(namespaces[0]?.slug ?? null)
     }
-  }, [selectedSlug, namespaces])
+  }, [selectedSlug, namespaces, namespacesQuery.isFetching])
 
   useEffect(() => {
     setMemberPage(0)
@@ -174,9 +172,10 @@ export function AdminNamespacesPage() {
   }, [selectedSlug])
 
   const stats = namespacesQuery.data?.stats
+  const { user } = useAuth()
   const transferCandidates = useMemo(
-    () => members.filter((member) => member.role !== 'OWNER'),
-    [members],
+    () => members.filter((member) => member.role !== 'OWNER' && member.userId !== user?.userId),
+    [members, user?.userId],
   )
 
   const applySearch = () => {
@@ -290,11 +289,26 @@ export function AdminNamespacesPage() {
         slug: transferDialog.slug,
         newOwnerUserId: transferDialog.selectedUserId,
       })
-      toast.success(t('members.transferSuccessTitle'), t('members.transferSuccessDescription', { userId: transferDialog.selectedUserId }))
+      toast.success(t('members.transferSuccessTitle'), t('members.transferSuccessDescription'))
       closeTransferDialog()
     } catch (error) {
       toast.error(t('members.transferErrorTitle'), error instanceof Error ? error.message : '')
     }
+  }
+
+  const selectNamespace = (slug: string) => {
+    setSelectedSlug(slug)
+    if (window.matchMedia('(max-width: 1279px)').matches) {
+      requestAnimationFrame(() => {
+        detailsHeading.current?.focus({ preventScroll: true })
+        detailsHeading.current?.scrollIntoView({ block: 'start' })
+      })
+    }
+  }
+
+  const openLifecycleAction = (namespace: AdminNamespace, action: PendingLifecycleAction['action']) => {
+    setLifecycleReason('')
+    setPendingLifecycleAction({ slug: namespace.slug, name: namespace.displayName, action })
   }
 
   const runLifecycleAction = async () => {
@@ -313,7 +327,6 @@ export function AdminNamespacesPage() {
       setLifecycleReason('')
     } catch (error) {
       toast.error(t(`adminNamespaces.${pendingLifecycleAction.action}ErrorTitle`), error instanceof Error ? error.message : '')
-      throw error
     }
   }
 
@@ -381,8 +394,8 @@ export function AdminNamespacesPage() {
         </div>
       </Card>
 
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.1fr)_minmax(26rem,0.9fr)]">
-        <Card className="min-w-0 overflow-hidden">
+      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1.12fr)_minmax(24rem,0.88fr)]">
+        <Card data-density="compact" className="min-w-0 overflow-hidden">
           {namespacesQuery.isError ? (
             <div role="alert" className="flex flex-wrap items-center gap-3 p-4">
               <p className="text-sm text-destructive">{t('list.loadFailed')}</p>
@@ -406,47 +419,70 @@ export function AdminNamespacesPage() {
             )} />
           ) : (
             <>
-              <Table>
+              <Table className="table-fixed">
                 <TableHeader className="whitespace-nowrap max-sm:sr-only">
                   <TableRow>
-                    <TableHead>{t('adminNamespaces.colNamespace')}</TableHead>
-                    <TableHead>{t('adminNamespaces.colType')}</TableHead>
-                    <TableHead>{t('adminNamespaces.colStatus')}</TableHead>
-                    <TableHead>{t('adminNamespaces.colMembers')}</TableHead>
-                    <TableHead>{t('adminNamespaces.colSkills')}</TableHead>
-                    <TableHead>{t('adminNamespaces.colUpdated')}</TableHead>
+                    <TableHead scope="col">{t('adminNamespaces.colNamespace')}</TableHead>
+                    <TableHead scope="col" className="w-[26%]">{t('adminNamespaces.colCode')}</TableHead>
+                    <TableHead scope="col" className="w-28">{t('adminNamespaces.colUpdated')}</TableHead>
+                    <TableHead scope="col" className="w-14 text-center">{t('adminNamespaces.colStatus')}</TableHead>
+                    <TableHead scope="col" className="w-24 text-right">{t('adminNamespaces.colActions')}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {namespaces.map((namespace) => (
-                    <TableRow key={namespace.slug}
-                      className={`max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:items-center max-sm:px-3 max-sm:py-2 ${selectedSlug === namespace.slug ? 'bg-secondary/50' : ''}`}
+                    <TableRow
+                      key={namespace.slug}
+                      data-analytics-id="admin.namespace.open"
+                      tabIndex={0}
+                      aria-controls="admin-namespace-details"
+                      aria-selected={selectedSlug === namespace.slug}
+                      className="namespace-option cursor-pointer hover:bg-muted/60 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto_auto] max-sm:items-center max-sm:px-3 max-sm:py-2"
+                      onClick={event => {
+                        if (event.target instanceof Element && event.target.closest('button')) return
+                        selectNamespace(namespace.slug)
+                      }}
+                      onKeyDown={event => {
+                        if (event.target !== event.currentTarget || (event.key !== 'Enter' && event.key !== ' ')) return
+                        event.preventDefault()
+                        selectNamespace(namespace.slug)
+                      }}
                     >
-                      <TableCell className="max-sm:order-1 max-sm:p-1">
-                        <Button data-analytics-id="admin.namespace.open" type="button" variant="link"
-                          aria-controls="admin-namespace-details" aria-current={selectedSlug === namespace.slug ? 'true' : undefined}
-                          className="h-auto max-w-full whitespace-normal px-0 text-left [overflow-wrap:anywhere]"
-                          onClick={() => {
-                            setSelectedSlug(namespace.slug)
-                            requestAnimationFrame(() => {
-                              detailsHeading.current?.focus({ preventScroll: true })
-                              if (window.matchMedia('(max-width: 1279px)').matches) detailsHeading.current?.scrollIntoView({ block: 'start' })
-                            })
-                          }}
-                        >{namespace.displayName}</Button>
-                        <div className="font-mono text-xs text-muted-foreground">@{namespace.slug}</div>
+                      <TableCell className="pl-3 font-medium max-sm:col-span-3 max-sm:p-1">
+                        <span title={namespace.displayName} className="line-clamp-2 [overflow-wrap:anywhere]">{namespace.displayName}</span>
                       </TableCell>
-                      <TableCell className="max-sm:hidden">{namespaceTypeLabel(t, namespace.type)}</TableCell>
-                      <TableCell className="max-sm:order-2 max-sm:p-1">
+                      <TableCell className="max-sm:col-span-3 max-sm:p-1">
+                        <span className="line-clamp-2 font-mono text-xs text-muted-foreground [overflow-wrap:anywhere]" title={namespace.slug}>{namespace.slug}</span>
+                      </TableCell>
+                      <TableCell className="whitespace-nowrap text-xs tabular-nums text-muted-foreground max-sm:p-1">
+                        <span className="mr-1 hidden min-[420px]:max-sm:inline">{t('adminNamespaces.colUpdated')}</span>
+                        {formatLocalDateTime(namespace.updatedAt, i18n.language, { dateStyle: 'medium' })}
+                      </TableCell>
+                      <TableCell className="text-center max-sm:p-1">
                         <ListStatusIcon
                           kind={namespace.status === 'FROZEN' ? 'frozen' : namespace.status === 'ARCHIVED' ? 'archived' : 'active'}
                           label={statusLabel(t, namespace.status)}
                         />
                       </TableCell>
-                      <TableCell className="max-sm:hidden">{namespace.stats.memberCount}</TableCell>
-                      <TableCell className="max-sm:hidden">{namespace.stats.skillCount}</TableCell>
-                      <TableCell className="text-muted-foreground max-sm:hidden">
-                        {formatLocalDateTime(namespace.updatedAt, i18n.language, { dateStyle: 'medium' })}
+                      <TableCell className="max-sm:p-1">
+                        <div className="flex flex-wrap justify-end [&>button]:px-1.5">
+                          {namespace.permissions.canFreeze && (
+                            <Button data-analytics-id="admin.namespace.freeze" variant="ghost" size="sm"
+                              onClick={() => openLifecycleAction(namespace, 'freeze')}>{t('myNamespaces.freeze')}</Button>
+                          )}
+                          {namespace.permissions.canUnfreeze && (
+                            <Button data-analytics-id="admin.namespace.unfreeze" variant="ghost" size="sm"
+                              onClick={() => openLifecycleAction(namespace, 'unfreeze')}>{t('myNamespaces.unfreeze')}</Button>
+                          )}
+                          {namespace.permissions.canArchive && (
+                            <Button data-analytics-id="admin.namespace.archive" variant="ghost" size="sm"
+                              onClick={() => openLifecycleAction(namespace, 'archive')}>{t('myNamespaces.archive')}</Button>
+                          )}
+                          {namespace.permissions.canRestore && (
+                            <Button data-analytics-id="admin.namespace.restore" variant="ghost" size="sm"
+                              onClick={() => openLifecycleAction(namespace, 'restore')}>{t('myNamespaces.restore')}</Button>
+                          )}
+                        </div>
                       </TableCell>
                     </TableRow>
                   ))}
@@ -457,13 +493,13 @@ export function AdminNamespacesPage() {
           )}
         </Card>
 
-        <Card id="admin-namespace-details" className="min-w-0 p-5">
+        <Card id="admin-namespace-details" className="min-w-0 p-4">
           {!selectedNamespace ? (
             <div className="py-20 text-center text-muted-foreground">{t('adminNamespaces.selectNamespace')}</div>
           ) : (
-            <div className="space-y-6">
+            <div className="space-y-4">
               <div ref={detailsHeading} tabIndex={-1} className="scroll-mt-20"><NamespaceDetailHeader namespace={selectedNamespace} t={t} i18nLanguage={i18n.language} /></div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-2 rounded-lg bg-muted/60 p-3 sm:grid-cols-4">
                 <SmallFact label={t('adminNamespaces.members')} value={selectedNamespace.stats.memberCount} />
                 <SmallFact label={t('adminNamespaces.skills')} value={selectedNamespace.stats.skillCount} />
                 <SmallFact label={t('adminNamespaces.currentRole')} value={displayRole(t, selectedNamespace.permissions.currentUserRole)} />
@@ -472,26 +508,23 @@ export function AdminNamespacesPage() {
 
               <div className="space-y-3">
                 <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <h2 className="font-heading text-lg font-semibold">{t('adminNamespaces.membersTitle')}</h2>
-                    <p className="text-sm text-muted-foreground">{t('adminNamespaces.membersDescription')}</p>
-                  </div>
+                  <h2 className="font-heading text-base font-semibold">{t('adminNamespaces.membersTitle')}</h2>
                   <div className="flex flex-wrap gap-2">
-                    <Button data-analytics-id="admin.namespace.transfer"
+                    {selectedNamespace.permissions.canManageMembers &&
+                      <DefaultTeam key={selectedNamespace.slug} slug={selectedNamespace.slug} />}
+                    {selectedNamespace.permissions.canTransferOwnership && <Button data-analytics-id="admin.namespace.transfer"
                       variant="outline"
                       size="sm"
-                      disabled={!selectedNamespace.permissions.canTransferOwnership}
                       onClick={() => openTransferDialog(selectedNamespace)}
                     >
                       {t('members.transferOwnership')}
-                    </Button>
-                    <Button data-analytics-id="admin.namespace.member.open"
+                    </Button>}
+                    {selectedNamespace.permissions.canManageMembers && <Button data-analytics-id="admin.namespace.member.open"
                       size="sm"
-                      disabled={!selectedNamespace.permissions.canManageMembers}
                       onClick={() => openAddMemberDialog(selectedNamespace)}
                     >
                       {t('members.addMember')}
-                    </Button>
+                    </Button>}
                   </div>
                 </div>
 
@@ -506,47 +539,6 @@ export function AdminNamespacesPage() {
                   i18nLanguage={i18n.language}
                 />
                 {memberTotalPages > 1 ? <Pagination analyticsId="admin.namespace.member.paginate" page={memberPage} totalPages={memberTotalPages} onPageChange={setMemberPage} /> : null}
-              </div>
-
-              <div className="space-y-3 rounded-xl border border-destructive/20 bg-destructive/5 p-4">
-                <div>
-                  <h2 className="font-heading text-lg font-semibold">{t('adminNamespaces.governanceTitle')}</h2>
-                  <p className="text-sm text-muted-foreground">{t('adminNamespaces.governanceDescription')}</p>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  <Button data-analytics-id="admin.namespace.freeze"
-                    variant="outline"
-                    size="sm"
-                    disabled={!selectedNamespace.permissions.canFreeze}
-                    onClick={() => setPendingLifecycleAction({ slug: selectedNamespace.slug, name: selectedNamespace.displayName, action: 'freeze' })}
-                  >
-                    {t('myNamespaces.freeze')}
-                  </Button>
-                  <Button data-analytics-id="admin.namespace.unfreeze"
-                    variant="outline"
-                    size="sm"
-                    disabled={!selectedNamespace.permissions.canUnfreeze}
-                    onClick={() => setPendingLifecycleAction({ slug: selectedNamespace.slug, name: selectedNamespace.displayName, action: 'unfreeze' })}
-                  >
-                    {t('myNamespaces.unfreeze')}
-                  </Button>
-                  <Button data-analytics-id="admin.namespace.archive"
-                    variant="destructive"
-                    size="sm"
-                    disabled={!selectedNamespace.permissions.canArchive}
-                    onClick={() => setPendingLifecycleAction({ slug: selectedNamespace.slug, name: selectedNamespace.displayName, action: 'archive' })}
-                  >
-                    {t('myNamespaces.archive')}
-                  </Button>
-                  <Button data-analytics-id="admin.namespace.restore"
-                    variant="outline"
-                    size="sm"
-                    disabled={!selectedNamespace.permissions.canRestore}
-                    onClick={() => setPendingLifecycleAction({ slug: selectedNamespace.slug, name: selectedNamespace.displayName, action: 'restore' })}
-                  >
-                    {t('myNamespaces.restore')}
-                  </Button>
-                </div>
               </div>
             </div>
           )}
@@ -730,7 +722,7 @@ function StatCard({ label, value, tone = 'default' }: { label: string; value: nu
 
 function SmallFact({ label, value }: { label: string; value: string | number }) {
   return (
-    <div className="rounded-lg border border-border/50 bg-secondary/30 p-3">
+    <div className="min-w-0">
       <div className="text-xs text-muted-foreground">{label}</div>
       <div className="mt-1 text-sm font-semibold">{value}</div>
     </div>
@@ -747,27 +739,15 @@ function NamespaceDetailHeader({
   i18nLanguage: string
 }) {
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 break-words">
-          <h2 className="font-heading text-2xl font-semibold">{namespace.displayName}</h2>
-          <p className="font-mono text-sm text-muted-foreground">@{namespace.slug}</p>
-        </div>
-        <div className="flex gap-2">
-          <span className="inline-flex rounded-full border border-border/50 px-2.5 py-1 text-xs font-medium">
-            {namespaceTypeLabel(t, namespace.type)}
-          </span>
-          <span className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-medium ${statusClassName(namespace.status)}`}>
-            {statusLabel(t, namespace.status)}
-          </span>
-        </div>
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <h2 className="font-heading text-lg font-semibold [overflow-wrap:anywhere]">{namespace.displayName}</h2>
+        <span className="rounded-full border px-2 py-0.5 text-xs">{namespaceTypeLabel(t, namespace.type)}</span>
       </div>
-      {namespace.description ? (
-        <p className="break-words text-sm text-muted-foreground">{namespace.description}</p>
-      ) : null}
-      <div className="text-xs text-muted-foreground">
-        {t('adminNamespaces.createdAt')}: {formatLocalDateTime(namespace.createdAt, i18nLanguage)} · {t('adminNamespaces.updatedAt')}: {formatLocalDateTime(namespace.updatedAt, i18nLanguage)}
-      </div>
+      {namespace.description && <p className="text-sm text-muted-foreground [overflow-wrap:anywhere]">{namespace.description}</p>}
+      <p className="text-xs text-muted-foreground">
+        {t('adminNamespaces.createdAt')} {formatLocalDateTime(namespace.createdAt, i18nLanguage)}
+      </p>
     </div>
   )
 }
@@ -796,13 +776,13 @@ function MembersTable({
   }
 
   return (
-    <Table>
+    <Table className="namespace-members">
       <TableHeader className="whitespace-nowrap">
         <TableRow>
           <TableHead>{t('members.colUsername')}</TableHead>
           <TableHead>{t('members.colRole')}</TableHead>
           <TableHead>{t('members.colJoinedAt')}</TableHead>
-          <TableHead className="text-right">{t('members.colActions')}</TableHead>
+          {canManageMembers && <TableHead className="text-right">{t('members.colActions')}</TableHead>}
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -812,49 +792,48 @@ function MembersTable({
           return (
             <TableRow key={member.id}>
               <TableCell>
-                <div className="font-medium">{member.displayName || member.userId}</div>
-                <div className="text-xs text-muted-foreground">{member.email || member.userId}</div>
+                <div className="font-medium [overflow-wrap:anywhere]">{member.displayName || member.userId}</div>
+                {member.email && <div className="text-xs text-muted-foreground [overflow-wrap:anywhere]">{member.email}</div>}
               </TableCell>
               <TableCell>
                 {canManageMembers && !isOwner ? (
                   <div className="flex flex-wrap items-center gap-2">
                     <Select value={roleValue} onValueChange={(role) => onDraftRoleChange(member.userId, role)}>
-                      <SelectTrigger data-analytics-id="admin.namespace.member.role.draft.interact" className="w-32"><SelectValue /></SelectTrigger>
+                      <SelectTrigger data-analytics-id="admin.namespace.member.role.draft.interact" className="w-24"><SelectValue /></SelectTrigger>
                       <SelectContent>
                         <SelectItem data-analytics-id="admin.namespace.member.role.draft.member" value="MEMBER">{t('members.roleMember')}</SelectItem>
                         <SelectItem data-analytics-id="admin.namespace.member.role.draft.admin" value="ADMIN">{t('members.roleAdmin')}</SelectItem>
                       </SelectContent>
                     </Select>
-                    <Button data-analytics-id="admin.namespace.member.role"
+                    {roleValue !== member.role && <Button data-analytics-id="admin.namespace.member.role"
                       type="button"
                       variant="outline"
                       size="sm"
-                      disabled={roleValue === member.role}
                       onClick={() => onSaveRole(member)}
                     >
                       {t('members.saveRole')}
-                    </Button>
+                    </Button>}
                   </div>
                 ) : (
-                  <span className="inline-flex whitespace-nowrap rounded-full border border-accent/20 bg-accent/10 px-2.5 py-1 text-xs font-medium text-accent">
+                  <span className="inline-flex whitespace-nowrap rounded-full border border-border bg-muted px-2.5 py-1 text-xs font-medium text-foreground">
                     {displayRole(t, member.role)}
                   </span>
                 )}
               </TableCell>
-              <TableCell className="text-muted-foreground">
+              <TableCell className="whitespace-nowrap text-xs text-muted-foreground">
+                <span className="namespace-joined-label mr-1">{t('members.colJoinedAt')}</span>
                 {formatLocalDateTime(member.createdAt, i18nLanguage, { dateStyle: 'medium' })}
               </TableCell>
-              <TableCell className="text-right">
-                <Button data-analytics-id="admin.namespace.member.remove"
+              {canManageMembers && <TableCell className="text-right">
+                {!isOwner && <Button data-analytics-id="admin.namespace.member.remove"
                   type="button"
                   variant="destructive"
                   size="sm"
-                  disabled={!canManageMembers || isOwner}
                   onClick={() => onRemove(member)}
                 >
                   {t('members.remove')}
-                </Button>
-              </TableCell>
+                </Button>}
+              </TableCell>}
             </TableRow>
           )
         })}

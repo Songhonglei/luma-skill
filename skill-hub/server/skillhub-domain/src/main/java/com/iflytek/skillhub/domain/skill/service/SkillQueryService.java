@@ -231,8 +231,14 @@ public class SkillQueryService {
             Long versionId,
             String fingerprint,
             Boolean matched,
-            String downloadUrl
-    ) {}
+            String downloadUrl,
+            String changelog
+    ) {
+        public ResolvedVersionDTO(Long skillId, String namespace, String slug, String version, Long versionId,
+                                  String fingerprint, Boolean matched, String downloadUrl) {
+            this(skillId, namespace, slug, version, versionId, fingerprint, matched, downloadUrl, null);
+        }
+    }
 
     public record ReviewSkillSnapshotDTO(
             Skill skill,
@@ -728,7 +734,8 @@ public class SkillQueryService {
                         "/api/v1/skills/%s/%s/versions/%s/download",
                         encodePathSegment(namespaceSlug),
                         encodePathSegment(skill.getSlug()),
-                        encodePathSegment(resolved.getVersion()))
+                        encodePathSegment(resolved.getVersion())),
+                resolved.getChangelog()
         );
     }
 
@@ -758,7 +765,8 @@ public class SkillQueryService {
                         "/api/v1/skills/%s/%s/versions/%s/download",
                         encodePathSegment(namespace.getSlug()),
                         encodePathSegment(skill.getSlug()),
-                        encodePathSegment(version.getVersion()))
+                        encodePathSegment(version.getVersion())),
+                version.getChangelog()
         );
     }
 

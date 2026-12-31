@@ -6,7 +6,7 @@ describe('normalizeSearchQuery', () => {
     expect(normalizeSearchQuery('  hello world  ')).toBe('hello world')
   })
 
-  it('limits the query to fifty characters', () => {
+  it('limits the query to the discovery input budget', () => {
     const query = 'a'.repeat(MAX_SEARCH_QUERY_LENGTH + 12)
 
     expect(normalizeSearchQuery(query)).toHaveLength(MAX_SEARCH_QUERY_LENGTH)

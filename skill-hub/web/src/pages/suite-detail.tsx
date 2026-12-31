@@ -1,3 +1,4 @@
+import { skillLabel } from '@/shared/lib/skill-label'
 import { useMemo } from 'react'
 import { AlertTriangle, ArrowLeft, Boxes, CheckCircle2, Copy, Download } from 'lucide-react'
 import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router'
@@ -180,10 +181,10 @@ export function SuiteDetailPage() {
                   <p className="mt-1 text-xs leading-5 text-muted-foreground">{t('suite.entrySnapshotDescription')}</p>
                   <div className="mt-3 border-y py-3">
                     <p className="truncate text-sm font-medium">
-                      {entryMember.displayName || `@${entryMember.namespace}/${entryMember.slug}`}
+                      {entryMember.displayName || entryMember.slug}
                     </p>
                     <p className="mt-1 break-all font-mono text-xs text-muted-foreground">
-                      @{entryMember.namespace}/{entryMember.slug}@{entryMember.version}
+                      {skillLabel(entryMember.namespace, entryMember.slug)} · v{entryMember.version}
                     </p>
                   </div>
                   {entryMember.browsable && !entryMember.blockingReason && entryMember.skillId && entryMember.skillVersionId ? (

@@ -89,7 +89,10 @@ public class RateLimitInterceptor implements HandlerInterceptor {
             metrics.incrementRateLimitExceeded(category);
             response.setStatus(HttpStatus.TOO_MANY_REQUESTS.value());
             response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-            ApiResponse<Void> body = apiResponseFactory.error(429, "error.rateLimit.exceeded");
+            response.setHeader("Retry-After", Integer.toString(windowSeconds));
+            ApiResponse<Void> body = "auth-register-check".equals(category)
+                    ? apiResponseFactory.error(429, "error.auth.registration.limit", windowSeconds)
+                    : apiResponseFactory.error(429, "error.rateLimit.exceeded");
             objectMapper.writeValue(response.getOutputStream(), body);
             return false;
         }

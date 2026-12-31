@@ -1,3 +1,4 @@
+import { DefaultTeam } from '@/features/admin/default-team'
 import { SpaceJoinRequests } from '@/features/registry/registry-actions'
 import { useRegistryMode } from '@/features/registry/registry-mode'
 import { useEffect, useRef, useState } from 'react'
@@ -236,6 +237,7 @@ export function NamespaceMembersPage() {
           ) : null}
           {canManageMembers ? (
             <>
+              {mode === 'ADVANCED' && <DefaultTeam key={slug} slug={slug} />}
               <BatchImportMembersDialog slug={slug}>
                 <Button data-analytics-id="namespace.import.open" variant="outline">{t('members.batchImport')}</Button>
               </BatchImportMembersDialog>

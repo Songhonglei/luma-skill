@@ -9,6 +9,11 @@ import org.springframework.data.domain.Pageable;
 public interface ReviewQueueQueryRepository {
     Page<Entry> list(Filter filter, boolean platformReviewer, Set<Long> managedNamespaceIds, Pageable pageable);
 
-    record Filter(String status, Long namespaceId, String query, String reviewKind, String originType) {}
+    record Filter(String status, Long namespaceId, String query, String reviewKind, String originType,
+                  String scanStatus, boolean groupByOrigin) {
+        public Filter(String status, Long namespaceId, String query, String reviewKind, String originType) {
+            this(status, namespaceId, query, reviewKind, originType, null, false);
+        }
+    }
     record Entry(ReviewTask task, String displayName, String summary, String reviewKind) {}
 }

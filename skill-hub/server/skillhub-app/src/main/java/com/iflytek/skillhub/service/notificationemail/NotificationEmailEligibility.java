@@ -13,6 +13,10 @@ import org.springframework.stereotype.Component;
 /** Reuses the existing recipient and metadata access policies, without retaining private notification bodies. */
 @Component
 public class NotificationEmailEligibility {
+    private com.iflytek.skillhub.repository.FeedbackRepository feedback;
+    @org.springframework.beans.factory.annotation.Autowired
+    void setFeedback(com.iflytek.skillhub.repository.FeedbackRepository feedback) { this.feedback=feedback; }
+
     private final SkillRepository skills;
     private final NamespaceRepository namespaces;
     private final UserAccountRepository accounts;
@@ -39,6 +43,9 @@ public class NotificationEmailEligibility {
         String user = item.recipientId(), type = item.eventType();
         if (accounts.findById(user).filter(account -> account.isActive()).isEmpty()) {
             return false;
+        }
+        if (item.category() == NotificationCategory.FEEDBACK) {
+            return feedback != null && item.entityId() != null && feedback.stillParticipating(item.entityId(),user);
         }
         if ("PROFILE_REVIEW_SUBMITTED".equals(type)) {
             return recipients.resolvePlatformUserAdmins().contains(user);
@@ -78,6 +85,7 @@ public class NotificationEmailEligibility {
     }
 
     public String targetPath(NotificationEmailItem item) {
+        if (item.category() == NotificationCategory.FEEDBACK) return "/dashboard/feedback?issue=" + item.entityId();
         return switch (item.eventType()) {
             case "PROFILE_REVIEW_SUBMITTED" -> "/dashboard/reviews?type=profile";
             case "REVIEW_SUBMITTED", "SUITE_REVIEW_SUBMITTED" -> "/dashboard/reviews/" + item.entityId();

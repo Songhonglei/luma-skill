@@ -126,7 +126,8 @@ class GithubSyncAdmissionConcurrencyTest {
         UUID registeredTask = queuedTask(jdbc, teamId, sourceId, 940006);
         UUID candidateTask = queuedTask(jdbc, teamId, null, 940007);
         var tasks = repository(new JdbcTemplate(dataSource));
-        Instant claimTime = Instant.now();
+        // due_at defaults to the database clock, which may be ahead of the test JVM.
+        Instant claimTime = jdbc.queryForObject("SELECT clock_timestamp()", java.sql.Timestamp.class).toInstant();
         var headOnly = tasks.claim(GithubSyncTaskKind.REPOSITORY_SYNC, "head-worker",
                 "c".repeat(64), claimTime, claimTime.plusSeconds(300));
         assertThat(headOnly).isPresent();

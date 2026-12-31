@@ -1,3 +1,4 @@
+import { skillLabel } from '@/shared/lib/skill-label'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
@@ -283,8 +284,8 @@ function ReviewDetailScreen({
                     {reviewSuiteDetail.members.map((member) => (
                       <div key={`${member.namespace}/${member.slug}@${member.version}`} className="flex flex-wrap items-center justify-between gap-4 p-4">
                         <div className="min-w-0">
-                          <p className="break-words font-medium">{member.displayName || `@${member.namespace}/${member.slug}`}</p>
-                          <p className="break-all text-xs text-muted-foreground">@{member.namespace}/{member.slug} · {t('suite.pinnedVersion', { version: member.version })}{member.entry ? ` · ${t('suite.entrySkill')}` : ''}</p>
+                          <p className="break-words font-medium">{member.displayName || member.slug}</p>
+                          <p className="break-all text-xs text-muted-foreground">{skillLabel(member.namespace, member.slug)} · {t('suite.pinnedVersion', { version: member.version })}{member.entry ? ` · ${t('suite.entrySkill')}` : ''}</p>
                         </div>
                         {member.blockingReason ? <span className="text-sm text-destructive">{suiteBlockingReasonLabel(t, member.blockingReason)}</span> : <span className="text-sm text-emerald-600">{t('suite.publishable')}</span>}
                       </div>

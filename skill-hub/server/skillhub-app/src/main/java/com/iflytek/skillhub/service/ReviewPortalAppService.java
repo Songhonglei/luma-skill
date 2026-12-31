@@ -190,7 +190,7 @@ public class ReviewPortalAppService {
     }
 
     public PageResponse<ReviewTaskResponse> listReviewQueue(String status, Long namespaceId,
-            String query, String reviewKind, String originType, int page, int size,
+            String query, String reviewKind, String originType, String scanStatus, boolean groupByOrigin, int page, int size,
             String sortDirection, String userId, Map<Long, NamespaceRole> userNsRoles) {
         String normalizedStatus = normalizeFilter(status, Set.of("PENDING", "APPROVED", "REJECTED", "SUPERSEDED", "CANCELLED"));
         String normalizedOrigin = normalizeFilter(originType, Set.of("USER", "GITHUB_SYNC"));
@@ -220,7 +220,8 @@ public class ReviewPortalAppService {
         Pageable pageable = PageRequest.of(page, size, Sort.by(direction, "submittedAt").and(Sort.by(direction, "id")));
         Page<ReviewQueueQueryRepository.Entry> result = reviewQueueQueryRepository.list(
                 new ReviewQueueQueryRepository.Filter(normalizedStatus,
-                        namespaceId, query == null ? "" : query, normalizedKind, normalizedOrigin),
+                        namespaceId, query == null ? "" : query, normalizedKind, normalizedOrigin,
+                        normalizeFilter(scanStatus, Set.of("PASSED", "BLOCKED", "WAITING", "FAILED")), groupByOrigin),
                 platformReviewer, managed, pageable);
         List<ReviewTaskResponse> responses = governanceQueryRepository.getReviewTaskResponses(
                 result.getContent().stream().map(ReviewQueueQueryRepository.Entry::task).toList());

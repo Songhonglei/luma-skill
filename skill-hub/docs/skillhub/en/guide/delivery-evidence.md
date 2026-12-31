@@ -8,7 +8,7 @@
 | --- | --- |
 | GitHub Actions | Web, server, Python client and Compose checks, with end-to-end tests for local installation, data recovery and review workflows. [CI runs](https://github.com/Songhonglei/luma-skill/actions/workflows/skill-hub-checks.yml?query=branch%3Amain) |
 | Pinned release | Starting with `v1.5.5`, pinned releases include a lightweight installer, two architecture-specific offline archives, a CLI archive from the same build and `SHA256SUMS`. The release notes list the source commit, build run and two GHCR image digests. [Latest release artifacts](https://github.com/Songhonglei/luma-skill/releases/latest) |
-| PyPI | Python client `0.1.2` ships a wheel and source distribution for Python 3.10 or later. Both public downloads matched the SHA-256 hashes of the tested artifacts. [Files and hashes](https://pypi.org/project/luma-skill-hub-client/0.1.2/#files) · [Release changes](https://github.com/Songhonglei/luma-skill/pull/76) |
+| PyPI | Python client 0.2.0 supports optional search modes and release notes on v1.7.0. Python 3.10+ required. [Wheel, source and hashes](https://pypi.org/project/luma-skill-hub-client/0.2.0/#files) |
 | Source license | The application source is licensed under Apache-2.0. Component licenses and upstream attribution ship with the source. [License](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/LICENSE) · [Source and licenses](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/UPSTREAM.md) |
 
 ## Independent tests

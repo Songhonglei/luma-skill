@@ -100,7 +100,7 @@ describe('My Skills interactions with real menu and dialog', () => {
     render(<MySkillsPage />)
     const card = screen.getByRole('link', { name: 'Demo' }).closest('[data-analytics-id="skill.owned.open"]')
     expect(card?.querySelector('p')?.textContent).toBe('mySkills.noSummary')
-    expect(screen.getByText('@team/demo')).toBeTruthy()
+    expect(screen.getByText('demo@team')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'mySkills.update' })).toBeTruthy()
   })
 
@@ -114,7 +114,7 @@ describe('My Skills interactions with real menu and dialog', () => {
     trigger.focus()
     fireEvent.click(trigger)
     const dialog = await screen.findByRole('dialog', { name: 'mySkills.metadataDetails' })
-    expect(within(dialog).getByText('@team/demo')).toBeTruthy()
+    expect(within(dialog).getByText('demo@team')).toBeTruthy()
     expect(within(dialog).getByText('Summary')).toBeTruthy()
     for (const text of ['mySkills.ownerReadOnly', 'mySkills.promotionRoles.GLOBAL_COPY', 'skillVisibility.pendingList']) {
       expect(within(dialog).getByText(text).getAttribute('role')).toBe('status')

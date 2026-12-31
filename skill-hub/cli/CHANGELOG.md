@@ -30,7 +30,11 @@ All notable CLI behavior changes are documented in this file.
   会话直发保持原行为。来源不明的 Bundle 空快照不能通过提权重试补权，应重新创建明确授权的操作。
 - 省略 scopes 的宽默认值已弃用，下一个次版本收紧为仅 read。
 
-## 0.3.5 (unreleased)
+## 0.4.0 (Luma Skill Hub v1.7.0)
+
+- Search with `--task` using locally extracted keywords.
+- Include change notes on publish and review target-specific updates before installation.
+- Opt in to installation receipts with `--report-install` on install or upgrade.
 
 - Match installation paths by directory boundary, including relative paths, and report modified, missing, and unverifiable local files in `list`.
 - Correct GitHub Copilot, OpenCode, and Windsurf install paths. Older inventory entries stay readable and show a migration hint where applicable.

@@ -112,16 +112,18 @@ PostgreSQL 全文搜索索引：表增加 `search_vector tsvector` 生成列，�
 | 阶段 | 实现 | 索引粒度 | 切换方式 |
 |------|------|---------|---------|
 | 一期 | PostgreSQL Full-Text (tsvector + GIN) | 每 skill 一条（latest published） | 默认 |
-| 一点五期 | PostgreSQL Full-Text + 语义向量重排 | 每 skill 一条（latest published） | 配置 `skillhub.search.semantic.enabled=true` |
+| 一点五期 | PostgreSQL 全文检索 + 词项与字符片段相似度重排 | 每 skill 一条（latest published） | 配置 `skillhub.search.semantic.enabled=true` |
 | 二期 | ES / OpenSearch | 每 skill_version 一条 + skill 聚合文档 | 配置 `search.provider=elasticsearch` |
 | 三期 | 向量检索 | 每 skill_version 多条（chunk 级） | 配置 `search.provider=vector` |
 | 四期 | 混合排序 | 关键词 + 向量混合 | 配置 `search.provider=hybrid` |
 
-当前代码实现已落在“一点五期”：
+原有查询路径采用“一点五期”实现：
 - 仍然使用 PostgreSQL 全文搜索作为主召回
 - 搜索文档表新增 `semantic_vector` 缓存字段
-- relevance 排序下，对全文候选集追加语义向量重排
-- 语义向量不可用时自动降级为现有全文相关度排序
+- `relevance` 排序可用 `HashingSearchEmbeddingService` 将词项和三字符片段散列到 64 维向量中，对已有候选重排。全文阶段未命中的技能不会因此进入结果。CLI 当前按 `newest` 排序。
+- 配置项 `skillhub.search.semantic.enabled` 控制上述重排。保留原配置名，独立的语义搜索能力另行启用。
+
+**1.7.0**。关键词搜索保留现有精确查询。语义搜索需独立找回措辞不同但含义一致的已发布技能。两路检索共用当前授权及安装条件，按技能与版本去重，精确坐标优先。外部模型默认关闭，不能通过既有重排配置隐式启用。见[搜索设计](../openspec/changes/add-task-discovery/design.md)。
 
 ### 5.3 SPI 演进策略
 
@@ -135,6 +137,27 @@ PostgreSQL 全文搜索索引：表增加 `search_vector tsvector` 生成列，�
 这意味着二期切换不是零成本的——需要新增模型、扩展 SPI、重建索引。但一期不为此过度设计，SPI 抽象保证了切换时不需要改业务层代码。
 
 通过 `@ConditionalOnProperty` 或自定义 SPI 加载机制切换。
+
+### 5.4 网页搜索
+
+入口为 `GET /api/web/skills?mode=auto&q=...`。自动模式提取关键词，并对常用中英文动词和业务词做双向扩展。例如「提取发票金额」可以匹配「Extract invoice amounts」。这条路径无需模型。按相关性排序时，精确名称和标识靠前。完整坐标只匹配当前空间和标识。指定 `mode=keyword` 跳过同义词、请求语气清理和模型。省略 mode 保留旧协议，CLI 的 `--task` 只在客户端处理关键词。
+
+启用模型前请确认站点有权把公开技能名称、简介和搜索描述发给指定服务。服务方及模型由站点选择，推理成本由站点承担。使用可信内网或自托管的向量服务，跨主机使用 HTTPS。不要把密钥写入端点地址或模型名。当前适配器不传用户身份、Cookie、Token 或包文件，不跟随重定向。模型名、用途与费用说明可在「仅关键词」复选框的悬停提示中查看。
+
+| 环境变量 | 默认及约束 |
+| --- | --- |
+| `SKILLHUB_SEARCH_ALIASES` | 可选业务词表，如 `报销,reimbursement;周报,weekly`。每组 2 到 8 个单词，仅字母、数字、下划线。每个查询最多取 8 个分词做全文匹配 |
+| `SKILLHUB_SEARCH_DISCOVERY_ENABLED` | 默认 false。先配置下列端点和模型，再显式启用。保留原有定时调度以刷新索引 |
+| `SKILLHUB_SEARCH_DISCOVERY_ENDPOINT` | 完整 HTTP(S) 地址，如 `http://embeddings:8080/v1/embeddings`。使用兼容的 JSON POST，输入 model、input 字符串数组，输出 data 数组，每项含 index 和 embedding 数值数组。服务需支持 16 条批量输入和不超过 4096 维的向量 |
+| `SKILLHUB_SEARCH_DISCOVERY_MODEL` | 模型服务识别的名称。请向用户说明对应服务商 |
+| `SKILLHUB_SEARCH_DISCOVERY_THRESHOLD` | 余弦相似度下限，默认 0.62。使用本地样本校准，取值大于 0 且不超过 1 |
+| `SKILLHUB_SEARCH_DISCOVERY_TIMEOUT_MS` | 查询默认 1500 毫秒，可设 100 至 5000 |
+
+Compose 在发行配置文件中填写并按原项目重建 Server。Kubernetes 通过 Server 容器环境变量传入。停用时将开关设为 false 并重建 Server，无需改表或重建全文索引。模型服务需另备。
+
+每个 Server 独立建立内存索引，每分钟检查一次，最多覆盖版本 ID 最大的 10000 个可下载公开技能。首次启动或重启需重新计算，新增版本可能要等下一次刷新。查找时先按实时权限、运营模式、来源、标签和安装状态筛选，按最新版本 ID 取向量。保留超过阈值且距最佳分数不大于 0.05 的前 50 个向量候选，与关键词结果合并后计数、排序及分页。空间成员可见技能只参与关键词匹配。无索引可用、并发已满或模型异常时回退关键词，保留原查询和身份。
+
+卡片只引用当前已发布版本。作者可在 SKILL.md 的 frontmatter 中声明 `metadata.example` 和 `compatibility`，卡片分别最多展示 240 和 500 个字符。这两项可选，独立于已有的多语言案例文件。展示作者声明不代表客户端已安装或已验证依赖。
 
 ## 6 分布式安全
 
@@ -176,12 +199,7 @@ not a namespace name or a label, and is applied before ranking, total counting a
 It does not grant access or alter publication rules. Same-name skills from different sources
 remain separate records. Search summaries expose `source` as `platform` or `github`.
 
-The web market defaults to platform skills. Source selection is stored in the URL, resets
-pagination and participates in the query cache key. Explicit namespace links without a source
-keep searching all sources. Favorites retain their existing accessible collection; source
-selection does not filter them. Automatic homepage popular/latest lists request platform skills,
-while explicitly curated recommendations are unchanged. The GitHub catalog keeps its existing
-namespace scope and explicitly requests GitHub content.
+The current marketplace and automatic homepage lists combine all sources. Legacy source links do not add a market filter. API clients can still request a source explicitly. Favorites filter the viewer’s own collection locally.
 
 ### Space names in market search
 

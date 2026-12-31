@@ -1,3 +1,4 @@
+import { skillLabel } from '@/shared/lib/skill-label'
 import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { AlertTriangle, CheckCircle2, ChevronRight, Clock3, Eye, Info } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -242,7 +243,7 @@ export function SuiteManagementPage() {
                   <div className="min-w-0">
                     <p className="text-[11px] text-muted-foreground">{t('suite.entrySkill')}</p>
                     <p className="mt-0.5 truncate font-medium">
-                      {entryMember?.displayName || (entryMember ? `@${entryMember.namespace}/${entryMember.slug}` : t('suite.entryRequired'))}
+                      {entryMember?.displayName || (entryMember ? skillLabel(entryMember.namespace, entryMember.slug) : t('suite.entryRequired'))}
                     </p>
                   </div>
                   <p className={cn(

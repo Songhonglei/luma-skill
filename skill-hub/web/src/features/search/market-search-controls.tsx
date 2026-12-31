@@ -10,9 +10,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import type { NamespaceSearchOption } from '@/shared/lib/search-query'
 import { getPortalContainer } from '@/shared/lib/portal-container'
 import { cn } from '@/shared/lib/utils'
+import { SearchMode } from './search-mode'
 import { SearchBar } from './search-bar'
 
 interface MarketSearchControlsProps {
+  keywordOnly?: boolean
+  onKeywordToggle?: () => void
+  searchMode?: string
+  provider?: string
   query: string
   onQueryChange: (value: string) => void
   onSearch: (value: string) => void
@@ -90,7 +95,13 @@ export function MarketSearchControls(props: MarketSearchControlsProps) {
     <div className="space-y-4 sm:space-y-6">
       <section aria-label={t('search.market.filters')} className="rounded-lg border border-border bg-card p-4 sm:p-6">
         <SearchBar variant="market" analyticsId="search.query.submit" value={props.query} onChange={props.onQueryChange} onSearch={props.onSearch}
-          placeholder={t(props.singleSpace ? 'registry.search' : 'search.market.placeholder')} isSearching={props.isUpdating} spaces={props.spaces} />
+          placeholder={t(props.keywordOnly || props.starredOnly ? 'search.market.keywordPlaceholder' : 'search.market.placeholder')} isSearching={props.isUpdating} spaces={props.spaces} />
+
+        {!props.starredOnly && props.onKeywordToggle && (
+          <div className="mt-2">
+            <SearchMode keywordOnly={!!props.keywordOnly} onToggle={props.onKeywordToggle} provider={props.provider} />
+          </div>
+        )}
 
         <div className="mt-3.5 flex flex-col gap-3 border-t border-border pt-2.5 sm:flex-row sm:items-center sm:gap-5">
           <div className="relative flex min-h-7 items-center justify-between sm:min-h-0">
@@ -151,6 +162,11 @@ export function MarketSearchControls(props: MarketSearchControlsProps) {
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 flex-wrap items-center gap-3">
           <span className="text-base font-semibold">{t('search.results', { count: props.resultCount })}</span>
+          {!props.starredOnly && props.searchMode && (
+            <span role="status" className="text-xs text-muted-foreground">
+              {t(props.searchMode === 'fallback' ? 'search.market.fallback' : props.searchMode === 'semantic' ? 'search.market.semantic' : 'search.market.keyword')}
+            </span>
+          )}
           {props.starredOnly && <span className="hidden text-xs text-muted-foreground sm:inline">{t('search.market.favoriteScope')}</span>}
         </div>
         <div className="flex items-center gap-3">

@@ -12,6 +12,7 @@ export interface PublishDraft {
   shortTouched: boolean
   overviewTouched: boolean
   hadPackage: boolean
+  changelog?: string
   externalSourceUrl?: string
 }
 

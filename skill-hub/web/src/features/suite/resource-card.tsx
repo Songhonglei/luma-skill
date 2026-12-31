@@ -1,3 +1,4 @@
+import { skillLabel } from '@/shared/lib/skill-label'
 import { Boxes, Download, Wrench } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { ResourceSummary } from '@/api/types'
@@ -8,6 +9,7 @@ import { formatCompactCount } from '@/shared/lib/number-format'
 export function ResourceCard({ resource, onClick, analyticsId }: { resource: ResourceSummary; onClick: () => void; analyticsId?: string }) {
   const { t } = useTranslation()
   const isSuite = resource.resourceType === 'SUITE'
+  const identity = isSuite ? `@${resource.namespace}` : skillLabel(resource.namespace, resource.slug)
   return (
     <Card
       data-analytics-id={analyticsId}
@@ -35,8 +37,8 @@ export function ResourceCard({ resource, onClick, analyticsId }: { resource: Res
             <NamespaceBadge
               className="block max-w-full truncate"
               type={resource.namespace === 'global' ? 'GLOBAL' : 'TEAM'}
-              name={`@${resource.namespace}`}
-              title={`@${resource.namespace}`}
+              name={identity}
+              title={identity}
             />
           </div>
         </div>

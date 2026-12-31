@@ -136,8 +136,15 @@ describe('unified review center', () => {
     mocks.search = { originType: 'GITHUB_SYNC', reviewView: 'snapshots', page: 3 }
     renderPage()
     expect(lastFilters()?.[2]).toBe(3)
-    expect(lastFilters()?.[6]).toEqual({ q: '', reviewKind: 'ALL', originType: 'ALL' })
+    expect(lastFilters()?.[6]).toEqual({ q: '', reviewKind: 'ALL', originType: 'GITHUB_SYNC' })
     expect(screen.queryByText('reviewGroups.members')).toBeNull()
+  })
+
+  it('groups sources and requests a server-side scan filter', () => {
+    mocks.search = { originType: 'GROUPED', scanStatus: 'PASSED' }
+    renderPage()
+    expect(lastFilters()?.[6]).toEqual({ q: '', reviewKind: 'ALL', groupByOrigin: true, scanStatus: 'PASSED' })
+    expect(screen.getByText('reviewCenter.origin.USER', { selector: 'th' })).toBeTruthy()
   })
 
   it('keeps draft changes out of the query until Search then resets the page', () => {

@@ -431,9 +431,33 @@ Admin API 按最小权限拆分，不再统一要求 SUPER_ADMIN：
 | GET | `/api/v1/admin/users` | 用户列表 |
 | GET | `/api/v1/admin/users/{id}` | 用户详情 |
 | PUT | `/api/v1/admin/users/{id}/role` | 修改用户角色（USER_ADMIN 不可分配 SUPER_ADMIN，也不可修改已有 SUPER_ADMIN 的角色状态） |
+| POST | `/api/v1/admin/users/invitations` | 单独生成注册链接。重新生成会使旧链接失效 |
+| POST | `/api/v1/admin/users/invitations/preview` | 只读预览。按输入顺序返回可邀请、已有账号、待审批、已禁用、已邀请、重复及无效邮箱 |
+| POST | `/api/v1/admin/users/invitations/batch` | 逐行复核后生成邀请。仅新生成的行返回 token 和过期时间。重复提交不会替换有效链接 |
+| GET | `/api/v1/admin/users/{id}/offboarding` | 返回名下技能数、负责的团队空间数、待审事项数和未到期转交数。仅提供数量，不变更归属 |
 | POST | `/api/v1/admin/users/{id}/approve` | 审批待准入用户 |
 | POST | `/api/v1/admin/users/{id}/disable` | 封禁用户 |
 | POST | `/api/v1/admin/users/{id}/enable` | 解封用户 |
+
+批量邀请的两个接口均接收 `{"emails":["alex@example.com"]}`，每批 1 至 100 行。以去除首尾空白、转小写后的地址去重。预览无写入，提交时仅处理可邀请的地址。每个地址单独提交，`CREATED` 表示已生成一次性链接，`FAILED` 可单行重试。链接有效期 24 小时，需由管理员单独分发。清单和凭证不得记入日志。
+
+禁用预览中的待审事项包含本人提交的审核、提升和撤销提升、加入空间申请，以及等待本人同意的贡献。转交统计包含本人发起、持有或接收的在途技能及空间转交。预览不含一般管理员可能有权处理的整个审核队列。
+
+### 默认团队与离职交接（v1.7.0）
+
+仅限超级管理员的浏览器会话。写请求需 CSRF 校验。
+
+| 方法 | 路径 | 说明 |
+|------|------|------|
+| GET | `/api/v1/admin/namespaces/{slug}/default-team` | 查看默认团队状态、可补加人数、可撤销人数和范围指纹。仅高级模式的正常团队 |
+| PUT | `/api/v1/admin/namespaces/{slug}/default-team` | 提交 `action`（`ENABLE`、`BACKFILL` 或 `DISABLE`）和 `fingerprint`。范围变化返回 409 |
+| GET | `/api/v1/admin/users/{id}/offboarding/items?page=0` | 超级管理员会话查看禁用影响明细，每页 10 项 |
+| GET | `/api/v1/admin/users/{id}/handover?page=0` | 已禁用账号名下的技能与团队空间。页码从 0 开始，每页 50 项 |
+| POST | `/api/v1/admin/users/{id}/handover` | 提交 `recipientId`、`reason` 和 1–50 个 `items`（`kind` 取 `SPACE` 或 `SKILL`，`id` 为资源 ID）。去重后逐项返回 `requestId` 或 `error` |
+
+负责人通过 `POST /api/v1/namespaces/{slug}/transfer-ownership`、超级管理员通过 `POST /api/v1/admin/namespaces/{slug}/transfer-ownership` 发起。两者都要接收人确认后才变更归属。后台入口保留消息响应，成功表示已发起。禁用账号使用 `handover`。
+
+离职交接成功申请沿用技能和空间转交的确认接口，过期、撤回、拒绝不转移归属。停用前的统计接口仍仅提供汇总。
 
 ### 审计（需 AUDITOR / SUPER_ADMIN）
 
@@ -667,3 +691,48 @@ Parts:
 通过身份和权限校验后，兼容接口的删除与恢复请求（`DELETE /api/v1/skills/{canonicalSlug}`、`POST /api/v1/skills/{canonicalSlug}/undelete`）返回 HTTP 501。技能生命周期操作请使用 Luma 的管理入口。客户端须保留原记录并展示服务端提示。
 
 读取技能详情时，只有当前公开版本已发布且各项有效扫描均已完成并通过，才返回 `clean`。尚无扫描依据或仍在处理中时返回 `pending`。扫描执行失败时返回 `blocked` 和原因 `scan_failed`，不标记为已检出恶意内容。
+
+## v1.7.0 运营接口增量
+
+- Web 和 CLI 发布分别使用 `POST /api/web/skills/{namespace}/publish` 和 `POST /api/cli/v1/skills/{namespace}/publish`。可选表单字段 `changelog` 最多 2000 字符。服务端自动附加可比基准的文件变更。详情仍读版本的 `changelog`。
+- `GET /api/v1/reviews` 支持 `originType=USER|GITHUB_SYNC`、`groupByOrigin=true` 和 `scanStatus=PASSED|BLOCKED|WAITING|FAILED`。扫描筛选仅匹配技能版本的最新有效 SKILL_SCANNER 记录。无结果归入等待，版本明确标记扫描失败时归入失败。
+- 超级管理员访问 `GET /api/v1/admin/alerts` 和对应的 `/{category}` 明细。新增 `INACTIVE_OWNER` 和 `OVERDUE_HANDOVER`，两项按资源计数，允许重合。
+- 注册校验入口 `auth-register-check` 默认每 300 秒 200 次。有效邀请按链接独立使用 `auth-register-invite` 额度，其他请求沿用 `auth-register`。429 的 `Retry-After` 为保守重试秒数。
+
+## 网页技能检索（1.7.0）
+
+`GET /api/web/skills` 新增可选参数 `mode=auto|keyword`。省略时保留现有调用契约。显式传入时，`q` 最长 240 个字符，非空查询默认按相关性排序，页码从 0 开始，单页最多 100 条。非法模式或超长请求返回 400。空间、来源、标签和当前访问权限共同限制结果。
+
+显式模式返回分页数据及 `discovery`。其中 `mode` 为 `keyword`、`semantic` 或 `fallback`，`provider` 为可选模型名，`terms` 为匹配词，`semanticSkillIds` 和 `declarations` 只含本页技能。使用声明前须核对 skillId 和 versionId。详情见[搜索架构](04-search-architecture.md#54-网页搜索)。
+
+## 草稿和升级预览（1.7.0）
+
+`GET /api/cli/v1/skills/{namespace}/{slug}/resolve` 可选返回当前解析版本的 `changelog`。客户端自行保存安装位置和基线，选择编号只在本地计算与复核。服务端不接收本地目录或库存。
+
+创作接口沿用 `/api/web/authoring` 与 `/api/v1/authoring` 两个前缀。读取和导出仍要求作者身份或超级管理员权限，恢复时再次检查空间和成员资格。
+
+| 方法 | 相对路径 | 行为 |
+| --- | --- | --- |
+| GET | `/drafts/{id}/history` | 按修订号倒序列出历史，不含当前修订 |
+| GET | `/drafts/{id}/history/{n}` | 读取指定修订的文件清单、类型、大小和 SHA-256 |
+| GET | `/drafts/{id}/history/{n}/content?path=...` | 只读取清单内文件，内容校验后按 text 或 base64 返回 |
+| POST | `/drafts/{id}/history/{n}/restore?name=...` | 在原空间创建独立副本，保留原文件中的技能标识，副本从修订 1 开始，须重新校验 |
+| POST | `/drafts/{id}/package?revision=...` | 按指定的当前修订导出 ZIP，校验未通过或修订已变化返回冲突。不会自动发布 |
+
+修改时继续传 `expectedRevision`。V134 在内容变化时保留前一版文件清单，引用当前草稿内按摘要保存的对象。无变化不新增修订。删除整份草稿后清理该草稿的当前和历史对象，已恢复的副本独立保留。历史对象占用存储直到草稿删除。
+
+## 反馈与统计（1.7.0）
+
+| 接口 | 行为 |
+| --- | --- |
+| GET /api/web/feedback | 已登录，scope 为 skill、received 或 submitted，后端按当前版本和权限过滤。page 从 0 开始，size 为 1 到 100 |
+| POST /api/web/feedback | 绑定技能 ID 和已发布版本 ID。标题最多 120 字，正文最多 4000 字 |
+| GET /api/web/feedback/{id} | 当前有权访问的反馈及处理记录 |
+| POST /api/web/feedback/{id} | REPLY、START、RESOLVE、CLOSE、REOPEN、SUPPORT、UNSUPPORT。关闭须提供原因，解决时可选同技能已发布的修复版本 |
+| GET /api/web/feedback/pending-count | 当前所有者未解决数 |
+| GET /api/web/usage | scope 为 mine、获授权的空间 ID 或平台管理范围 all。days 限 7、30、90，skill 可选。无搜索字段 |
+| GET /api/web/usage/search | 仅 SKILL_ADMIN 和 SUPER_ADMIN，固定全站 |
+| PUT /api/web/usage/search/terms | 仅 SUPER_ADMIN，enabled 为布尔值 |
+| POST /api/cli/v1/install-receipts | 对应实例的 skill:read 凭证。eventId 为去重 UUID，versionId 是当前可分发版本。属于客户端自报，无执行证明 |
+
+网页主动搜索用 X-Search-Intent 传递一次性 UUID。仅首批非空查询参与计数，按事件 ID 在明细保留期内去重。下载按服务端准备事件计数。统计表不存原始查询、客户端路径或文件。

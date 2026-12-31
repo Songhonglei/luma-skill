@@ -45,6 +45,21 @@ class SkillSearchControllerTest {
     private SkillLabelProjectionService skillLabelProjectionService;
 
     @Test
+    void automaticDiscoveryPreservesScopeAndEvidence() throws Exception {
+        var info = new com.iflytek.skillhub.search.SearchDiscovery("fallback", "local", List.of("minutes"), List.of(), List.of());
+        when(skillSearchAppService.discover(eq("meeting minutes"), eq("team"), eq("relevance"), eq(0), eq(100),
+                eq(List.of("office")), any(), any(), eq(SkillSearchSource.PLATFORM), eq(true)))
+                .thenReturn(new SkillSearchAppService.SearchResponse(List.of(), 0, 0, 100, info));
+        mockMvc.perform(get("/api/web/skills").param("q", "meeting minutes").param("mode", "auto")
+                        .param("namespace", "team").param("size", "101").param("include", "labels")
+                        .param("label", "office").param("source", "platform"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.discovery.mode").value("fallback"));
+        mockMvc.perform(get("/api/web/skills").param("mode", "unsupported")).andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/web/skills").param("mode", "auto").param("q", "a".repeat(241)))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void searchShouldUseUnifiedEnvelopeAndItemsField() throws Exception {
         when(skillSearchAppService.search(
                 eq("review"),

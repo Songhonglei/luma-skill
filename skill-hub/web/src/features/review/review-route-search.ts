@@ -11,6 +11,7 @@ export interface ReviewRouteSearch {
   status?: ReviewCenterStatus
   reviewKind?: ReviewCenterKind
   originType?: ReviewCenterOrigin
+  scanStatus?: string
   sortDirection?: 'ASC' | 'DESC'
   page?: number
   transfer?: number

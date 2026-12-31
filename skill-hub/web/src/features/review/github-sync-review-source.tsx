@@ -7,6 +7,7 @@ import { buildApiUrl, fetchText, WEB_API_PREFIX } from '@/api/client'
 import { canPreviewFile } from '@/features/skill/file-type-utils'
 import { useReviewFile } from './use-review-file'
 import { Card } from '@/shared/ui/card'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
 import { Button } from '@/shared/ui/button'
 
 const ReviewFileDiff = lazy(() => import('./review-file-diff'))
@@ -78,11 +79,20 @@ export function GithubSyncReviewDiff({ source, reviewId }: { source: GithubSyncR
           <div className="flex flex-wrap items-center gap-2 border-b bg-muted/20 px-3 py-2 text-xs">
             <Button data-analytics-id="review.file.previous" type="button" variant="outline" size="sm" className="h-7 w-7 p-0" aria-label={t('review.githubPreviousFile')}
               disabled={selectedIndex <= 0} onClick={() => selectFile(files[selectedIndex - 1].path)}><ChevronLeft className="h-3.5 w-3.5" /></Button>
-            <select data-analytics-id="review.file.select" aria-label={t('review.githubSelectFile')} value={selected.path}
-              onChange={(event) => selectFile(event.target.value)}
-              className="h-7 min-w-0 flex-1 rounded border border-border bg-background px-2 font-mono text-xs sm:max-w-xl">
-              {files.map((file) => <option key={file.path} value={file.path}>{t(`review.githubChange${file.changeType}`)} · {file.path}</option>)}
-            </select>
+            <Select value={selected.path} onValueChange={selectFile}>
+              <SelectTrigger aria-label={t('review.githubSelectFile')} title={selected.path}
+                className="h-8 min-w-0 flex-1 text-left font-mono text-xs sm:max-w-xl [&>span]:truncate">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent align="start" className="max-w-[min(36rem,var(--radix-select-content-available-width))]">
+                {files.map(file => (
+                  <SelectItem data-analytics-id="review.file.select" key={file.path} value={file.path}
+                    textValue={file.path} className="pr-3 font-mono text-xs [overflow-wrap:anywhere]">
+                    {t(`review.githubChange${file.changeType}`)} · {file.path}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
             <Button data-analytics-id="review.file.next" type="button" variant="outline" size="sm" className="h-7 w-7 p-0" aria-label={t('review.githubNextFile')}
               disabled={selectedIndex >= files.length - 1} onClick={() => selectFile(files[selectedIndex + 1].path)}><ChevronRight className="h-3.5 w-3.5" /></Button>
             <span className="text-muted-foreground">{selectedIndex + 1}/{files.length}</span>

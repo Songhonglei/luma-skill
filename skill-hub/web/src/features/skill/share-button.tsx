@@ -1,3 +1,4 @@
+import { skillLabel } from '@/shared/lib/skill-label'
 import { useTranslation } from 'react-i18next'
 import { Share2 } from 'lucide-react'
 import { copyToClipboard } from '@/shared/lib/clipboard'
@@ -22,7 +23,7 @@ export function buildShareText(
   t: (key: string) => string,
 ): string {
   const skillUrl = `${baseUrl}/space/${namespace}/${encodeURIComponent(slug)}`
-  const displayName = namespace === 'global' ? slug : `${namespace}/${slug}`
+  const displayName = skillLabel(namespace, slug)
   const fullDesc = description || t('skillDetail.share.defaultDescription')
 
   return `${displayName}\n${fullDesc}\n${skillUrl}`

@@ -151,6 +151,11 @@ public class NamespaceMemberService {
 
     @Transactional
     public void transferOwnership(Long namespaceId, String currentOwnerId, String newOwnerId) {
+        transferOwnership(namespaceId, currentOwnerId, newOwnerId, currentOwnerId);
+    }
+
+    @Transactional
+    void transferOwnership(Long namespaceId, String currentOwnerId, String newOwnerId, String requester) {
         requireTeamMutation();
         if (currentOwnerId.compareTo(newOwnerId) <= 0) {
             userAccountRepository.findLockedById(currentOwnerId);
@@ -175,7 +180,7 @@ public class NamespaceMemberService {
         NamespaceMember newOwner = namespaceMemberRepository.findByNamespaceIdAndUserId(namespaceId, newOwnerId)
                 .orElseThrow(() -> new DomainBadRequestException("error.namespace.owner.new.notFound"));
 
-        revokeForEligibilityLoss(newOwner, currentOwnerId, REASON_ROLE_CHANGED);
+        revokeForEligibilityLoss(newOwner, requester, REASON_ROLE_CHANGED);
         currentOwner.setRole(NamespaceRole.ADMIN);
         newOwner.setRole(NamespaceRole.OWNER);
 

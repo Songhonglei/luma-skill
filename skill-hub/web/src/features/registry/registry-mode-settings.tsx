@@ -1,3 +1,4 @@
+import { skillLabel } from '@/shared/lib/skill-label'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -91,7 +92,7 @@ export function RegistryModeSettings() {
                   <summary className="cursor-pointer">{t('registry.affected', { skills: impact.skills.length, suites: impact.suites.length })}</summary>
                   <ul className="mt-2 max-h-48 space-y-1 overflow-auto">
                     {impact.skills.map(skill => (
-                      <li key={skill.skillId}><code>{skill.namespace}/{skill.slug} · {skill.version}</code>
+                      <li key={skill.skillId}><code>{skillLabel(skill.namespace, skill.slug)} · {skill.version}</code>
                         {!skill.eligible && <span className="ms-2 text-muted-foreground">{t(`registry.reason.${skill.reason}`)}</span>}
                       </li>
                     ))}

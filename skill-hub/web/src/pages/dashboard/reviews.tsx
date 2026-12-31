@@ -1,7 +1,8 @@
+import { skillLabel } from '@/shared/lib/skill-label'
 import { SkillTransferPanel } from '@/features/skill-transfer/skill-transfer-panel'
 import { RegistryContributionWork } from '@/features/registry/registry-actions'
 import { useQueryClient } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { Eye } from 'lucide-react'
 import { useBatchReview, isBatchReviewTask } from '@/features/review/batch-review'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
@@ -44,36 +45,41 @@ export function ReviewsPage() {
   const { hasRole, user } = useAuth()
   const namespacesQuery = useMyNamespaces()
   const namespaces = namespacesQuery.data ?? []
-  const routeFilters = { ...parseReviewCenterFilters(search), originType: 'ALL' as const }
+  const routeFilters = parseReviewCenterFilters(search)
+  const canFilterQueue = hasRole('SKILL_ADMIN') || hasRole('SUPER_ADMIN') ||
+    namespaces.some(ns => ns.type === 'TEAM' && canManageNamespaceReviews(ns.currentUserRole))
+  if (!canFilterQueue || routeFilters.reviewKind.endsWith('_TRANSFER')) routeFilters.originType = 'ALL'
+  if (!canFilterQueue || !['ALL', 'FIRST_PUBLISH', 'VERSION_UPDATE'].includes(routeFilters.reviewKind)) routeFilters.scanStatus = 'ALL'
   const [applied, setApplied] = useState<ReviewCenterFilters>(routeFilters)
   const [page, setPage] = useState(search.page ?? 0)
-  const { q: routeQ, status: routeStatus, namespace: routeNamespace, reviewKind: routeKind, originType: routeOrigin, sortDirection: routeSort } = routeFilters
+  const { q: routeQ, status: routeStatus, namespace: routeNamespace, reviewKind: routeKind, originType: routeOrigin, scanStatus: routeScan, sortDirection: routeSort } = routeFilters
   const routePage = search.page ?? 0
   const batch = useBatchReview(JSON.stringify([user?.userId, routeFilters, search.snapshotId, search.reviewView, search.memberQ]))
 
   useEffect(() => {
-    const next = { q: routeQ, status: routeStatus, namespace: routeNamespace, reviewKind: routeKind, originType: routeOrigin, sortDirection: routeSort }
+    const next = { q: routeQ, status: routeStatus, namespace: routeNamespace, reviewKind: routeKind, originType: routeOrigin, scanStatus: routeScan, sortDirection: routeSort }
     setApplied(next)
     setPage(routePage)
-  }, [routeQ, routeStatus, routeNamespace, routeKind, routeOrigin, routeSort, routePage])
+  }, [routeQ, routeStatus, routeNamespace, routeKind, routeOrigin, routeScan, routeSort, routePage])
 
-  const isSkillAdmin = hasRole('SKILL_ADMIN') || hasRole('SUPER_ADMIN')
   const isUserAdmin = hasRole('USER_ADMIN') || hasRole('SUPER_ADMIN')
-  const managedNamespaces = namespaces.filter((namespace) => namespace.type === 'TEAM' && canManageNamespaceReviews(namespace.currentUserRole))
-  const canReviewSkills = isSkillAdmin || managedNamespaces.length > 0
+  const canReviewSkills = canFilterQueue
   const profileMode = isUserAdmin && search.type === 'profile' && !search.transfer && !search.namespaceTransfer
   const skillTransferOnly = applied.reviewKind === 'SKILL_TRANSFER'
   const namespaceTransferOnly = applied.reviewKind === 'NAMESPACE_TRANSFER'
   const transferOnly = skillTransferOnly || namespaceTransferOnly
-  const showTransfers = skillTransferOnly || applied.reviewKind === 'ALL'
-  const showNamespaceTransfers = namespaceTransferOnly || applied.reviewKind === 'ALL'
+  const unfilteredSource = applied.originType === 'ALL' && applied.scanStatus === 'ALL'
+  const showTransfers = skillTransferOnly || (unfilteredSource && applied.reviewKind === 'ALL')
+  const showNamespaceTransfers = namespaceTransferOnly || (unfilteredSource && applied.reviewKind === 'ALL')
   const scopes = useReviewScopes(canReviewSkills && !profileMode)
   const scope = scopes.data?.find((item) => item.slug === applied.namespace)
   const scopePending = !scopes.data || (applied.namespace !== 'ALL' && !scope)
   const canQuery = canReviewSkills && !profileMode && !transferOnly && !scopePending
   const query = useReviewList(applied.status, applied.namespace === 'ALL' ? undefined : scope?.id,
     page, PAGE_SIZE, applied.sortDirection, canQuery,
-    { q: applied.q.trim(), reviewKind: applied.reviewKind, originType: applied.originType })
+    { q: applied.q.trim(), reviewKind: applied.reviewKind,
+      ...(applied.originType === 'GROUPED' ? { groupByOrigin: true } : { originType: applied.originType }),
+      ...(applied.scanStatus === 'ALL' ? {} : { scanStatus: applied.scanStatus }) })
   const options = [...new Map([...namespaces, ...(scopes.data ?? [])]
     .map(item => [item.slug, { value: item.slug, label: item.displayName || item.slug }])).values()]
   const selectedPersonalScope = applied.namespace !== 'ALL' && namespaces.some(item => item.slug === applied.namespace) && !scope
@@ -116,7 +122,7 @@ export function ReviewsPage() {
       <SkillAvatar name={name} seed={`${review.namespace}/${slug}`} size="h-8 w-8 text-xs" />
       <div className="min-w-0">
         <p className="break-words text-sm font-semibold">{name || t('reviewCenter.unknownObject')}</p>
-        <p className="mt-1 break-all text-xs text-muted-foreground">@{review.namespace}/{slug}</p>
+        <p className="mt-1 break-all text-xs text-muted-foreground">{review.subjectType === 'SUITE_VERSION' ? `@${review.namespace}/${slug}` : skillLabel(review.namespace, slug)}</p>
         <p className="mt-1 break-words text-xs text-muted-foreground">{t(review.subjectType === 'SUITE_VERSION' ? 'suite.resourceTypeSuite' : 'suite.resourceTypeSkill')}{review.version ? ` · ${review.version}` : ''}</p>
       </div>
     </div>
@@ -138,7 +144,7 @@ export function ReviewsPage() {
       {(showNamespaceTransfers || search.namespaceTransfer) && <SkillTransferPanel space view="INCOMING" selectedId={search.namespaceTransfer}
         filters={{ q: applied.q, status: applied.status, namespace: applied.namespace }}
         fallback={namespaceTransferOnly || !showSkillQueue ? <Card><EmptyState title={t('namespaceTransfer.empty')} /></Card> : undefined} />}
-      {applied.reviewKind === 'ALL' && (applied.status === 'ALL' || applied.status === 'PENDING') &&
+      {unfilteredSource && applied.reviewKind === 'ALL' && (applied.status === 'ALL' || applied.status === 'PENDING') &&
         <RegistryContributionWork q={applied.q} namespace={applied.namespace} />}
       {showSkillQueue && scopes.isError && <div role="alert" className="flex flex-wrap items-center gap-3 text-sm"><p className="text-destructive">{t('reviewCenter.scopeFailed')}</p><Button type="button" size="sm" variant="outline" onClick={() => void scopes.refetch()}>{t('reviewCenter.retry')}</Button></div>}
       {batch.dialogs}
@@ -172,8 +178,10 @@ export function ReviewsPage() {
                       onChange={() => batch.selectPage(query.data.items)}
                     />
                   }>
-                    {query.data.items.map(review => (
-                      <ReviewListRow key={review.id}
+                    {query.data.items.map((review, index, rows) => <Fragment key={review.id}>
+                      {applied.originType === 'GROUPED' && (!index || rows[index - 1].originType !== review.originType) &&
+                        <tr><th colSpan={5} className="bg-muted/50 px-3 py-2 text-left text-xs">{t(`reviewCenter.origin.${review.originType || 'USER'}`)}</th></tr>}
+                      <ReviewListRow
                         selected={batch.selected.some(item => item.id === review.id)}
                         selection={batch.checkbox(review)}
                         matter={renderMatter(review)}
@@ -185,7 +193,7 @@ export function ReviewsPage() {
                         content={<>
                           {renderObject(review)}
                           {review.summary && <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{review.summary}</p>}
-                          <p className="mt-1 text-xs text-muted-foreground">{t(`reviewCenter.origin.${review.originType || 'USER'}`)}</p>
+                          {applied.originType === 'ALL' && <p className="mt-1 text-xs text-muted-foreground">{t(`reviewCenter.origin.${review.originType || 'USER'}`)}</p>}
                           {review.decisionMethod && <p className="mt-1 text-xs text-muted-foreground">
                             {t(`review.decisionMethod.${review.decisionMethod}`)}
                           </p>}
@@ -195,7 +203,7 @@ export function ReviewsPage() {
                           <Eye className="h-4 w-4" />
                         </Button>}
                       />
-                    ))}
+                    </Fragment>)}
                   </ReviewList>
                   <div className="flex flex-wrap items-center justify-between gap-x-3 border-t px-4 pt-2 text-xs text-muted-foreground sm:pt-0"><p>{t('reviewCenter.pageSummary', { total: query.data.totalElements, page: page + 1 })}</p><Pagination analyticsId="review.list.paginate" page={page} totalPages={Math.max(query.data.totalPages, 1)} onPageChange={nextPage => apply(applied, nextPage)} /></div>
                 </>}

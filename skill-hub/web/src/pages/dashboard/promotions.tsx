@@ -1,3 +1,4 @@
+import { skillLabel } from '@/shared/lib/skill-label'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useApprovePromotion, usePromotionList, useRejectPromotion } from '@/features/promotion/use-promotion-list'
@@ -48,7 +49,7 @@ function formatUserName(displayName: string | null | undefined, userId: string |
 }
 
 function sourceCoordinate(item: PromotionTask) {
-  return `@${item.sourceNamespace}/${item.sourceSkillSlug}`
+  return skillLabel(item.sourceNamespace, item.sourceSkillSlug)
 }
 
 function promotionCoordinate(item: PromotionTask) {
@@ -233,7 +234,7 @@ function PendingRevocationList() {
         <Card key={item.id} className="space-y-3 p-5">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
-              <p className="font-semibold text-foreground">@global/{item.skillSlug}</p>
+              <p className="font-semibold text-foreground">{skillLabel('global', item.skillSlug)}</p>
               <p className="text-sm text-muted-foreground">{t('promotions.revocationIds', { source: item.sourceSkillId, target: item.targetSkillId })}</p>
             </div>
             <span className="text-sm text-muted-foreground">{formatLocalDateTime(item.submittedAt, i18n.language)}</span>
@@ -283,7 +284,7 @@ function RevocationHistoryList() {
       {data.items.map((item) => (
         <Card key={item.id} className="space-y-2 p-5 text-sm">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="font-semibold text-foreground">@global/{item.skillSlug}</p>
+            <p className="font-semibold text-foreground">{skillLabel('global', item.skillSlug)}</p>
             <span className="text-muted-foreground">{item.reviewedAt ? formatLocalDateTime(item.reviewedAt, i18n.language) : t('promotions.emptyValue')}</span>
           </div>
           <p className="text-muted-foreground">{t(`promotions.revocationStatus.${item.status}`)} · {t('promotions.revocationIds', { source: item.sourceSkillId, target: item.targetSkillId })}</p>

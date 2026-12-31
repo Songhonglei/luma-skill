@@ -1,3 +1,4 @@
+import { skillLabel } from '@/shared/lib/skill-label'
 import { SkillTransferDialog } from '@/features/skill-transfer/skill-transfer-dialog'
 import { ContributeButton } from '@/features/registry/registry-actions'
 import { isSingleSpace, useRegistryMode } from '@/features/registry/registry-mode'
@@ -39,6 +40,7 @@ import { isSkillDetailQueriesEnabled } from './skill-detail-query'
 import { RatingInput } from '@/features/social/rating-input'
 import { StarButton } from '@/features/social/star-button'
 import { SubscribeButton } from '@/features/social/subscribe-button'
+import { CommunityTabs } from '@/features/feedback/feedback'
 import { SkillReviews } from '@/features/social/skill-reviews'
 import { useAuth } from '@/features/auth/use-auth'
 import { useMyNamespaces } from '@/shared/hooks/use-namespace-queries'
@@ -987,7 +989,7 @@ export function SkillDetailPage() {
                 </div>
               </div>
               <div className="mt-2 flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs">
-                <code className="min-w-0 break-all text-muted-foreground">{isSingleSpace(registryMode) ? skill.slug : `@${skill.namespace}/${skill.slug}`}</code>
+                <code className="min-w-0 break-all text-muted-foreground">{isSingleSpace(registryMode) ? skill.slug : skillLabel(skill.namespace, skill.slug)}</code>
                 {skill.status && skill.status !== 'ACTIVE' && (
                   <span className={cn(
                     'badge-soft',
@@ -1357,7 +1359,7 @@ export function SkillDetailPage() {
                           </div>
                         </div>
                         {version.changelog && (
-                          <p className="col-span-full min-w-0 break-words text-sm leading-relaxed text-muted-foreground [overflow-wrap:anywhere]">{version.changelog}</p>
+                          <p className="col-span-full max-h-52 min-w-0 overflow-auto whitespace-pre-wrap break-words text-sm leading-relaxed text-muted-foreground [overflow-wrap:anywhere]">{version.changelog}</p>
                         )}
                         <ComplianceSnapshotPanel snapshot={version.complianceSnapshot} className="col-span-full" />
                       </div>
@@ -1369,10 +1371,17 @@ export function SkillDetailPage() {
               </Card>
             </TabsContent>
           </Tabs>
-          <DetailDisclosure title={t('skillDetail.community')} icon={MessageSquare} initiallyOpen>
-            {canInteract && !isFetchingSkill && <RatingInput skillId={skill.id} onRequireLogin={requireLogin} />}
-            <SkillReviews key={skill.id} skillId={skill.id} canInteract={canInteract} onRequireLogin={requireLogin} />
-          </DetailDisclosure>
+          {skill.visibility !== 'PRIVATE' && canInteract && publishedVersions.length > 0
+              ? <CommunityTabs key={skill.id} skillId={skill.id} versions={publishedVersions}
+                  version={selectedVersionEntry?.status === 'PUBLISHED' ? selectedVersionEntry.id : publishedVersions[0]?.id}
+                  signedIn={!!user} login={requireLogin}>
+                  {!isFetchingSkill && <RatingInput skillId={skill.id} onRequireLogin={requireLogin} />}
+                  <SkillReviews skillId={skill.id} canInteract={canInteract} onRequireLogin={requireLogin} />
+                </CommunityTabs>
+              : <DetailDisclosure title={t('skillDetail.community')} icon={MessageSquare} initiallyOpen>
+                  {canInteract && !isFetchingSkill && <RatingInput skillId={skill.id} onRequireLogin={requireLogin} />}
+                  <SkillReviews key={skill.id} skillId={skill.id} canInteract={canInteract} onRequireLogin={requireLogin} />
+                </DetailDisclosure>}
         </div>
 
         <aside aria-label={t('skillDetail.additionalInformation')} className="min-w-0 space-y-3 lg:pt-1">
@@ -1536,7 +1545,7 @@ export function SkillDetailPage() {
           className="w-[min(calc(100vw-2rem),42rem)] gap-3 p-4 sm:p-5">
           <DialogHeader>
             <DialogTitle>{t('skillDetail.management')}</DialogTitle>
-            <DialogDescription className="break-all pr-6">@{namespace}/{slug}</DialogDescription>
+            <DialogDescription className="break-all pr-6">{skillLabel(namespace, slug)}</DialogDescription>
           </DialogHeader>
           {canTakeDownAvatar && <SkillAvatarTakedown namespace={namespace} slug={slug} />}
           {canManageSecurityScan && securityAuditVersion?.status === 'SCAN_FAILED' && (
@@ -1577,7 +1586,7 @@ export function SkillDetailPage() {
                 </dl>
               )}
               {canStartTransfer && skill.ownerId && user && (
-                <SkillTransferDialog skillId={skill.id} coordinate={`@${namespace}/${slug}`} currentOwner={skill.ownerId}
+                <SkillTransferDialog skillId={skill.id} coordinate={skillLabel(namespace, slug)} currentOwner={skill.ownerId}
                   actor={user.userId} delegated={user.userId !== skill.ownerId} />
               )}
               {showPromotionManagement && (

@@ -125,6 +125,7 @@ public class CliSkillController extends BaseApiController {
             @PathVariable String namespace,
             @RequestPart("file") MultipartFile file,
             @RequestPart(value = "visibility", required = false) String visibility,
+            @RequestParam(value = "changelog", required = false) String changelog,
             @AuthenticationPrincipal PlatformPrincipal principal) throws IOException {
         List<PackageEntry> entries;
         try {
@@ -135,7 +136,7 @@ public class CliSkillController extends BaseApiController {
         var result = cliSkillAppService.publish(
                 namespace, entries, principal.userId(),
                 SkillVisibility.valueOf((visibility != null ? visibility : "PUBLIC").toUpperCase()),
-                principal.platformRoles(), principal.tokenCapabilities());
+                principal.platformRoles(), principal.tokenCapabilities(), changelog);
         return ok("response.success.published", result);
     }
 }

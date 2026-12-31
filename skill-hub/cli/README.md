@@ -36,6 +36,10 @@ skillhub publish ./my-skill --namespace myspace
 skillhub sync pull --namespace myspace
 ```
 
+## Release notes (v1.7.0)
+
+Use `skillhub publish ./my-skill --namespace myspace --changelog "Review the updated config"` to add release notes (up to 2,000 characters). The server appends a file summary when the previous published version is comparable. The notes belong to the submitted version. A dry run does not save them.
+
 ## Presentation metadata for published packages
 
 Add optional `metadata.short-description` (up to 200 characters) and `metadata.overview` (Markdown, up to 20,000 characters) to `SKILL.md` frontmatter. The former is the card/search summary; the latter is the detail-page overview. Neither changes the original required `description`, slug, or archive contents. If absent, summary uses `description` and the detail view uses README.md then SKILL.md. CLI publication reads these package keys directly; it does not need web-only multipart fields. Custom web values belong to version snapshots, not the package.
@@ -159,6 +163,9 @@ Logout only removes the token for the specified registry, preserving registry co
 ```bash
 # Keyword search
 skillhub search pdf
+
+# Luma v1.7.0. Extract terms locally and show matches in the slug or summary.
+skillhub search "Please help me summarize meeting notes" --task --json
 
 # Search with a one-off token
 skillhub search pdf --token sk_xxx
@@ -309,6 +316,21 @@ the published ZIP and is excluded when a managed directory is published again.
 
 ## ⬆️ Upgrade Installed Skills
 
+Use `--report-install` with direct install or upgrade to send a success receipt per committed installation. This requires a matching authenticated registry with skill:read. It is off by default. Only the event UUID and version ID are sent. A reporting failure does not change the install result.
+
+### Confirm individual targets (1.7.0)
+
+Preview up to 50 installed coordinates for one explicit registry. Use the same filters on both commands. Replace the address and both sample IDs with the reviewed values. Each repeated `--select` confirms a single Agent installation at its exact destination.
+
+```bash
+skillhub upgrade --all --registry https://skills.example.com --check --json
+skillhub upgrade --all --registry https://skills.example.com --select u-REVIEWED_ID_1 --select u-REVIEWED_ID_2
+```
+
+Check the current and proposed versions, changelog, local edits and destination. Older registries may omit release notes. A conflict returns exit 6 with the plan on stdout. Review other eligible rows individually. Confirmation rechecks the plan and refuses stale IDs. Never combine selection with `--force`. After a partial failure, check again and select the remaining targets. Unselected installations are untouched. No inventory is sent to the Web app.
+
+### Direct upgrade
+
 `upgrade` only operates on explicitly selected, SkillHub-managed local installations. It never
 installs a missing Skill and has no implicit upgrade-all mode.
 
@@ -400,7 +422,7 @@ skillhub suite remove @team/example-suite
 
 ### List Installed Skills
 
-Starting with CLI 0.3.5, `list --dir ./skills` resolves relative paths and respects directory boundaries. The command reads local records and files for the selected registry.
+Starting with CLI 0.4.0, `list --dir ./skills` resolves relative paths and respects directory boundaries. The command reads local records and files for the selected registry.
 
 | Status | Meaning |
 | --- | --- |
@@ -526,7 +548,7 @@ Update the Luma checkout and run `make cli-install build-cli` again.
 | `skillhub login [--no-open] [--token <token>] [--registry <url>] [--json]` | Log in with OAuth Device Flow or an API token |
 | `skillhub logout [--registry <url>] [--json]` | Remove token for specified registry |
 | `skillhub whoami [--registry <url>] [--token <token>] [--json]` | Validate current token and display user information |
-| `skillhub search <query> [--registry <url>] [--token <token>] [--limit <n>] [--json]` | Search published skills |
+| `skillhub search <query> [--task] [--registry <url>] [--token <token>] [--limit <n>] [--json]` | Search published skills |
 | `skillhub install <coordinate> [--scope <user\|project>] [--namespace <slug>] [--version <v>] [--agent <profile>] [--dir <path>] [--force] [--registry <url>] [--token <token>] [--json]` | Install a skill |
 | `skillhub upgrade <coordinate...> [--namespace <slug>] [--agent <profile>] [--dir <path>] [--registry <url>] [--check] [--force] [--json]` | Upgrade explicitly selected installed skills |
 | `skillhub list [--agent <profile>] [--dir <path>] [--registry <url>] [--json]` | List installed skills |

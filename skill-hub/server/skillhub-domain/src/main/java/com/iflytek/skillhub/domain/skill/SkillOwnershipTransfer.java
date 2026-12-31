@@ -30,6 +30,7 @@ public class SkillOwnershipTransfer {
     String originalOwnerId;
     String recipientId;
     boolean recovery;
+    boolean offboarding;
     boolean recipientVisible;
     String reason;
     @Enumerated(EnumType.STRING)

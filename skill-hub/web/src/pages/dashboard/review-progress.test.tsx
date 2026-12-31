@@ -77,7 +77,7 @@ describe('ReviewProgressPage', () => {
 
     expect(html).toContain('reviewProgress.title')
     expect(html).toContain('data-transfer-view="OUTGOING"')
-    expect(html).toContain('@team-a/demo-skill')
+    expect(html).toContain('demo-skill@team-a')
     expect(html).toContain('v1.2.0')
     expect(html).toContain('reviewCenter.columns.status')
     expect(html).toContain('reviewCenter.status.REJECTED</td>')

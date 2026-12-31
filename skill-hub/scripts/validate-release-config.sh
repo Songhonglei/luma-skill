@@ -351,6 +351,27 @@ validate_boolean SESSION_COOKIE_SECURE
 validate_boolean BOOTSTRAP_ADMIN_ENABLED
 validate_boolean SKILLHUB_TRUST_FORWARDED_PROTO
 validate_boolean SKILLHUB_BUILTIN_SKILLS_ENABLED
+validate_boolean SKILLHUB_SEARCH_DISCOVERY_ENABLED
+if [ "${SKILLHUB_SEARCH_DISCOVERY_ENABLED:-false}" = true ]; then
+  require_non_empty SKILLHUB_SEARCH_DISCOVERY_MODEL
+  require_non_empty SKILLHUB_SEARCH_DISCOVERY_ENDPOINT
+  case "${SKILLHUB_SEARCH_DISCOVERY_ENDPOINT:-}" in
+    *'@'*|*'?'*|*'#'*|*[[:space:]]*) error "SKILLHUB_SEARCH_DISCOVERY_ENDPOINT cannot include credentials, whitespace, query or fragment" ;;
+    *) validate_url SKILLHUB_SEARCH_DISCOVERY_ENDPOINT ;;
+  esac
+  search_timeout=${SKILLHUB_SEARCH_DISCOVERY_TIMEOUT_MS:-1500}
+  case "$search_timeout" in
+    *[!0-9]*|?????*) error "SKILLHUB_SEARCH_DISCOVERY_TIMEOUT_MS must be 100..5000" ;;
+    *) if [ "$search_timeout" -lt 100 ] || [ "$search_timeout" -gt 5000 ]; then
+         error "SKILLHUB_SEARCH_DISCOVERY_TIMEOUT_MS must be 100..5000"
+       fi ;;
+  esac
+  if ! printf '%s\n' "${SKILLHUB_SEARCH_DISCOVERY_THRESHOLD:-0.62}" | LC_ALL=C awk '
+    /^[0-9]+([.][0-9]+)?$/ && $0+0 > 0 && $0+0 <= 1 { valid=1 }
+    END { exit !valid }'; then
+    error "SKILLHUB_SEARCH_DISCOVERY_THRESHOLD must be greater than 0 and at most 1"
+  fi
+fi
 validate_boolean SKILLHUB_BUSINESS_LOGS_ENABLED
 case "${SKILLHUB_ACTUATOR_EXPOSURE_INCLUDE:-health,info}" in
   health,info|health,info,metrics,prometheus) ;;

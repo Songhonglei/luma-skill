@@ -123,9 +123,12 @@ public class DraftStructureValidator {
             var metadata = metadataParser.parse(skillMdContent);
             findings.addAll(complianceFindings(metadata.frontmatter(), entries));
         } catch (LocalizedDomainException exception) {
-            findings.add(frontmatterFinding(exception, skillMdContent, draftName));
+            FindingDraft problem = frontmatterFinding(exception, skillMdContent, draftName);
+            findings.add(new FindingDraft(problem.layer(), problem.ruleCode(), problem.severity(), problem.filePath(),
+                    DraftReferences.frontmatterLine(problem, skillMdContent), problem.message(), problem.suggestion()));
         }
 
+        findings.addAll(DraftReferences.check(entries, normalizedPaths));
         return new StructureReport(findings, true);
     }
 

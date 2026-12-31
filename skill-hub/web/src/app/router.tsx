@@ -305,13 +305,14 @@ const searchRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: 'search',
   component: SearchPage,
-  validateSearch: (search: Record<string, unknown>): { q: string; namespace?: string; label?: string; source?: 'all' | 'platform' | 'github'; sort: string; page: number; starredOnly: boolean } => {
+  validateSearch: (search: Record<string, unknown>): { q: string; mode?: 'keyword'; namespace?: string; label?: string; source?: 'all' | 'platform' | 'github'; sort: string; page: number; starredOnly: boolean } => {
     return {
       q: normalizeSearchQuery(typeof search.q === 'string' ? search.q : ''),
       namespace: typeof search.namespace === 'string' && search.namespace ? search.namespace.replace(/^@/, '') : undefined,
       label: typeof search.label === 'string' && search.label ? search.label : undefined,
+      mode: search.mode === 'keyword' ? 'keyword' : undefined,
       source: search.source === 'platform' || search.source === 'github' || search.source === 'all' ? search.source : undefined,
-      sort: (search.sort as string) || 'newest',
+      sort: (search.sort as string) || (typeof search.q === 'string' && search.q.trim() ? 'relevance' : 'newest'),
       page: Number(search.page) || 0,
       starredOnly: search.starredOnly === true || search.starredOnly === 'true',
     }
@@ -657,6 +658,23 @@ const dashboardPromotionsRoute = createRoute({
   component: PromotionsPage,
 })
 
+const feedbackRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: 'dashboard/feedback',
+  beforeLoad: requireAuth,
+  validateSearch: (search: Record<string, unknown>): { issue?: number } => ({
+    issue: Number.isSafeInteger(Number(search.issue)) && Number(search.issue) > 0 ? Number(search.issue) : undefined,
+  }),
+  component: createLazyRouteComponent(() => import('@/pages/dashboard/feedback'), 'FeedbackPage', dashboardRouteOptions),
+})
+
+const usageRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: 'dashboard/usage',
+  beforeLoad: requireAuth,
+  component: createLazyRouteComponent(() => import('@/pages/dashboard/usage'), 'UsagePage', dashboardRouteOptions),
+})
+
 const dashboardStarsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: 'dashboard/stars',
@@ -838,6 +856,8 @@ const routeTree = rootRoute.addChildren([
   dashboardReviewDetailRoute,
   dashboardPromotionsRoute,
   dashboardStarsRoute,
+  feedbackRoute,
+  usageRoute,
   dashboardSubscriptionsRoute,
   dashboardNotificationsRoute,
   notificationEmailBatchRoute,

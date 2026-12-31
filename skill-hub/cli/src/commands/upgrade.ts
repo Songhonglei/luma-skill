@@ -3,6 +3,8 @@ import { resolveToken } from '../services/registry-service'
 import { CliError } from '../shared/errors'
 import { EXIT } from '../shared/constants'
 import {
+  confirmUpgradeRows,
+  upgradeSelectionId,
   executeSkillUpgradePlan,
   planSkillUpgrades,
   type UpgradeExecutionResult,
@@ -10,11 +12,14 @@ import {
 } from '../services/upgrade-service'
 
 export interface UpgradeCommandOptions {
+  reportInstall?: boolean | undefined
   namespace?: string | undefined
   agent?: string[] | undefined
   dir?: string | undefined
   registry?: string | undefined
   token?: string | undefined
+  all?: boolean | undefined
+  select?: string[] | undefined
   check?: boolean | undefined
   force?: boolean | undefined
   json?: boolean | undefined
@@ -24,11 +29,18 @@ export async function upgradeCommand(coordinates: string[], options: UpgradeComm
   if (options.token && !options.registry?.trim()) {
     throw new CliError('Pass --registry with --token to limit the upgrade to one instance.', EXIT.usage)
   }
+  if (options.all && (!options.registry?.trim() || coordinates.length || (!options.check && !options.select?.length))) {
+    throw new CliError('Use --all with --registry and either --check or --select, without coordinates.', EXIT.usage)
+  }
+  if ((options.all && options.force) || (options.select && (options.check || options.force || !options.select.length))) {
+    throw new CliError('Cannot combine confirmation with --check or --force. Preview again without --force.', EXIT.usage)
+  }
   const credentials = new CredentialsStore()
   const tokenForRegistry = async (registry: string): Promise<string | undefined> =>
     resolveToken(options, process.env, registry, await credentials.getToken(registry))
 
-  const plan = await planSkillUpgrades({
+  const preview = await planSkillUpgrades({
+    all: options.all,
     coordinates,
     namespace: options.namespace,
     registry: options.registry,
@@ -37,6 +49,7 @@ export async function upgradeCommand(coordinates: string[], options: UpgradeComm
     force: Boolean(options.force),
     tokenForRegistry
   })
+  const plan = options.select ? confirmUpgradeRows(preview, options.select) : preview
   if (plan.blocked > 0) {
     const output = renderUpgradePlan(plan, {
       check: Boolean(options.check),
@@ -52,7 +65,7 @@ export async function upgradeCommand(coordinates: string[], options: UpgradeComm
   }
   if (options.check) return renderUpgradePlan(plan, { check: true, executed: false }, Boolean(options.json))
 
-  const result = await executeSkillUpgradePlan(plan, { tokenForRegistry })
+  const result = await executeSkillUpgradePlan(plan, { tokenForRegistry, reportInstall: Boolean(options.reportInstall) })
   const output = renderUpgradeResult(plan, result, Boolean(options.json))
   if (result.failed > 0) {
     process.stdout.write(`${output}\n`)
@@ -77,6 +90,8 @@ function renderUpgradePlan(
       items: plan.items.map(item => ({
         coordinate: item.coordinate,
         registry: item.registry,
+        selectionId: upgradeSelectionId(item),
+        changelog: item.resolved?.changelog,
         currentVersion: item.currentVersion,
         remoteVersion: item.remoteVersion,
         action: item.action === 'upgrade' && state.executed ? 'upgraded' : item.action,
@@ -94,7 +109,15 @@ function renderUpgradePlan(
       const action = item.action === 'upgrade' && state.executed ? 'upgraded' : item.action
       const versions = item.remoteVersion ? ` ${item.currentVersion} -> ${item.remoteVersion}` : ''
       const reason = item.reason ? ` (${item.reason})` : ''
-      return `${action.padEnd(10)} ${item.coordinate}${versions}  ${item.targets.map(target => target.dir).join(', ')}${reason}`
+      const id = upgradeSelectionId(item)
+      const notes = item.resolved?.changelog
+      return [
+        `${action.padEnd(10)} ${item.coordinate}${versions}  ${item.registry}${reason}`,
+        ...item.targets.map(target => `  ${target.agent} · ${target.dir}`),
+        ...(notes ? [`  Notes: ${notes.replace(/\p{Cc}/gu, ' ')}`] : []),
+        ...item.changedFiles.map(file => `  Modified: ${file}`),
+        ...(id ? [`  --select ${id}`] : [])
+      ].join('\n')
     })
   ].join('\n')
 }

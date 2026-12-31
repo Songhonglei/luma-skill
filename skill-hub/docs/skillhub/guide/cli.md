@@ -9,7 +9,7 @@ SkillHub CLI 是 SkillHub 的第一方命令行工具，用于搜索、安装、
 | 目标 | 命令 | 影响范围 |
 | --- | --- | --- |
 | 安装单个远端 Skill | install | 选定 Agent / scope / 自定义目录 |
-| 更新已安装单个技能 | upgrade | 显式选择的坐标及目标，不隐式升级全部 |
+| 更新已安装技能 | upgrade | 显式选择的坐标及目标，不隐式升级全部 |
 | 管理固定版本集合 | suite | 套装安装记录及成员来源 |
 | 同步团队创作工作区 | sync | 非 global 空间与工作区，不等于套装管理 |
 | 更新 CLI 程序本身 | update | 本机 CLI 安装，不更新技能 |
@@ -27,7 +27,7 @@ SkillHub CLI 是 SkillHub 的第一方命令行工具，用于搜索、安装、
 
 ## 安装
 
-从 [Luma Releases](https://github.com/Songhonglei/luma-skill/releases) 下载对应版本的 `luma-skillhub-cli-<tag>.tgz` 与 `SHA256SUMS`。核对归档 SHA-256 后用 `npm install --global ./luma-skillhub-cli-<tag>.tgz` 安装，再用 `skillhub version` 读回。Luma `v1.5.2` 随附 CLI `0.3.3`。
+从 [Luma Releases](https://github.com/Songhonglei/luma-skill/releases) 下载对应版本的 `luma-skillhub-cli-<tag>.tgz` 与 `SHA256SUMS`。核对归档 SHA-256 后用 `npm install --global ./luma-skillhub-cli-<tag>.tgz` 安装，再用 `skillhub version` 读回。Luma `v1.7.0` 随附 CLI `0.4.0`。
 
 在 Luma 源码的 `skill-hub` 目录执行。
 
@@ -139,6 +139,8 @@ skillhub logout --registry https://skillhub.example.com
 
 ## 搜索
 
+1.7.0另支持 `skillhub search "请帮我整理会议纪要" --task --json`。CLI 在本地提取最多 8 个关键词，向指定实例发送一次关键词查询。超过限制会要求缩短描述。此选项不调用语义模型。
+
 ```bash
 # 关键词搜索
 skillhub search pdf
@@ -153,6 +155,8 @@ skillhub search pdf --json
 输出格式：`namespace/slug  version  summary`
 
 ## 安装技能
+
+CLI 0.4.0 的 `install` 和 `upgrade` 可显式追加 `--report-install`，默认关闭。使用已登录且具备 `skill:read` 的实例凭证。每个成功写入并提交库存的目标发送一条回执，只包含随机事件编号和版本 ID，不发送安装路径、文件或设备名称。回执超时不会回滚安装。仅支持本节的直接安装与更新。
 
 安装坐标支持裸 slug（默认解析到 `global`）和三种等价的显式 namespace
 形式。显式坐标与 `--namespace` 同时出现时，两者必须一致。
@@ -293,11 +297,22 @@ skillhub sync diff --namespace team
 skillhub sync push --namespace team --all --dry-run
 ```
 
+## 预览并选择更新目标（1.7.0）
+
+每次预览一个指定实例，最多 50 个坐标。可追加 `--agent` 或 `--dir` 缩小范围。核对当前版本、可用版本、更新说明、本地修改和目录。旧服务可能不提供更新说明。下方地址和两个编号需替换为实际值，执行时保持筛选条件一致。
+
+```bash
+skillhub upgrade --all --registry https://skills.example.com --check --json
+skillhub upgrade --all --registry https://skills.example.com --select u-REVIEWED_ID_1 --select u-REVIEWED_ID_2
+```
+
+每个 `--select` 对应预览中一个安装位置的 `selectionId`，提交即确认。预览发现冲突时退出码为 6，完整计划仍输出到标准输出，可以单独选择其余可更新项。确认前会重新核对，编号失效时重新预览。选择模式禁止 `--force`。中途失败时已成功的项目保留，重新预览并选择剩余位置即可。库存始终留在客户端。
+
 ## 本地管理
 
 ### 查看已安装技能
 
-CLI 0.3.5 起，`list --dir ./skills` 按目录边界筛选，支持相对路径。命令只读本地库存和文件，按所选实例显示结果。
+CLI 0.4.0 起，`list --dir ./skills` 按目录边界筛选，支持相对路径。命令只读本地库存和文件，按所选实例显示结果。
 
 | 状态 | 含义 |
 | --- | --- |

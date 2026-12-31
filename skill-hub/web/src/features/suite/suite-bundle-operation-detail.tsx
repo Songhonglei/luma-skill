@@ -1,3 +1,4 @@
+import { skillLabelFromCoordinate } from '@/shared/lib/skill-label'
 import { useSiteName } from '@/shared/lib/product-brand'
 /* Hallmark · component: publishing task detail · genre: modern-minimal · tone: utilitarian · pre-emit critique: P5 H5 E5 S5 R5 V4 */
 import { useState } from 'react'
@@ -78,7 +79,7 @@ export function SuiteBundleOperationDetail({ operationId }: { operationId: strin
         && member.status !== 'CANCELLED')
   }) ?? []
   const affectedMemberNames = affectedMembers.slice(0, 3).map((member) => (
-    member.redacted ? t('suite.bundle.redactedMember') : member.coordinate
+    member.redacted ? t('suite.bundle.redactedMember') : skillLabelFromCoordinate(member.coordinate)
   ))
   const affectedMemberPositions = new Set(affectedMembers.map((member) => member.position))
   const demoOnlyOperation = (operation?.members ?? []).some((member) => (
@@ -253,7 +254,7 @@ export function SuiteBundleOperationDetail({ operationId }: { operationId: strin
               )}>
                 <div className="min-w-0">
                   <p className="break-all font-mono text-xs font-medium">
-                    {member.redacted ? t('suite.bundle.redactedMember') : member.coordinate}
+                    {member.redacted ? t('suite.bundle.redactedMember') : skillLabelFromCoordinate(member.coordinate)}
                   </p>
                   {!member.redacted && member.packagePath ? (
                     <p className="mt-1 break-all text-xs text-muted-foreground">

@@ -41,7 +41,8 @@ public class RedisSlidingWindowRateLimiter implements RateLimiter {
                 Collections.singletonList(key),
                 String.valueOf(now),
                 String.valueOf(windowMillis),
-                String.valueOf(limit)
+                String.valueOf(limit),
+                java.util.UUID.randomUUID().toString()
         );
 
         return result != null && result == 1L;

@@ -736,3 +736,39 @@ describe('upgrade command', () => {
     expect(registry.received.downloads).toBe(0)
   })
 })
+
+test('only confirms reviewed targets and skips conflicts without forcing local edits', async () => {
+  const env = await createTempHome()
+  const home = { HOME: env.home, USERPROFILE: env.home }
+  const skills = ['one', 'two', 'edited'].map(slug => ({
+    namespace: 'global', slug, version: '1.0.0', versionId: 1, changelog: 'First', ...makeSkill('# old')
+  }))
+  const registry = await startFakeRegistry({ skills })
+  registries.push(registry)
+  const dir = join(env.cwd, 'review')
+  await mkdir(dir)
+  const flags = ['--registry', registry.url, '--dir', dir, '--json']
+  for (const skill of skills) {
+    expect((await runCli(['install', '@global/' + skill.slug, ...flags], home)).exitCode).toBe(0)
+    Object.assign(skill, { version: '1.1.0', versionId: 2, changelog: 'Read me', ...makeSkill('# new') })
+  }
+  await writeFile(join(dir, 'edited', 'SKILL.md'), '# local')
+  const check = await runCli(['upgrade', '--all', '--check', ...flags], home)
+  expect(check.exitCode).toBe(6)
+  const rows = JSON.parse(check.stdout).items as Array<{ coordinate: string; selectionId?: string; changelog?: string }>
+  const id = (name: string) => rows.find(r => r.coordinate === '@global/' + name)?.selectionId
+  expect(id('edited')).toBeUndefined()
+  expect(rows[0]?.changelog).toBe('Read me')
+  const apply = ['upgrade', '--all', '--select', id('one')!, '--select', id('two')!, ...flags]
+  skills[0]!.version = '1.2.0'
+  expect((await runCli(apply, home)).exitCode).toBe(6)
+  expect(registry.received.downloads).toBe(3)
+  skills[0]!.version = '1.1.0'
+  const result = await runCli(apply, home)
+  expect(result.exitCode).toBe(0)
+  expect(JSON.parse(result.stdout).summary.upgraded).toBe(2)
+  expect(await readFile(join(dir, 'edited', 'SKILL.md'), 'utf-8')).toBe('# local')
+  expect((await runCli(apply, home)).exitCode).toBe(6)
+  expect((await runCli(['upgrade', '--all', ...flags], home)).exitCode).toBe(5)
+  expect((await runCli([...apply, '--force'], home)).exitCode).toBe(5)
+})

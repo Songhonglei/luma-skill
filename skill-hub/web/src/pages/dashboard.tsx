@@ -1,3 +1,4 @@
+import { FeedbackCount } from '@/features/feedback/feedback-count'
 import { avatarAssetUrl } from '@/shared/lib/avatar-asset-url'
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
@@ -10,7 +11,7 @@ import { reviewResubmitSearch } from '@/features/review/review-progress-actions'
 import { buttonVariants } from '@/shared/ui/button'
 import { DashboardPageHeader } from '@/shared/components/dashboard-page-header'
 import {
-  Star, Heart, Package, Boxes, Key, Flag, Globe,
+  MessageSquare, BarChart3, Star, Heart, Package, Boxes, Key, Flag, Globe,
   UserCog, Lock, Bell, Clock, ChevronDown, ChevronRight, Settings, Tags, ClipboardList, Users, BellRing,
 } from 'lucide-react'
 
@@ -55,6 +56,8 @@ export const SIDEBAR_GROUPS: SidebarGroup[] = [
       { key: 'namespaces', icon: Globe, label: 'sidebar.namespaces', to: '/dashboard/namespaces', analyticsId: 'namespace.list.open' },
       { key: 'stars', icon: Star, label: 'sidebar.stars', to: '/dashboard/stars', analyticsId: 'navigation.starred.open' },
       { key: 'subscriptions', icon: Heart, label: 'sidebar.subscriptions', to: '/dashboard/subscriptions', analyticsId: 'navigation.subscriptions.open' },
+      { key: 'feedback', icon: MessageSquare, label: 'feedback.title', to: '/dashboard/feedback' },
+      { key: 'usage', icon: BarChart3, label: 'usage.title', to: '/dashboard/usage' },
     ],
   },
   {
@@ -212,6 +215,7 @@ export function DashboardSidebar({
                     >
                       <Icon aria-hidden="true" className="h-4 w-4 shrink-0" />
                       <span className="min-w-0 break-words">{t(item.label)}</span>
+                      {item.key === 'feedback' && <FeedbackCount viewer={user?.userId} />}
                     </Link>
                   )
                 })}

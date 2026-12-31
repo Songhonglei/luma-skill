@@ -38,6 +38,7 @@ export interface SearchResponse {
 }
 
 export interface ResolveResponse {
+  changelog?: string
   namespace: string
   slug: string
   version: string
@@ -306,11 +307,13 @@ export class SkillHubClient {
     file: Blob,
     visibility: string,
     fileName = 'skill.zip',
-    rejectExistingVersion = false
+    rejectExistingVersion = false,
+    changelog?: string
   ): Promise<PublishResponse> {
     const formData = new FormData()
     formData.append('file', file, fileName)
     formData.append('visibility', visibility)
+    if (changelog?.trim()) formData.append('changelog', changelog.trim())
     if (rejectExistingVersion) formData.append('rejectExistingVersion', 'true')
     let response: Response
     try {

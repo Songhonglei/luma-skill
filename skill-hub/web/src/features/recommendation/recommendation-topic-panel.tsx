@@ -1,3 +1,4 @@
+import { skillLabel } from '@/shared/lib/skill-label'
 import { useLayoutEffect, useRef, type RefObject } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
@@ -15,7 +16,7 @@ function Collection({ skills, onSkillNavigate }: { skills: RecommendedSkill[]; o
   return <div className="recommendation-collection-list">{skills.map((skill, index) => {
     const version = skill.publishedVersion ?? skill.headlineVersion
     return <article key={skill.id} className="recommendation-collection-card" data-tone={recommendationTone(`${skill.namespace}/${skill.slug}`)} data-collection-skill={skill.id}>
-      <div className="recommendation-collection-identity"><SkillAvatar name={skill.displayName} url={skill.avatarUrl} seed={`${skill.namespace}/${skill.slug}`} size="h-12 w-12 text-2xl" /><div><h4>{skill.displayName}</h4><p>@{skill.namespace}{version && <span>v{version.version}</span>}</p></div><span className="recommendation-collection-index" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span></div>
+      <div className="recommendation-collection-identity"><SkillAvatar name={skill.displayName} url={skill.avatarUrl} seed={`${skill.namespace}/${skill.slug}`} size="h-12 w-12 text-2xl" /><div><h4>{skill.displayName}</h4><p>{skillLabel(skill.namespace, skill.slug)}{version && <span>v{version.version}</span>}</p></div><span className="recommendation-collection-index" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span></div>
       <div className="recommendation-collection-purpose"><span className="text-xs text-muted-foreground">{t('recommendations.skillPurpose')}</span><p>{skill.summary}</p>{skill.labels?.length ? <ul className="recommendation-skill-tags">{skill.labels.map(label => <li key={label.slug}>{label.displayName}</li>)}</ul> : null}<div className="recommendation-collection-actions"><span>{skill.ownerDisplayName && <><User aria-hidden="true" className="h-3.5 w-3.5" />{skill.ownerDisplayName}</>}</span><Link to="/space/$namespace/$slug" params={{ namespace: skill.namespace, slug: skill.slug }} onClick={onSkillNavigate}>{t('recommendations.viewSkill')}<ArrowRight aria-hidden="true" className="h-4 w-4" /></Link></div></div>
     </article>
   })}</div>

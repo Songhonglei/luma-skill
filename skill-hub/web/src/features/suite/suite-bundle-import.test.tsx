@@ -96,7 +96,7 @@ describe('SuiteBundleImport', () => {
     render(<SuiteBundleImport expectedMode="CREATE" />)
 
     fireEvent.click(screen.getByRole('button', { name: 'pick-zip' }))
-    await waitFor(() => expect(screen.getByText('@global/member')).not.toBeNull())
+    await waitFor(() => expect(screen.getByText('member@global')).not.toBeNull())
     expect(screen.getByText('suite.bundle.memberDirectory')).not.toBeNull()
     expect(mocks.preview.mutateAsync).toHaveBeenCalledTimes(1)
     expect(screen.getByRole('button', { name: 'suite.bundle.confirm' }).hasAttribute('disabled')).toBe(true)

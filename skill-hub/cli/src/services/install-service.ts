@@ -56,6 +56,7 @@ export interface InstallOptions {
 }
 
 export interface InstallResult {
+  versionId?: number
   installed: Array<{ agent: string; dir: string }>
   warnings?: string[]
   transactionWarnings?: InstallTransactionWarning[]
@@ -442,6 +443,7 @@ export async function installSkill(options: InstallOptions): Promise<InstallResu
     }
 
     return {
+      versionId: resolved.versionId,
       installed: staged.map(item => ({ agent: item.target.agent, dir: item.skillDir })),
       warnings,
       transactionWarnings

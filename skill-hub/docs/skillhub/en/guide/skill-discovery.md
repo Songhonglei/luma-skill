@@ -10,13 +10,15 @@ Public (`PUBLIC`) skills can be browsed anonymously. Searching namespace-only (`
 
 ## Search in the Web UI
 
-1. Use the homepage search box or open `/search`; enter a task keyword such as `pdf`.
-2. Restrict to a namespace with `@team pdf`, or browse it with `@team`. Replace `team` with a real namespace slug.
-3. Select a label to narrow results; select it again to clear it. The current Web selector allows one label at a time.
-4. Sort by relevance, downloads, or newest. The Web default is newest; rating is not a separate sort option.
-5. Open a card and inspect the coordinate, instructions, versions and files before installing.
+In v1.7.0 the Web UI displays a skill as `pdf-reader@global`. For exact search and CLI commands, use the full coordinate `@global/pdf-reader` from the copy button on the skill page.
 
-Query, namespace, label, sort and page are retained in the URL, so links can be shared and results revisited. Queries are limited to their first 50 characters; reduce a long task description to keywords.
+1. Enter a name, keyword, or exact coordinate such as `@global/pdf-reader`. An exact coordinate limits results to that skill. In advanced mode, enter `@team pdf` on the marketplace to restrict the search to a real space.
+2. Describe the task, for example “turn recordings into text”. Automatic search extracts keywords and uses site aliases. When enabled, semantic search also finds public skills by purpose. Space-only skills remain searchable by keywords.
+3. Select **Keywords only** to skip aliases and model calls. The input stays intact. A timeout shows a notice and keeps keyword results.
+4. Select a label to filter, or select it again to clear it. Sort by relevance, downloads or latest. Check the version, files and dependencies on the detail page. Examples and requirements come from the author.
+5. The URL preserves the query, space, label, sort and keyword override. Enter up to 240 characters. Keep credentials and confidential information out of searches.
+
+When enabled, the site sends public skill names, summaries and task descriptions to its configured model service. The site covers any costs. Follow team data policies even for a locally hosted model.
 
 ## Search only your stars
 

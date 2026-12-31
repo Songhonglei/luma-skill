@@ -198,7 +198,7 @@ class GithubOfficialBudgetIntegrationTest {
         long ns=jdbc.queryForObject("SELECT namespace_id FROM github_deep_discovery_config WHERE id",Long.class);
         UUID run=UUID.randomUUID(),task=UUID.randomUUID();
         jdbc.update("INSERT INTO github_sync_run(id,namespace_id,kind) VALUES (?,?,'DISCOVERY')",run,ns);
-        jdbc.update("INSERT INTO github_sync_task(id,run_id,namespace_id,kind,dedupe_key,snapshot_json,priority) VALUES (?,?,?,'DISCOVERY',?,?::jsonb,100000)",task,run,ns,task.toString(),"{\"entryType\":\"SEARCH_RULE\",\"ruleId\":\""+UUID.randomUUID()+"\"}");
+        jdbc.update("INSERT INTO github_sync_task(id,run_id,namespace_id,kind,due_at,dedupe_key,snapshot_json,priority) VALUES (?,?,?,'DISCOVERY',?,?,?::jsonb,100000)",task,run,ns,java.sql.Timestamp.from(Instant.now()),task.toString(),"{\"entryType\":\"SEARCH_RULE\",\"ruleId\":\""+UUID.randomUUID()+"\"}");
         return task;
     }
 

@@ -1079,6 +1079,13 @@ public class SkillPublishService {
         skillFileRepository.saveAll(skillFiles);
 
         // 11. Update version stats
+        if (!newSkill && skill.getLatestVersionId() != null && skill.getVisibility() == visibility) {
+            SkillVersion base = skillVersionRepository.findById(skill.getLatestVersionId()).orElse(null);
+            if (base != null && VersionChanges.comparable(base, visibility)) {
+                version.setChangelog(VersionChanges.files(base.getVersion(),
+                        skillFileRepository.findByVersionId(base.getId()), skillFiles));
+            }
+        }
         version.setFileCount(skillFiles.size());
         version.setTotalSize(totalSize);
         version.setBundleReady(true);

@@ -1,6 +1,7 @@
 package com.iflytek.skillhub.service;
 
 import com.iflytek.skillhub.domain.namespace.Namespace;
+import com.iflytek.skillhub.domain.namespace.NamespaceOwnershipTransferService;
 import com.iflytek.skillhub.domain.namespace.NamespaceAccessPolicy;
 import com.iflytek.skillhub.domain.namespace.NamespaceGovernanceService;
 import com.iflytek.skillhub.domain.namespace.NamespaceMember;
@@ -53,6 +54,7 @@ public class AdminNamespaceAppService {
     private final NamespaceMemberCandidateService namespaceMemberCandidateService;
     private final NamespaceAccessPolicy namespaceAccessPolicy;
     private final UserAccountRepository userAccountRepository;
+    private final NamespaceOwnershipTransferService transfers;
 
     public AdminNamespaceAppService(AdminNamespaceQueryRepository adminNamespaceQueryRepository,
                                     NamespaceService namespaceService,
@@ -62,7 +64,9 @@ public class AdminNamespaceAppService {
                                     NamespaceRepository namespaceRepository,
                                     NamespaceMemberCandidateService namespaceMemberCandidateService,
                                     NamespaceAccessPolicy namespaceAccessPolicy,
-                                    UserAccountRepository userAccountRepository) {
+                                    UserAccountRepository userAccountRepository,
+                                    NamespaceOwnershipTransferService transfers) {
+        this.transfers = transfers;
         this.adminNamespaceQueryRepository = adminNamespaceQueryRepository;
         this.namespaceService = namespaceService;
         this.namespaceGovernanceService = namespaceGovernanceService;
@@ -222,20 +226,8 @@ public class AdminNamespaceAppService {
         String oldOwnerId = namespaceMemberRepository.findByNamespaceIdAndRoleIn(namespaceId, List.of(NamespaceRole.OWNER))
                 .stream().findFirst().map(NamespaceMember::getUserId)
                 .orElseThrow(() -> new DomainBadRequestException("error.namespace.owner.current.notFound"));
-        Namespace namespace = lockedMutableTeamNamespace(slug, List.of(oldOwnerId, newOwnerId));
-        NamespaceMember currentOwner = namespaceMemberRepository.findByNamespaceIdAndRoleIn(namespace.getId(), List.of(NamespaceRole.OWNER))
-                .stream()
-                .findFirst()
-                .orElseThrow(() -> new DomainBadRequestException("error.namespace.owner.current.notFound"));
-        NamespaceMember newOwner = namespaceMemberRepository.findByNamespaceIdAndUserId(namespace.getId(), newOwnerId)
-                .orElseThrow(() -> new DomainBadRequestException("error.namespace.owner.new.notFound"));
-        namespaceMemberService.revokeForEligibilityLoss(newOwner, actorUserId,
-                NamespaceMemberService.REASON_ROLE_CHANGED);
-        currentOwner.setRole(NamespaceRole.ADMIN);
-        newOwner.setRole(NamespaceRole.OWNER);
-        namespaceMemberRepository.save(currentOwner);
-        namespaceMemberRepository.save(newOwner);
-        return new MessageResponse("Ownership transferred successfully");
+        transfers.submitByAdmin(namespaceId, actorUserId, oldOwnerId, newOwnerId);
+        return new MessageResponse("Ownership transfer requested");
     }
 
     @Transactional

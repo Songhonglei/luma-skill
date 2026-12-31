@@ -39,6 +39,18 @@ public class RequestLoggingFilter extends OncePerRequestFilter {
             return;
         }
 
+        // The asynchronous writer starts after this filter returns. Buffering would
+        // copy an empty body (or only the first bytes) and retain the whole ZIP.
+        if (uri.matches("/api/(web|v1)/authoring/drafts/[0-9]+/package")) {
+            long started = System.currentTimeMillis();
+            try {
+                filterChain.doFilter(request, response);
+            } finally {
+                logRequest(request, response, System.currentTimeMillis() - started);
+            }
+            return;
+        }
+
         ContentCachingRequestWrapper cachedRequest = new ContentCachingRequestWrapper(request);
         ContentCachingResponseWrapper cachedResponse = new ContentCachingResponseWrapper(response);
 
@@ -53,7 +65,7 @@ public class RequestLoggingFilter extends OncePerRequestFilter {
         }
     }
 
-    private void logRequest(ContentCachingRequestWrapper request, ContentCachingResponseWrapper response, long duration) {
+    private void logRequest(HttpServletRequest request, HttpServletResponse response, long duration) {
         String requestUri = request.getRequestURI();
         StringBuilder sb = new StringBuilder();
         sb.append(request.getMethod()).append(" ").append(requestUri);

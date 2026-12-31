@@ -1,6 +1,7 @@
 import { ConfigStore } from '../stores/config-store'
 import { CredentialsStore } from '../stores/credentials-store'
 import { resolveRegistry, resolveToken } from '../services/registry-service'
+import { reportInstallation } from '../services/install-receipt'
 import { installSkill } from '../services/install-service'
 import { resolveInstallTargets } from '../agents/resolver'
 import { CliError } from '../shared/errors'
@@ -11,6 +12,7 @@ import { computeStrictIsTTY } from '../shared/tty'
 export { computeStrictIsTTY } from '../shared/tty'
 
 export interface InstallCommandOptions {
+  reportInstall?: boolean | undefined
   namespace?: string | undefined
   version?: string | undefined
   agent?: string[] | undefined
@@ -109,17 +111,20 @@ export async function installCommand(
     force: Boolean(options.force)
   })
 
+  const receiptWarning = options.reportInstall
+    ? await reportInstallation(registry, token, result.versionId, result.installed.length) : undefined
+  const warnings = [...(result.warnings ?? []), ...(receiptWarning ? [receiptWarning] : [])]
   if (options.json) {
     return JSON.stringify({
       ok: true,
       namespace,
       slug,
       installed: result.installed,
-      ...(result.warnings?.length ? { warnings: result.warnings } : {})
+      ...(warnings.length ? { warnings } : {})
     })
   }
   return [
     ...result.installed.map(i => `Installed ${namespace}/${slug} -> ${i.dir} (${i.agent})`),
-    ...(result.warnings ?? []).map(warning => `Warning: ${warning}`)
+    ...warnings.map(warning => `Warning: ${warning}`)
   ].join('\n')
 }

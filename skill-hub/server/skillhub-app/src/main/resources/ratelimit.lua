@@ -17,7 +17,7 @@ local current = redis.call('ZCARD', key)
 
 if current < limit then
     -- Add current request
-    redis.call('ZADD', key, now, now)
+    redis.call('ZADD', key, now, ARGV[4])
     redis.call('EXPIRE', key, math.ceil(window / 1000))
     return 1
 else

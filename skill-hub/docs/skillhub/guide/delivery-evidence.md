@@ -8,7 +8,7 @@
 | --- | --- |
 | GitHub Actions | Web、Server、Python 客户端和 Compose 检查，以及本机安装、备份恢复和审核流程的端到端测试。 [CI 运行记录](https://github.com/Songhonglei/luma-skill/actions/workflows/skill-hub-checks.yml?query=branch%3Amain) |
 | 固定版本 | 自 `v1.5.5` 起，固定版提供轻量安装包、两份分架构离线包、同批 CLI 和 `SHA256SUMS`。发布说明列出源提交、构建记录和 Server、Web 两份 GHCR 镜像摘要。 [最新固定版制品](https://github.com/Songhonglei/luma-skill/releases/latest) |
-| PyPI | Python 客户端 `0.1.2` 提供 wheel 和源码包，要求 Python 3.10 及以上。公开下载的两个文件均与验收制品的 SHA-256 一致。 [PyPI 文件与哈希](https://pypi.org/project/luma-skill-hub-client/0.1.2/#files) · [发布变更](https://github.com/Songhonglei/luma-skill/pull/76) |
+| PyPI | Python 客户端 0.2.0 支持 v1.7.0 的搜索模式与发布更新说明，要求 Python 3.10 及以上。[wheel、源码包与哈希](https://pypi.org/project/luma-skill-hub-client/0.2.0/#files) |
 | 源码许可 | 应用源码采用 Apache-2.0。组件许可及上游归属随源码提供。 [许可证](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/LICENSE) · [来源与许可](https://github.com/Songhonglei/luma-skill/blob/main/skill-hub/UPSTREAM.md) |
 
 ## 独立验收

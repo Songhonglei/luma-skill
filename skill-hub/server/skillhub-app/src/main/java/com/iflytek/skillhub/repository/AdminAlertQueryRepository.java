@@ -80,6 +80,38 @@ public class AdminAlertQueryRepository {
               )
             """ + VISIBLE_SPACE;
 
+    // Only live ownerships count. A new assignment supersedes the previous expired request.
+    private static final String OWNERS = """
+            SELECT s.id, 'SKILL' AS subject_type, coalesce(s.display_name,s.slug) AS title,
+                   n.slug AS namespace, s.slug, u.id AS owner_id, u.display_name, u.updated_at AS inactive_since
+            FROM user_account u JOIN skill s ON s.owner_id=u.id JOIN namespace n ON n.id=s.namespace_id
+            WHERE u.status='DISABLED' AND NOT u.system_account AND n.type IN ('GLOBAL','TEAM')
+                AND n.status <> 'ARCHIVED' AND s.status <> 'ARCHIVED'
+            """ + VISIBLE_SPACE + """
+            UNION ALL
+            SELECT n.id, 'SPACE', n.display_name, n.slug, NULL, u.id, u.display_name, u.updated_at
+            FROM user_account u JOIN namespace_member m ON m.user_id=u.id AND m.role='OWNER'
+            JOIN namespace n ON n.id=m.namespace_id
+            WHERE u.status='DISABLED' AND NOT u.system_account AND n.type='TEAM' AND n.status <> 'ARCHIVED'
+            """ + VISIBLE_SPACE;
+
+    private static final String OVERDUE = """
+            SELECT o.*, last_request.expires_at
+            FROM affected o
+            JOIN LATERAL (
+                SELECT * FROM (
+                    SELECT t.id, t.expires_at, t.status, t.offboarding AS handover
+                    FROM skill_ownership_transfer t WHERE o.subject_type='SKILL' AND t.skill_id=o.id
+                        AND t.original_owner_id=o.owner_id
+                    UNION ALL
+                    SELECT t.id, t.expires_at, t.status, t.reason IS NOT NULL
+                    FROM namespace_ownership_transfer t WHERE o.subject_type='SPACE' AND t.namespace_id=o.id
+                        AND t.owner_id=o.owner_id
+                ) requests ORDER BY id DESC LIMIT 1
+            ) last_request ON last_request.handover AND last_request.expires_at <= CURRENT_TIMESTAMP
+                 AND last_request.status IN ('PENDING','AWAITING_RECIPIENT','EXPIRED')
+            """;
+
     private final JdbcTemplate jdbc;
     private final long timeoutMillis;
 
@@ -91,19 +123,37 @@ public class AdminAlertQueryRepository {
 
     public AdminAlertResponse.AdminAlertSummaryResponse summary() {
         return jdbc.queryForObject(PENDING + """
-                SELECT COUNT(*) FILTER (WHERE %s) AS older,
+                , affected AS (%s)
+                SELECT (SELECT COUNT(*) FROM affected) AS inactive,
+                    (SELECT COUNT(*) FROM (%s) late) AS overdue,
+                    COUNT(*) FILTER (WHERE %s) AS older,
                     COUNT(*) FILTER (WHERE %s) AS without_reviewer,
                     (SELECT COUNT(*) %s %s) AS failed,
                     (SELECT COUNT(*) %s) AS timed_out
                 FROM pending p
-                """.formatted(OVER_DAY, WITHOUT_REVIEWER, SCAN_FROM, FAILED_SCAN_FILTER, TIMED_OUT_SCANS),
+                """.formatted(OWNERS, OVERDUE, OVER_DAY, WITHOUT_REVIEWER, SCAN_FROM, FAILED_SCAN_FILTER, TIMED_OUT_SCANS),
                 (rs, row) -> new AdminAlertResponse.AdminAlertSummaryResponse(
                         rs.getLong("older"), rs.getLong("without_reviewer"), rs.getLong("failed"),
-                        rs.getLong("timed_out"), Math.ceilDiv(timeoutMillis, 1000L)), timeoutMillis);
+                        rs.getLong("timed_out"), Math.ceilDiv(timeoutMillis, 1000L),
+                        rs.getLong("inactive"), rs.getLong("overdue")), timeoutMillis);
     }
 
     public PageResponse<AdminAlertResponse> list(Category category, int page, int size) {
         long offset = (long) page * size;
+        if (category == Category.INACTIVE_OWNER || category == Category.OVERDUE_HANDOVER) {
+            boolean late = category == Category.OVERDUE_HANDOVER;
+            String from = "WITH affected AS (" + OWNERS + ") ";
+            String rows = late ? " FROM (" + OVERDUE + ") overdue" : " FROM affected";
+            long total = count(from + "SELECT COUNT(*)" + rows);
+            String time = late ? "expires_at" : "inactive_since";
+            List<AdminAlertResponse> details = offset >= total ? List.of() : jdbc.query(
+                    from + "SELECT *" + rows + " ORDER BY " + time + ", subject_type, id LIMIT ? OFFSET ?",
+                    (rs, i) -> new AdminAlertResponse(rs.getLong("id"), rs.getString("subject_type"),
+                            rs.getString("title"), rs.getString("namespace"), rs.getString("slug"), null,
+                            rs.getTimestamp(time).toInstant(), rs.getString("display_name"),
+                            ContactRole.SUPER_ADMIN, null, rs.getString("owner_id")), size, offset);
+            return new PageResponse<>(details, total, page, size);
+        }
         if (category == Category.SCAN_TIMEOUT) {
             long total = jdbc.queryForObject("SELECT COUNT(*) " + TIMED_OUT_SCANS, Long.class, timeoutMillis);
             return new PageResponse<>(offset >= total ? List.of() : timedOutScans(size, offset), total, page, size);
@@ -189,6 +239,6 @@ public class AdminAlertQueryRepository {
         return new AdminAlertResponse(rs.getLong("id"), rs.getString("subject_type"), rs.getString("title"),
                 rs.getString("namespace"), rs.getString("slug"), rs.getString("version"),
                 occurredAt == null ? null : occurredAt.toInstant(), rs.getString("submitter"),
-                ContactRole.valueOf(rs.getString("contact_role")), rs.getString("contact_name"));
+                ContactRole.valueOf(rs.getString("contact_role")), rs.getString("contact_name"), null);
     }
 }

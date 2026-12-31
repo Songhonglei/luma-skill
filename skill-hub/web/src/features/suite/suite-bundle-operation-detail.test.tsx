@@ -297,7 +297,7 @@ describe('SuiteBundleOperationDetail', () => {
     expect(screen.getByText('suite.bundle.problem.memberExecutionFailed.title')).not.toBeNull()
     expect(screen.getByText('suite.bundle.problem.memberExecutionFailed.description')).not.toBeNull()
     expect(screen.getByText('suite.bundle.problem.affectedMembersLabel')).not.toBeNull()
-    expect(screen.getAllByText('@global/member-one')).toHaveLength(2)
+    expect(screen.getAllByText('member-one@global')).toHaveLength(2)
     expect(screen.getByRole('button', { name: 'suite.bundle.retryMemberPublish' })).not.toBeNull()
     expect(screen.getByText('suite.bundle.memberStatus.ATTENTION')).not.toBeNull()
     expect(screen.queryByText('suite.bundle.memberStatus.RUNNING')).toBeNull()

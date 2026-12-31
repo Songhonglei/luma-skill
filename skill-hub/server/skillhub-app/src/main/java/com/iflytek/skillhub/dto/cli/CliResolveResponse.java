@@ -14,5 +14,12 @@ public record CliResolveResponse(
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
         String fingerprint,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
-        String downloadUrl
-) {}
+        String downloadUrl,
+        @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+        String changelog
+) {
+    public CliResolveResponse(String namespace, String slug, String version, Long versionId,
+                              String fingerprint, String downloadUrl) {
+        this(namespace, slug, version, versionId, fingerprint, downloadUrl, null);
+    }
+}

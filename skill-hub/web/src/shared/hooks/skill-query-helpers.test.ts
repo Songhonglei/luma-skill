@@ -19,6 +19,13 @@ describe('buildSkillSearchUrl', () => {
     })).toBe('/api/web/skills?q=hello+world&namespace=team-ai&label=code-generation&sort=relevance&page=2&size=12')
   })
 
+  it('preserves a long exact coordinate and propagates the explicit keyword override', () => {
+    const q = `@${'a'.repeat(64)}/${'b'.repeat(100)}`
+    const url = new URL(buildSkillSearchUrl({ mode: 'keyword', q }), 'http://localhost')
+    expect(url.searchParams.get('q')).toBe(q)
+    expect(url.searchParams.get('mode')).toBe('keyword')
+  })
+
   it('returns the base skills endpoint when no search params are provided', () => {
     expect(buildSkillSearchUrl({})).toBe('/api/web/skills')
   })

@@ -5,4 +5,8 @@ package com.iflytek.skillhub.search;
  */
 public interface SearchQueryService {
     SearchResult search(SearchQuery query);
+
+    default SearchResult discover(SearchQuery query, boolean automatic) {
+        return search(query);
+    }
 }
