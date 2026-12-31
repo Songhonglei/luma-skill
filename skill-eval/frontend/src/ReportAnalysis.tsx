@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Button, Badge, useData, LoadError } from './ui'
 import { Pagination, usePagination } from './Pagination'
 import { CardHeading } from './Coverage'
-import { ruleName } from './CaseEvidence'
+import { ruleName } from './casePresentation'
 import type { CaseInfo, TaskSummary } from './types'
 
 const dimensions = { output: '输出正确性', process: '执行合规性', artifact: '产物完整性', safety: '安全性' }
@@ -54,11 +54,13 @@ export function ReportAnalysis({ taskId, attemptId, cases, active, revision, loc
   if (error) return <LoadError message={error} retry={retry}/>
   if (!data) return <p className="muted">正在核对执行记录…</p>
   const keys = Object.keys(dimensions) as (keyof typeof dimensions)[]
+  const configured = keys.filter(key => data.checks[key].length).length
   return <section className="report-analysis">
-    {!active && !keys.some(key => data.checks[key].length) &&
-      <div className="checks-heading inline"><CardHeading name="分项核验"/><span className="muted">未记录应检清单</span></div>}
-    {!active && keys.some(key => data.checks[key].length) && <>
-      <div className="checks-heading"><CardHeading name="分项核验"/></div>
+    {!active && configured === 0 &&
+      <div className="checks-heading inline"><CardHeading name="核验口径"/><span className="muted">未记录应检清单</span></div>}
+    {!active && configured > 0 && <details className="check-details">
+      <summary>分项核验 · {configured} 项</summary>
+      <div className="checks-heading"><CardHeading name="核验口径"/></div>
       <div className="checks-grid">
         {keys.map(key => {
           const rows = data.checks[key]
@@ -80,7 +82,7 @@ export function ReportAnalysis({ taskId, attemptId, cases, active, revision, loc
         })}
       </div>
       {selected && <CheckRows key={selected} rows={data.checks[selected]} locate={locate} titles={titles}/>}
-    </>}
+    </details>}
     <details>
       <summary>执行时间线　<span className={data.reconciliation === 'conflict' ? 'error-text' : 'muted'}>
         {logStates[data.reconciliation]} · {timeline.length} 条</span></summary>

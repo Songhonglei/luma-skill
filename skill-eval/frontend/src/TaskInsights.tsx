@@ -77,8 +77,9 @@ export function Diagnostics({task, attempt, state, summary, settings}: {
   const elapsed = count.reduce((sum, item) => sum + (item.raw.duration_ms || 0), 0)
   const overdue = state === 'RUNNING' && task.input.timeout_seconds && span > task.input.timeout_seconds * 1000
   return <div className="diagnostics">
-    <span>{attempt ? '执行' : '等待'} {duration(span)}</span>
-    {count.length > 0 && <span>平均耗时 {(elapsed / count.length / 1000).toFixed(1)} 秒 / 案例</span>}
+    {(state !== 'SUCCEEDED' || count.length !== 1) &&
+      <span>{attempt ? '执行' : '等待'} {duration(span)}</span>}
+    {count.length > 1 && <span>平均耗时 {(elapsed / count.length / 1000).toFixed(1)} 秒 / 案例</span>}
     {task.kind === 'evaluate' && <details className="usage">
       <summary>总 Token {tokens(usage?.overall_tokens)}</summary>
       <p>被测 Agent {tokens(usage?.total_tokens)}　裁判 {tokens(usage?.judge_tokens)}　费用未知</p>
