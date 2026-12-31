@@ -30,6 +30,7 @@ export function TasksPage(common: Common) {
   const [kind, setKind] = useState('')
   const [query, setQuery] = useState('')
   const [skillId, setSkillId] = useState('')
+  const [more, setMore] = useState(false)
   const [filterReset, setFilterReset] = useState(0)
   const [state, setState] = useState('')
   const [verdict, setVerdict] = useState('')
@@ -55,12 +56,15 @@ export function TasksPage(common: Common) {
   for (const [key, value] of Object.entries({ kind, state, outcome: verdict, skill_id: skillId })) if (value) params.set(key, value)
   if (since) params.set('since', new Date(`${since}T00:00:00`).toISOString())
   if (until) { const end = new Date(`${until}T00:00:00`); end.setDate(end.getDate() + 1); params.set('until', end.toISOString()) }
-  const tasks = useData<TaskPage | undefined>(`/api/tasks?${params}`, undefined, common.revision, 4000)
+  const full = common.selection.fullReport
+  const tasks = useData<TaskPage | undefined>(full ? null : `/api/tasks?${params}`, undefined, common.revision, 4000)
   useEffect(() => { if (tasks.data) { const next = pageWindow(tasks.data.total, page, pageSize).page; if (next !== page) setPage(next) } }, [tasks.data?.total, page, pageSize])
   const filtered = !!(kind || query || state || verdict || skillId || since || until)
   const resetFilters = () => { setPeriod(0); setKind(''); setQuery(''); setState(''); setVerdict(''); setSkillId(''); setSince(''); setUntil(''); setPage(0); setSelected(''); setAttemptId(''); setFilterReset(value => value + 1) }
   const listed = tasks.data?.items.find(item => item.id === selected)
-  const poll = !listed || running(listed.state) ? 4000 : 0
+  const [finishedId, setFinishedId] = useState('')
+  const needsPolling = full ? finishedId !== selected : !listed || running(listed.state)
+  const poll = needsPolling ? 4000 : 0
   const detail = useData<TaskDetail | undefined>(selected ? `/api/tasks/${selected}` : null, undefined, common.revision, poll)
   useEffect(() => {
     setSelected(common.selection.taskId || '')
@@ -73,6 +77,9 @@ export function TasksPage(common: Common) {
   useEffect(() => {
     if (listed && detail.data && listed.state !== detail.data.state && !running(listed.state) && running(detail.data.state)) common.refresh()
   }, [listed?.state, detail.data?.state])
+  useEffect(() => {
+    if (full && detail.data) setFinishedId(running(detail.data.state) ? '' : detail.data.id)
+  }, [full, detail.data?.id, detail.data?.state])
   const task = detail.data?.id === selected ? detail.data : undefined
   const openTask = (id: string) => { setSelected(id); setAttemptId('') }
   const view = task ? taskView(task, attemptId) : undefined
@@ -110,23 +117,54 @@ export function TasksPage(common: Common) {
       common.refresh(); common.notify(type === 'retry' ? '已重新排队。' : cancelNotice(result.state))
     } catch (error) { common.notify(message(error), true) } finally { setBusy(false) }
   }
-  return <><div className="page-heading"><div><h1>评测记录</h1></div><Button variant="link" onClick={() => common.navigate('skills')}>新建评测</Button></div>
+  return <>{!full && <><div className="page-heading"><div><h1>评测记录</h1></div><Button variant="link" onClick={() => common.navigate('skills')}>新建评测</Button></div>
     {kind !== 'generate' && <TaskStats data={tasks.data} period={period} selected={verdict} filter={value => changeFilter(setVerdict, value)} changePeriod={changePeriod}/>}
-    <section className="panel task-list" tabIndex={-1} aria-label="任务列表"><div className="panel-head"><div className="inline"><h2>任务列表</h2></div><div className="actions"><ChoiceSelect aria-label="任务类型" value={kind} onValueChange={value => { changeFilter(setKind, value); setVerdict('') }}><option value="">全部任务</option><option value="evaluate">标准评测</option><option value="generate">案例生成</option></ChoiceSelect><input className="search" maxLength={200} value={query} onChange={event => { changeFilter(setQuery, event.target.value) }} placeholder="搜索 Skill 或任务 ID" aria-label="搜索任务" /></div></div>
-      <div className="task-filters"><SkillSearch key={filterReset} value={skillId} onChange={value => changeFilter(setSkillId, value)} label="Skill" placeholder="搜索 Skill" showHint={false} />
-        <div className="control-field"><span>执行状态</span><ChoiceSelect aria-label="执行状态" value={state} onValueChange={value => { changeFilter(setState, value) }}><option value="">全部状态</option>{taskStates.map(value => <option key={value} value={value}>{statusOf(value, 'execution').label}</option>)}</ChoiceSelect></div>
-        <details className="advanced-filters"><summary>更多筛选{verdict || since || until ? ' · 已设置' : ''}</summary><div className="advanced-fields"><div className="control-field"><span>评测结论</span><ChoiceSelect aria-label="评测结论" disabled={kind === 'generate'} value={verdict} onValueChange={value => { changeFilter(setVerdict, value) }}><option value="">全部结论</option><option value="PASSED">全部通过</option><option value="FAILED">未通过</option><option value="VALID">有效评测</option><option value="TECHNICAL">技术对照</option><option value="ERROR">执行异常</option><option value="REVIEW">待确认</option><option value="CANCELLED">已停止</option></ChoiceSelect></div><label><span>开始日期</span><input aria-label="开始日期" type="date" value={since} onChange={event => { setPeriod(-1); changeFilter(setSince, event.target.value) }} /></label><label><span>结束日期</span><input aria-label="结束日期" type="date" min={since || undefined} value={until} onChange={event => { setPeriod(-1); changeFilter(setUntil, event.target.value) }} /></label></div></details>
-        {filtered && <button className="text-button" onClick={resetFilters}>清除筛选</button>}<span className="filter-note">自动更新</span></div>
-      {tasks.loading ? <Loading label="正在读取任务…" /> : tasks.error && !visible.length ? <LoadError message={tasks.error} retry={common.refresh} /> : visible.length ? <TableScroll tall={pageSize > 20} label="评测任务结果"><table className="tasks-table" role="table"><thead><tr><th>Skill</th><th>任务 ID</th><th>类型</th><th>执行状态</th><th>结论</th><th>创建时间</th><th>操作</th></tr></thead><tbody>{visible.map(item => <tr key={item.id} role="row" className={item.id === selected ? 'selected' : ''} onClick={() => openTask(item.id)}><td><button className="row-title" aria-current={selected === item.id ? 'true' : undefined} onClick={event => { event.stopPropagation(); openTask(item.id) }} title={item.input.skill_name}>{item.input.skill_name}</button></td><td className="task-id mono" title={item.id}>{item.id.slice(0, 8)}</td><td className="task-type">{item.kind === 'evaluate' ? item.input.technical ? '技术对照' : '标准评测' : '案例生成'}</td><td className="task-state"><State task={item} /></td><td className="task-verdict">{item.kind === 'evaluate' ? <Badge value={item.outcome || item.verdict || (item.state === 'QUEUED' ? 'PENDING' : running(item.state) ? 'WAITING_RESULT' : 'INCOMPLETE')} /> : item.state === 'SUCCEEDED' ? <span className="muted">草稿已保存</span> : '—'}</td><td className="task-date muted">{date(item.created_at)}</td><td className="task-actions"><button className="text-button" aria-label={`查看 ${item.input.skill_name} 任务 ${item.id.slice(0, 8)} 详情`} onClick={event => { event.stopPropagation(); openTask(item.id) }}>详情</button>{running(item.state) && <Button variant="link" disabled={busy || item.state === 'CANCEL_REQUESTED'} onClick={event => { event.stopPropagation(); void action('cancel', item) }}>停止</Button>}{canRetry(item) && <Button variant="link" disabled={busy} onClick={event => { event.stopPropagation(); void action('retry', item) }}>重跑</Button>}</td></tr>)}</tbody></table></TableScroll> : <Empty title={filtered ? '没有匹配的任务' : '还没有评测记录'} description={filtered ? '调整或清除筛选条件，再试一次。' : '选择 Skill 和版本，完成第一次评测。'}><Button variant="link" onClick={() => filtered ? resetFilters() : common.navigate('skills')}>{filtered ? '清除筛选' : '选择 Skill'}</Button></Empty>}
+    <section className="panel task-list" tabIndex={-1} aria-label="任务列表">
+      <div className="list-tools task-tools">
+        <input className="search" type="search" maxLength={200} value={query}
+          onChange={event => changeFilter(setQuery, event.target.value)} placeholder="搜索 Skill 或任务 ID" aria-label="搜索任务"/>
+        <Button variant="link" className="mobile-filters" aria-expanded={more}
+          onClick={() => setMore(!more)}>{more ? '收起' : '筛选'}{kind || state || skillId || verdict || (period === -1 && (since || until)) ? ' · 已选' : ''}</Button>
+        <div className="task-options" data-open={more}>
+          <ChoiceSelect aria-label="任务类型" value={kind} onValueChange={value => { changeFilter(setKind, value); setVerdict('') }}>
+            <option value="">全部类型</option><option value="evaluate">评测任务</option><option value="generate">案例生成</option>
+          </ChoiceSelect>
+          <ChoiceSelect aria-label="执行状态" value={state} onValueChange={value => changeFilter(setState, value)}>
+            <option value="">执行状态</option>{taskStates.map(value => <option key={value} value={value}>{statusOf(value, 'execution').label}</option>)}
+          </ChoiceSelect>
+          <ChoiceSelect aria-label="评测结论" disabled={kind === 'generate'} value={verdict} onValueChange={value => changeFilter(setVerdict, value)}>
+            <option value="">评测结论</option><option value="PASSED">全部通过</option><option value="FAILED">未通过</option>
+            <option value="VALID">有效评测</option><option value="COVERED">覆盖 Skill</option>
+            <option value="TECHNICAL">技术对照</option><option value="ERROR">执行异常</option>
+            <option value="REVIEW">待确认</option><option value="CANCELLED">已停止</option>
+          </ChoiceSelect>
+          <Button variant="link" className="desktop-filters" aria-expanded={more} onClick={() => setMore(!more)}>
+            {more ? '收起筛选' : '更多筛选'}{skillId || (period === -1 && (since || until)) ? ' · 已选' : ''}
+          </Button>
+        </div>
+        {filtered && <Button variant="link" onClick={resetFilters}>清除</Button>}
+        <span className="list-count muted">{verdict === 'COVERED' ? '每个 Skill 最近一次有效评测' : ''} 共 {tasks.data?.total ?? '—'} 条</span>
+        {more && <div className="advanced-fields">
+          <SkillSearch key={filterReset} value={skillId} onChange={value => changeFilter(setSkillId, value)}
+            label="指定 Skill" placeholder="按名称或 ID 精确选择" showHint={false}/>
+          <label><span>开始日期</span><input aria-label="开始日期" type="date" value={since}
+            onChange={event => { setPeriod(-1); changeFilter(setSince, event.target.value) }}/></label>
+          <label><span>结束日期</span><input aria-label="结束日期" type="date" min={since || undefined} value={until}
+            onChange={event => { setPeriod(-1); changeFilter(setUntil, event.target.value) }}/></label>
+        </div>}
+      </div>
+      {tasks.loading ? <Loading label="正在读取任务…" /> : tasks.error && !visible.length ? <LoadError message={tasks.error} retry={common.refresh} /> : visible.length ? <TableScroll tall={pageSize > 20} label="评测任务结果"><table className="tasks-table" role="table"><thead><tr><th>Skill</th><th>修订</th><th>任务类型</th><th>执行状态</th><th>评测结论</th><th>创建时间</th><th className="align-right">操作</th></tr></thead><tbody>{visible.map(item => <tr key={item.id} role="row" className={item.id === selected ? 'selected' : ''} onClick={() => openTask(item.id)}><td><button className="row-title" aria-current={selected === item.id ? 'true' : undefined} onClick={event => { event.stopPropagation(); openTask(item.id) }} title={item.input.skill_name}>{item.input.skill_name}</button></td><td className="task-revision" title={item.id}><span className="narrow-only">修订 </span>{item.input.skill_revision ?? '—'}</td><td className="task-type" data-standard={item.kind === 'evaluate' && !item.input.technical}>{item.kind === 'evaluate' ? item.input.technical ? '技术对照' : '标准评测' : '案例生成'}</td><td className="task-state"><State task={item} /></td><td className="task-verdict">{item.kind === 'evaluate' ? <Badge value={item.outcome || item.verdict || (item.state === 'QUEUED' ? 'PENDING' : running(item.state) ? 'WAITING_RESULT' : 'INCOMPLETE')} /> : item.state === 'SUCCEEDED' ? <span className="muted">草稿已保存</span> : '—'}</td><td className="task-date muted">{date(item.created_at)}</td><td className="task-actions"><button className="text-button" aria-label={`查看 ${item.input.skill_name} 任务 ${item.id.slice(0, 8)} 详情`} onClick={event => { event.stopPropagation(); openTask(item.id) }}>详情</button>{running(item.state) && <Button variant="link" disabled={busy || item.state === 'CANCEL_REQUESTED'} onClick={event => { event.stopPropagation(); void action('cancel', item) }}>停止</Button>}{canRetry(item) && <Button variant="link" disabled={busy} onClick={event => { event.stopPropagation(); void action('retry', item) }}>重跑</Button>}</td></tr>)}</tbody></table></TableScroll> : <Empty title={filtered ? '没有匹配的任务' : '还没有评测记录'} description={filtered ? '调整或清除筛选条件，再试一次。' : '选择 Skill 和版本，完成第一次评测。'}><Button variant="link" onClick={() => filtered ? resetFilters() : common.navigate('skills')}>{filtered ? '清除筛选' : '选择 Skill'}</Button></Empty>}
       <Pagination label="评测记录分页" total={tasks.data?.total} page={page} pageSize={pageSize} onPage={changePage} onPageSize={value => { setPageSize(value); changePage(0) }} disabled={tasks.loading} />
       {tasks.error && visible.length > 0 && <div className="notice error" role="alert"><span>列表未更新，保留上次结果。{tasks.error}</span><Button variant="link" onClick={common.refresh}>重试</Button></div>}
-    </section>
-    {selected && <Dialog drawer="large" title="评测详情" onClose={closeTask}>
+    </section></>}
+    {selected && <ReportContainer full={full} close={closeTask}>
     {detail.loading && <Loading label="正在读取任务详情…" />}
     {detail.error && <LoadError message={detail.error} retry={common.refresh} />}
     {task && <section className="task-detail" tabIndex={-1} aria-label="任务详情"><div className="panel-head"><div><div className="inline"><h2>{task.input.skill_name}</h2>{!view?.current && <span className="task-kind">第 {chosenAttempt?.number} 次执行</span>}<Badge value={viewState} context="execution" /><span className="task-kind">{task.kind === 'evaluate' ? task.input.technical ? '技术对照 · 不计入质量统计' : '标准评测 · 全部案例' : '案例生成'}</span></div></div><div className="actions wrap">{task.kind === 'evaluate' && chosenAttempt && ['PASSED', 'FAILED'].includes(attemptOutcome(viewState, summary)) &&
         <a className="text-link compare-link" target="_blank" rel="noopener noreferrer"
           href={routeHash('tasks', {compareId: task.id, attemptId: chosenAttempt.id})}>版本对比</a>}
+        {!full && task.kind === 'evaluate' && <a className="text-link" target="_blank" rel="noopener noreferrer"
+          href={routeHash('tasks', {taskId: task.id, attemptId: chosenAttempt?.id, fullReport: true})}>独立窗口</a>}
         {running(task.state) && <Button busy={busy} disabled={task.state === 'CANCEL_REQUESTED'} onClick={() => action('cancel')}>停止</Button>}{canRetry(task) && <Button busy={busy} onClick={() => action('retry')}>重跑</Button>}{task.kind === 'evaluate' && <Button variant="link" onClick={() => common.navigate('skills', { skillId: task.input.skill_id })}>评测当前版本</Button>}</div></div>
       {view?.current && task.waiting_reason && task.state === 'QUEUED' && <div className="callout in-panel actions wrap"><span>{task.waiting_reason}</span>{task.state === 'QUEUED' && task.waiting_reason !== '排队中' && <Button variant="link" onClick={() => common.navigate('settings')}>Worker 状态</Button>}</div>}
       {(task.attempts.length > 1 || (!task.current_attempt_id && task.attempts.length > 0)) &&
@@ -164,8 +202,13 @@ export function TasksPage(common: Common) {
       {chosenAttempt && <EventLog key={chosenAttempt.id} taskId={task.id} attempt={chosenAttempt.id}
         state={viewState} revision={common.revision} retry={common.refresh} />}
     </section>}
-    </Dialog>}
+    </ReportContainer>}
   </>
+}
+
+function ReportContainer({full, close, children}: {full?: boolean; close: () => void; children: ReactNode}) {
+  if (full) return <section className="panel report-page"><Button variant="link" onClick={close}>评测记录</Button>{children}</section>
+  return <Dialog drawer="large" title="评测详情" onClose={close}>{children}</Dialog>
 }
 
 function CaseResults({ cases, summary, state, verdict, artifacts, task, attemptId, common }: {
@@ -188,9 +231,23 @@ function CaseResults({ cases, summary, state, verdict, artifacts, task, attemptI
   const review = cases.filter(item => caseStatus(item.id) === 'REVIEW').length
   const rows = cases.filter(item => `${item.title} ${item.id}`.toLowerCase().includes(query.trim().toLowerCase()) && (!filter || caseStatus(item.id) === filter))
   const paging = usePagination(rows.length)
+  const failures = cases.filter(item => caseStatus(item.id) === 'FAILED')
+  const firstFailure = failures[0]?.id
   const { setPage } = paging
   const visibleRows = rows.slice(paging.start, paging.end)
-  const expandedIds = openRows ?? new Set(visibleRows.slice(0, 1).map(item => item.id))
+  const defaultRow = visibleRows.find(item => item.id === firstFailure) ?? visibleRows[0]
+  const expandedIds = openRows ?? new Set(defaultRow ? [defaultRow.id] : [])
+  const [focusedFailure, setFocusedFailure] = useState(firstFailure)
+  const failureIndex = failures.findIndex(item => item.id === focusedFailure)
+  const initial = useRef(true)
+  useEffect(() => {
+    if (!initial.current || !summary?.cases) return
+    initial.current = false
+    if (firstFailure && !filter && !query && openRows === null) {
+      setPage(Math.floor(cases.findIndex(item => item.id === firstFailure) / paging.pageSize))
+      setFocusedFailure(firstFailure)
+    }
+  }, [firstFailure, summary?.cases])
   const failedCount = summary?.failed ?? 0
   const [target, setTarget] = useState('')
   const locate = (id: string) => {
@@ -200,6 +257,7 @@ function CaseResults({ cases, summary, state, verdict, artifacts, task, attemptI
     setFilter('')
     setPage(Math.floor(index / paging.pageSize))
     setOpenRows(new Set([id]))
+    if (caseStatus(id) === 'FAILED') setFocusedFailure(id)
     setTarget(id)
   }
   useEffect(() => {
@@ -214,6 +272,7 @@ function CaseResults({ cases, summary, state, verdict, artifacts, task, attemptI
     setQuery('')
     setPage(0)
     setOpenRows(null)
+    setFocusedFailure(firstFailure)
     reveal(resultsHeading.current, true)
   }
   return <>
@@ -230,6 +289,10 @@ function CaseResults({ cases, summary, state, verdict, artifacts, task, attemptI
     <section className="case-results" aria-label="案例结论">
       <div className="case-results-toolbar">
         <h3 ref={resultsHeading} tabIndex={-1}>案例结论</h3>
+        {failures.length > 1 && <div className="inline">
+          <Button variant="link" disabled={failureIndex <= 0} onClick={() => locate(failures[failureIndex - 1].id)}>上一个失败</Button>
+          <Button variant="link" disabled={failureIndex >= failures.length - 1} onClick={() => locate(failures[failureIndex + 1].id)}>下一个失败</Button>
+        </div>}
         {cases.length > 1 && <div className="case-results-controls actions wrap">
           {(filter || query) && <Button variant="link" onClick={() => toggleFailures(filter)}>显示全部</Button>}
           {cases.length > 5 && <input className="search" aria-label="搜索案例结果" placeholder="搜索案例或 ID" value={query}
@@ -254,6 +317,7 @@ function CaseResults({ cases, summary, state, verdict, artifacts, task, attemptI
             const next = new Set(expandedIds)
             if (open) next.delete(item.id)
             else next.add(item.id)
+            if (!open && status === 'FAILED') setFocusedFailure(item.id)
             setOpenRows(next)
           }}>
             <Badge value={status}>{status === 'PASSED' ? '通过' : undefined}</Badge>

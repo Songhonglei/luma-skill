@@ -137,7 +137,7 @@ def list_tasks(connection=Depends(db_connection, scope="function"), limit: int =
                verdict: Literal["PASSED", "FAILED", "INCOMPLETE"] | None = None,
                skill_id: UUID | None = None, since: datetime | None = None, until: datetime | None = None,
                paginated: bool = False, compact: bool = False,
-               outcome: Literal["VALID", "PASSED", "FAILED", "ERROR", "REVIEW", "CANCELLED", "TECHNICAL"] | None = None):
+               outcome: Literal["VALID", "PASSED", "FAILED", "ERROR", "REVIEW", "CANCELLED", "TECHNICAL", "COVERED"] | None = None):
     if any(value is not None and value.tzinfo is None for value in (since, until)):
         raise HTTPException(422, "筛选时间需要包含时区")
     if since and until and since >= until:
@@ -159,12 +159,19 @@ def list_tasks(connection=Depends(db_connection, scope="function"), limit: int =
         'skill_revision',input->'skill_revision','model',input->'model','set_name',input->'set_name',
         'set_revision',input->'set_revision','count',input->'count',
         'case_count',jsonb_array_length(input->'cases')) AS input"""
+    # Coverage lists the latest matching valid task per Skill, before pagination.
+    selection = "SELECT * FROM base"
+    if outcome == "COVERED":
+        selection = """SELECT DISTINCT ON (skill_id) * FROM base
+            WHERE NOT technical AND outcome IN ('PASSED','FAILED')
+            ORDER BY skill_id,created_at DESC,id DESC"""
+        parameters["outcome"] = None
     # Aggregate only small fields. Keep the selected outcome out of the facet counts.
     sql = f"""WITH base AS NOT MATERIALIZED (
         SELECT t.*,coalesce(input->>'technical'='true',false) AS technical,CASE WHEN kind='generate' THEN NULL WHEN state='CANCELLED' THEN 'CANCELLED'
         WHEN state='INTERRUPTED' THEN 'ERROR' ELSE o.outcome END AS outcome
         FROM tasks t LEFT JOIN evaluation_outcomes o ON o.attempt_id=t.current_attempt_id {filters}),
-        filtered AS NOT MATERIALIZED (SELECT * FROM base WHERE %(outcome)s::text IS NULL
+        filtered AS NOT MATERIALIZED (SELECT * FROM ({selection}) picked WHERE %(outcome)s::text IS NULL
             OR (%(outcome)s='TECHNICAL' AND technical)
             OR (NOT technical AND (outcome=%(outcome)s OR (%(outcome)s='VALID' AND outcome IN ('PASSED','FAILED'))))),
         page AS (SELECT {columns} FROM filtered ORDER BY created_at DESC,id DESC LIMIT %(limit)s OFFSET %(offset)s)

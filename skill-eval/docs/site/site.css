@@ -28,7 +28,7 @@ a:hover { text-decoration: underline; text-underline-offset: 4px }
 :focus-visible { outline: 3px solid var(--sky); outline-offset: 4px }
 img { display: block; height: auto; max-width: 100% }
 .wrap { width: min(1140px, 89%); margin-inline: auto }
-nav, .sections, .actions, .logo, .eyebrow, .filters, .sheet-title, .command > div, footer .wrap {
+nav, .sections, .actions, .logo, .filters, .sheet-title, .command > div, footer .wrap {
   display: flex;
   align-items: center;
 }
@@ -74,9 +74,9 @@ nav a, footer a { color: var(--ink) }
   transform: rotate(-32deg);
   opacity: .78;
 }
-.split { display: grid; grid-template-columns: 1fr 1.04fr; align-items: center; gap: 7%; padding-block: clamp(56px, 6vw, 94px) }
-.eyebrow { gap: 10px; font-weight: 600; color: var(--blue); font-size: 15px }
-.eyebrow img { width: 25px }
+.split { display: grid; grid-template-columns: 1fr 1.04fr; align-items: center; gap: 7%; padding-block: clamp(38px, 4vw, 60px) }
+
+
 h1 { margin-block: 22px; font-size: clamp(44px, 5vw, 64px); font-weight: 700; letter-spacing: -.038em; line-height: 1.2 }
 h1 em { color: var(--blue); font-style: normal }
 :lang(en) h1 { font-size: clamp(40px, 4.3vw, 58px); line-height: 1.07 }
@@ -134,7 +134,7 @@ td span { display: inline-grid; place-items: center; width: 22px; height: 22px; 
 h2 { font-size: clamp(29px, 3vw, 42px); letter-spacing: -.035em }
 .gallery { display: grid; grid-template-columns: 26% 1fr; gap: 5%; margin-top: 44px }
 .choices { display: flex; flex-direction: column; gap: 6px }
-.choices button { text-align: left; padding: 18px 20px; border-left: 3px solid var(--line) }
+.choices button { text-align: left; padding: 11px 16px; border-left: 3px solid var(--line) }
 .choices strong { display: block; font-size: 19px }
 .choices button:hover strong, .choices button[aria-pressed=true] strong { color: var(--blue) }
 .choices button[aria-pressed=true] { background: var(--ice); border-color: var(--blue); border-radius: 0 10px 10px 0 }
@@ -179,10 +179,12 @@ footer .wrap { flex-wrap: wrap; padding-block: 30px }
 @media (max-width: 860px) {
   .wrap { width: min(90%, 630px) }
   nav { gap: 16px; min-height: 64px }
-  .sections { display: none }
+  nav.wrap { padding-block: 12px 0; gap: 6px 16px; flex-wrap: wrap }
+  .sections { display: flex; order: 3; flex-basis: 100%; justify-content: space-between; gap: 8px }
+  .sections a { display: inline-flex; align-items: center; min-height: 42px; font-size: 13px }
   .lang { border: none; padding-left: 0 }
   .split, .gallery, li, .faq { grid-template-columns: minmax(0,1fr); gap: 32px }
-  .split { padding-block: 44px 55px }
+  .split { padding-block: 15px 38px }
   h1, :lang(en) h1 { font-size: clamp(32px, 9vw, 60px) }
   .actions { margin-top: 24px }
   .sheet::before { transform: rotate(2deg) translate(3px, 3px) }
@@ -204,7 +206,7 @@ footer .wrap { flex-wrap: wrap; padding-block: 30px }
   .repo span { display: none }
   .actions a { font-size: 15px; padding: 10px 16px }
   :lang(en) .actions a { font-size: 14px; padding-inline: 12px }
-  .eyebrow { font-size: 13px }
+
   .sheet { padding: 14px; font-size: 13px; border-radius: 14px }
   .scores strong { font-size: 24px; display: block }
   .scores small, tr > :last-child, thead, .filters button, .sheet-title span { font-size: 12px }
@@ -219,4 +221,21 @@ footer .wrap { flex-wrap: wrap; padding-block: 30px }
 @media (prefers-reduced-motion: reduce) {
   .actions a { transition: none }
   .actions a:hover { transform: none }
+}
+
+.tour { padding-top: clamp(30px,4vw,58px); }
+.gallery { margin-top: 28px; }
+#viewer { width: min(1260px,96vw); max-width: 96vw; max-height: 94dvh; border: 0; border-radius: 12px; padding: 0; color: var(--ink); }
+#viewer::backdrop { background: rgb(11 26 52 / 68%); }
+body:has(#viewer[open]) { overflow: hidden; }
+.viewer-bar { display: flex; align-items: center; gap: 12px; padding: 6px 14px; border-bottom: 1px solid var(--line); }
+.viewer-bar button { color: var(--blue); min-height: 44px; font-size: 14px; }
+.viewer-bar strong { margin: auto; font-size: 14px; text-align: center; }
+.viewer-image { overflow: auto; max-height: calc(94dvh - 72px); }
+.viewer-image img { width: 100%; max-width: none; min-width: 800px; }
+@media(max-width:480px) {
+  .viewer-bar { padding: 4px 8px; gap: 8px; }
+  .viewer-bar button { white-space: nowrap; }
+  .viewer-bar strong { font-size: 13px; }
+  nav.wrap { gap: 6px 10px; }
 }

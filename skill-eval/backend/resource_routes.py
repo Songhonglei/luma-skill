@@ -83,7 +83,7 @@ def import_skill(files, original, request, connection, *, skill_id=None, indepen
             validation["import_notes"] = notes
             set_id = new_id()
             connection.execute("INSERT INTO evaluation_sets(id,skill_id,name) VALUES(%s,%s,%s)",
-                               (set_id, skill["id"], "随 Skill 导入的评测集"))
+                               (set_id, skill["id"], f"{name[:100]} · 随附案例"))
             connection.execute("UPDATE skills SET default_set_id=%s WHERE id=%s", (set_id, skill["id"]))
             imported_draft = create_draft(connection, store, set_id, version["id"], suite_files, original_blob, validation)
         except PackageError as error:
@@ -92,7 +92,7 @@ def import_skill(files, original, request, connection, *, skill_id=None, indepen
                            for name, file in normalized.items() if name.startswith("evals/") or name == "evals.json"}
             set_id = new_id()
             connection.execute("INSERT INTO evaluation_sets(id,skill_id,name) VALUES(%s,%s,%s)",
-                               (set_id, skill["id"], "待整理的案例草稿"))
+                               (set_id, skill["id"], f"{name[:100]} · 待整理案例"))
             connection.execute("UPDATE skills SET default_set_id=%s WHERE id=%s", (set_id, skill["id"]))
             imported_draft = create_draft(connection, store, set_id, version["id"], suite_files, original_blob,
                                          {"valid": False, "issues": [{"path": "evals", "message": str(error)}], "cases": []})
@@ -146,7 +146,7 @@ SKILLS = _SKILL_QUERY.format(scope="NOT s.archived", validation="sv.validation A
 
 @router.get("/directory")
 def directory(view: Literal["skills", "sets"] = "skills", query: Annotated[str, Query(max_length=200)] = "",
-              status: Literal["all", "drafts", "active", "pending", "disabled"] = "all",
+              status: Literal["all", "drafts", "active", "pending", "disabled", "untested", "failed"] = "all",
               limit: Annotated[int, Query(ge=1, le=100)] = 20,
               offset: Annotated[int, Query(ge=0)] = 0,
               connection=Depends(db_connection, scope="function")):
@@ -154,22 +154,43 @@ def directory(view: Literal["skills", "sets"] = "skills", query: Annotated[str, 
     library = _SKILL_QUERY.format(
         scope="s.archived" if view == "skills" and status == "disabled" else "NOT s.archived",
         validation="jsonb_array_length(sv.validation->'cases') AS case_count")
-    sql = f"""WITH library AS (
-        {library}
+    sql = f"""WITH recent AS (
+        SELECT DISTINCT ON (t.skill_id) t.skill_id,t.id,a.id AS attempt_id,a.finished_at,
+            t.input->>'skill_version_id' AS version_id,t.input->>'skill_revision' AS revision,o.outcome
+        FROM tasks t JOIN attempts a ON a.task_id=t.id
+        JOIN evaluation_outcomes o ON o.attempt_id=a.id
+        WHERE t.kind='evaluate' AND coalesce(t.input->>'technical','false')='false'
+          AND o.outcome IN ('PASSED','FAILED')
+        ORDER BY t.skill_id,a.finished_at DESC,a.id DESC
+    ), library AS (
+        SELECT base.*,to_jsonb(recent) AS recent,EXISTS (
+            SELECT 1 FROM tasks t JOIN attempts a ON a.task_id=t.id
+            JOIN evaluation_outcomes o ON o.attempt_id=a.id
+            WHERE t.skill_id=base.id AND t.kind='evaluate' AND o.outcome IN ('PASSED','FAILED')
+              AND coalesce(t.input->>'technical','false')='false'
+              AND t.input->>'skill_version_id'=base.latest_version_id::text
+        ) AS evaluated FROM ({library}) base
+        LEFT JOIN recent ON recent.skill_id=base.id
     ), matches AS (
         SELECT s.id AS skill_id,s.created_at AS added,e.created_at AS created,
             coalesce(e.id,s.id) AS key,to_jsonb(s) AS skill,
             CASE WHEN e.id IS NOT NULL THEN jsonb_build_object('id',e.id,'name',e.name,
-              'archived',e.archived,'active_version_id',e.active_version_id,'active_revision',v.revision,'draft_count',d.n) END AS suite
+              'archived',e.archived,'active_version_id',e.active_version_id,'active_revision',v.revision,'draft_count',d.n,
+              'case_count',jsonb_array_length(v.validation->'cases'),'draft_id',d.latest) END AS suite
         FROM library s LEFT JOIN evaluation_sets e ON %(sets)s AND e.skill_id=s.id AND e.archived=(%(status)s='disabled')
         LEFT JOIN set_versions v ON v.id=e.active_version_id
-        LEFT JOIN LATERAL (SELECT count(*) AS n FROM set_versions
+        LEFT JOIN LATERAL (SELECT count(*) AS n,(array_agg(id ORDER BY revision DESC))[1] AS latest
+            FROM set_versions
             WHERE set_id=e.id AND kind='DRAFT' AND NOT archived) d ON true
         WHERE strpos(lower(concat_ws(' ',s.name,s.description,e.name,s.id::text)),lower(%(term)s))>0
             AND ((%(status)s='disabled' AND (NOT %(sets)s OR e.id IS NOT NULL))
                 OR %(status)s='all' OR (%(status)s='drafts' AND d.n>0)
                 OR (%(status)s='active' AND e.active_version_id IS NOT NULL)
-                OR (%(status)s='pending' AND e.active_version_id IS NULL))
+                OR (%(status)s='pending' AND CASE WHEN %(sets)s THEN e.active_version_id IS NULL
+                    ELSE s.active_version_id IS NULL END)
+                OR (%(status)s='untested' AND s.latest_version_id IS NOT NULL
+                    AND NOT s.evaluated)
+                OR (%(status)s='failed' AND s.recent->>'outcome'='FAILED'))
     ), page AS (SELECT * FROM matches ORDER BY added DESC,skill_id,created DESC,key LIMIT %(limit)s OFFSET %(offset)s)
     SELECT count(*) AS total,count(DISTINCT skill_id) AS skills,
         (SELECT count(*) FROM library) AS library_size,
@@ -293,6 +314,23 @@ def writable_set(connection, set_id):
     if skill["archived"] or suite["archived"]:
         raise HTTPException(409, "Skill 或评测集已停用，请恢复后再修改")
     return suite
+
+
+class RenameSet(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+    previous: str
+
+
+@router.patch("/sets/{set_id}")
+def rename_set(set_id: UUID, body: RenameSet, connection=Depends(db_connection, scope="function")):
+    name = body.name.strip()
+    if not name:
+        raise HTTPException(422, "填写评测集名称")
+    suite = writable_set(connection, set_id)
+    if suite["name"] != body.previous and suite["name"] != name:
+        raise HTTPException(409, "名称已变更，请刷新后重试")
+    connection.execute("UPDATE evaluation_sets SET name=%s WHERE id=%s", (name, set_id))
+    return {"name": name}
 
 
 class DraftSource(BaseModel):

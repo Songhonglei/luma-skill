@@ -26,3 +26,8 @@ test('comparison and report links preserve the selected execution', () => {
   }
   assert.deepEqual(readRoute('#tasks/invalid/compare').selection, {})
 })
+
+test('standalone report links retain the selected attempt', () => {
+  const selection = { taskId: '22222222-2222-4222-8222-222222222222', attemptId: '11111111-1111-4111-8111-111111111111', fullReport: true }
+  assert.deepEqual(readRoute(routeHash('tasks', selection)), {page: 'tasks', selection})
+})

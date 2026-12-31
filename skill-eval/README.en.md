@@ -42,6 +42,19 @@ For your own skill, upload a ZIP or folder containing `SKILL.md`. Import a suite
 
 The workbench UI is in Chinese. All screenshots use local example data.
 
+### Read a report
+
+Open a run to inspect the first failed case. Switch between the input and response with grading evidence below. Open the report in a separate window for a longer review.
+
+![Case response and grading evidence](docs/site/images/report.png)
+
+<details>
+<summary>Checks and execution timeline</summary>
+
+![Checks and timeline with links to the associated cases](docs/site/images/timeline.png)
+
+</details>
+
 ### Compare revisions
 
 Run a new revision against the same suite. Choose **版本对比** in the run details to isolate fixes and regressions. The workbench checks suite contents, case IDs, model settings, connection and tool versions. It explains mismatches and flags unverified model identities.

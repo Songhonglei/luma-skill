@@ -10,7 +10,7 @@ export function SetImportDialog({ common, skill, sets, onClose, onImported, onBu
 }) {
   const [targetMode, setTargetMode] = useState('new')
   const [importInto, setImportInto] = useState(sets[0]?.id || '')
-  const [name, setName] = useState('默认评测集')
+  const [name, setName] = useState(skill.name.slice(0, 90) + ' · 评测集 ' + (sets.length + 1))
   const [source, setSource] = useState('')
   const [preview, setPreview] = useState<Preview | null>(null)
   const [error, setError] = useState('')

@@ -110,3 +110,38 @@ def test_availability_preview_and_frozen_tasks(admin, kind):
     assert admin.post(url, json={"disabled": True, "preview": admin.get(url).json()["preview"]}).is_success
     retry = admin.post("/api/tasks/" + pending["id"] + "/retry", headers={"Idempotency-Key": str(uuid4())})
     assert retry.status_code in (404, 409)
+
+
+def test_latest_assessment_and_distinct_coverage(admin):
+    _, auth, uploaded, _ = ready(admin)
+    assert admin.get("/api/directory?status=untested").json()["total"] == 1
+    for _ in range(2):
+        latest = task(admin, uploaded)
+        assert complete(admin, auth, claim(admin, auth)).is_success
+    task(admin, uploaded, technical=True)
+    assert complete(admin, auth, claim(admin, auth)).is_success
+    page = admin.get("/api/tasks?paginated=true&compact=true&outcome=COVERED").json()
+    assert page["total"] == page["stats"]["skills"] == 1
+    assert page["items"][0]["id"] == latest["id"]
+    assert page["stats"]["passed"] == 2
+    assert admin.get("/api/directory?status=untested").json()["total"] == 0
+    assert admin.get("/api/directory?status=failed").json()["total"] == 0
+    entry = admin.get("/api/directory").json()["items"][0]["skill"]
+    assert entry["recent"]["id"] == latest["id"]
+    assert entry["evaluated"] is True
+
+
+def test_rename_preserves_task_snapshot_and_rejects_stale_name(admin):
+    _, _, uploaded, saved = ready(admin)
+    original = task(admin, uploaded)
+    url = "/api/sets/" + saved["set_id"]
+    previous = admin.get(url).json()["name"]
+    change = {"previous": previous, "name": "新版案例"}
+    assert admin.patch(url, json=change).is_success
+    assert admin.patch(url, json=change).is_success
+    assert admin.patch(url, json=dict(change, name="其他")).status_code == 409
+    assert admin.patch(url, json=dict(change, name="  ")).status_code == 422
+    assert admin.get("/api/tasks/" + original["id"]).json()["input"]["set_name"] == previous
+    assert task(admin, uploaded)["input"]["set_name"] == "新版案例"
+    row = admin.get("/api/directory?view=sets&query=新版案例").json()["items"][0]["suite"]
+    assert row["case_count"] == 1 and row["active_version_id"] == saved["id"]

@@ -11,6 +11,8 @@ export function SettingsPage(common: Common) {
   const [model, setModel] = useState(common.settings?.model?.name || '')
   const [workerId, setWorkerId] = useState('')
   const [busy, setBusy] = useState('')
+  const [showLogin, setShowLogin] = useState(false)
+  const [editModel, setEditModel] = useState(false)
   const [showOnboarding, setShowOnboarding] = useState(false)
   const [password, setPassword] = useState('')
   const [modelError, setModelError] = useState('')
@@ -43,12 +45,12 @@ export function SettingsPage(common: Common) {
   const configured = common.settings?.model
   const loggedIn = activeWorkers.some(worker => worker.capabilities.login_configured)
   const savedWorkers = available.filter(worker => worker.capabilities.connection_fingerprint === configured?.connection_fingerprint)
-  const selectedWorker = available.find(worker => worker.id === workerId) || savedWorkers[0] || available[0]
+  const selectedWorker = available.find(worker => worker.id === workerId) || savedWorkers[0] || (configured ? undefined : available[0])
   const selectedWorkerId = selectedWorker?.id || ''
   const readyWorkers = savedWorkers.filter(worker => worker.online && worker.capabilities.login_configured)
   const checkWorker = readyWorkers.find(worker => worker.id === selectedWorkerId) || readyWorkers[0]
   const draftChanged = configured
-    ? configured.name !== model.trim() || configured.connection_fingerprint !== selectedWorker?.capabilities.connection_fingerprint
+    ? configured.name !== model.trim() || (!!workerId && configured.connection_fingerprint !== selectedWorker?.capabilities.connection_fingerprint)
     : !!model.trim() || !!workerId
   useEffect(() => {
     common.setDirty(draftChanged)
@@ -89,16 +91,53 @@ export function SettingsPage(common: Common) {
       common.notify('Worker 已撤销。')
     })
   }
+  const firstSetup = !configured || !activeWorkers.length
+  const online = activeWorkers.filter(worker => worker.online)
+  const showModel = firstSetup || editModel || draftChanged
+  const openModel = () => {
+    setEditModel(true)
+    requestAnimationFrame(() => modelInput.current?.focus())
+  }
   const steps = [
-    { title: '接入 Worker', done: activeWorkers.length > 0, note: '复制安装指令，再授权接入' },
-    { title: '登录 Agent', done: loggedIn, note: '在 Worker 所在电脑完成登录' },
-    { title: '选择模型', done: !!configured, note: '保存连接与可用模型名称' },
-    { title: '检查连接', done: checked, note: '明确点击后才会调用模型' },
+    { title: '接入 Worker', done: activeWorkers.length > 0, run: () => setShowOnboarding(true), note: '复制安装指令，再授权接入' },
+    { title: '登录 Agent', done: loggedIn, run: () => setShowLogin(true), note: '在 Worker 所在电脑完成登录' },
+    { title: '选择模型', done: !!configured, run: openModel, note: '保存连接与可用模型名称' },
+    { title: '检查连接', done: checked, run: () => {
+      setEditModel(true)
+      requestAnimationFrame(() => document.getElementById('check-connection')?.scrollIntoView({block:'center'}))
+    }, note: '明确点击后才会调用模型' },
   ]
   if (common.workersLoading || common.settingsLoading) return <><div className="page-heading"><div><h1>系统配置</h1></div></div><Loading label="正在读取执行配置…" /></>
   return <><div className="page-heading"><div><h1>系统配置</h1></div></div>
-    <ol className="setup-steps" aria-label="配置步骤">{steps.map((step, index) => <li key={step.title} className={step.done ? 'done' : ''}><span className="step-number" aria-label={step.done ? '已完成' : '待完成'}>{step.done ? '✓' : index + 1}</span><div><strong>{step.title}</strong><small>{step.note}</small></div></li>)}</ol>
-    <section className="panel settings-model">
+    {firstSetup ? <ol className="setup-steps" aria-label="配置步骤">
+      {steps.map((step, index) => <li key={step.title} className={step.done ? 'done' : ''}>
+        <span className="step-number" aria-label={step.done ? '已完成' : '待完成'}>{step.done ? '✓' : index + 1}</span>
+        <div><Button variant="link" onClick={step.run}>{step.title}</Button><small>{step.note}</small></div>
+      </li>)}
+    </ol> : <section className="panel connection-summary">
+      <div className="connection-status">
+        <div><span>Worker</span><strong>{online.length ? online.length + ' 个在线' : '离线'}</strong></div>
+        <div><span>Agent 登录</span><strong>{savedWorkers.some(item => item.capabilities.login_configured) ? '已配置' : '待登录'}</strong></div>
+        <div><span>当前模型</span><strong>{configured.name}</strong></div>
+        <div><span>连接检查</span><Badge value={checkWorker ? checkStatus : 'UNCHECKED'}/></div>
+      </div>
+      <div className="connection-actions">
+        <span role="status">{!online.length ? 'Worker 离线。请在执行电脑启动 Worker，恢复后会自动领取排队任务。' :
+          !savedWorkers.some(item => item.online) ? '当前连接没有在线 Worker，请检查模型配置。' :
+          !checkWorker ? '请在执行电脑登录 Agent。' : checkNote}</span>
+        {!checkWorker && <Button variant="link" onClick={() => setShowLogin(true)}>接入指引</Button>}
+        {checkWorker && !showModel && <Button variant="link" disabled={!!busy || !!checkWorker.probe_request} onClick={check}>检查连接</Button>}
+        <Button variant="link" disabled={!!busy || !!draftChanged} aria-expanded={!!showModel}
+          onClick={() => setEditModel(!editModel)}>{showModel ? '收起配置' : '模型配置'}</Button>
+      </div>
+    </section>}
+    {showLogin && <Dialog title="接入指引" onClose={() => setShowLogin(false)}>
+      <p>先启动 Worker，再在同一执行环境登录 Agent。使用内置 Worker 时，在安装目录运行以下命令。</p>
+      <pre>docker compose up -d worker{'\n'}docker compose exec -it worker codex login --device-auth</pre>
+      <p>独立 Worker 需在所选登录目录完成登录，随后启动 start-worker。恢复连接后会领取匹配的排队任务，可能产生模型费用。</p>
+      <Button variant="link" onClick={() => { setShowLogin(false); setShowOnboarding(true) }}>接入新 Worker</Button>
+    </Dialog>}
+    {showModel && <section className="panel settings-model">
       <div className="panel-head"><h2>模型与连接</h2></div>
       <form className="settings-form" onSubmit={event => {
         event.preventDefault()
@@ -121,25 +160,25 @@ export function SettingsPage(common: Common) {
         </div>
         <div className="actions wrap">
           <Button type="submit" variant="primary" busy={busy === 'model'} disabled={!selectedWorkerId || !model.trim() || !draftChanged || !!busy}>保存配置</Button>
-          <Button type="button" busy={busy === 'probe'} disabled={!checkWorker || draftChanged || !!checkWorker?.probe_request || !!busy} onClick={check}>检查已保存配置</Button>
+          <Button id="check-connection" type="button" busy={busy === 'probe'} disabled={!checkWorker || draftChanged || !!checkWorker?.probe_request || !!busy} onClick={check}>检查连接</Button>
         </div>
-        <div className="model-check-note" role="status">
+        {firstSetup && <div className="model-check-note" role="status">
           <Badge value={checkStatus} />
           <span>{checkNote}</span>
-        </div>
+        </div>}
         {lastCheck && <p className="model-check-history muted">上次检查 {lastCheck.model} · {lastCheck.checked_at ? date(lastCheck.checked_at) : '时间未记录'}{lastCheckWorker && ` · ${lastCheckWorker.name}`}</p>}
       </form>
-    </section>
+    </section>}
     <section className="panel">
       <div className="panel-head"><div className="inline"><h2>Worker</h2><span className="count">{activeWorkers.length}</span></div><Button variant="link" disabled={!common.settings} onClick={() => setShowOnboarding(true)}>接入 Worker</Button></div>
-      {activeWorkers.length > 0 && activeWorkers.every(worker => !worker.online) && <div className="callout in-panel" role="status">Worker 离线。请在执行电脑启动 Worker，检查网络和中心地址；恢复后自动领取排队任务。</div>}
+      {firstSetup && activeWorkers.length > 0 && activeWorkers.every(worker => !worker.online) && <div className="callout in-panel" role="status">Worker 离线。请在执行电脑启动 Worker，检查网络和中心地址；恢复后自动领取排队任务。</div>}
       {common.workers.some(worker => worker.revoked) && <div className="worker-list-options"><label><input type="checkbox" checked={showRevoked} onChange={event => { setShowRevoked(event.target.checked); paging.setPage(0) }} />显示已撤销（{common.workers.filter(worker => worker.revoked).length}）</label></div>}
       {!filteredWorkers.length ? <Empty title="连接 Worker" description="复制安装指令到执行电脑，安装后再授权接入。" /> : <TableScroll label="Worker 列表" tall>
-        <table className="workers-table" role="table"><thead><tr><th>Worker</th><th>状态</th><th>Agent 登录</th><th>已保存配置检查</th><th>最近连接</th><th className="align-right">操作</th></tr></thead>
+        <table className="workers-table" role="table"><thead><tr><th>Worker</th><th>状态</th><th>Agent 登录</th><th>连接检查</th><th>最近连接</th><th className="align-right">操作</th></tr></thead>
           <tbody>{visibleWorkers.map(worker => <tr key={worker.id} role="row">
             <td className="worker-name"><strong title={worker.name}>{worker.name}</strong></td>
             <td className="worker-state"><Badge value={worker.revoked ? 'REVOKED' : worker.online ? 'ONLINE' : 'OFFLINE'} /></td>
-            <td className="worker-login">{worker.capabilities.login_configured ? 'Agent 已登录' : 'Agent 未登录'}</td>
+            <td className="worker-login">{worker.capabilities.login_configured ? '已配置' : '待登录'}</td>
             <td className="worker-check"><Badge value={connectionCheckStatus(worker, configured)} /></td>
             <td className="worker-date muted">{date(worker.last_seen)}</td>
             <td className="worker-actions align-right"><Button variant="link" aria-label={`查看 ${worker.name} 详情`} onClick={() => setWorkerDetailId(worker.id)}>详情</Button></td>

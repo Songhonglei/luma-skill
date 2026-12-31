@@ -15,6 +15,7 @@ export function TaskStats({ data, selected, filter, period, changePeriod }: {
   data?: TaskPage; selected: string; filter: (value: string) => void
   period: number; changePeriod: (days: number) => void
 }) {
+  const [moreStats, setMoreStats] = useState(false)
   const [trendOpen, setTrendOpen] = useState(false)
   const trendId = useId()
   const stats = data?.stats
@@ -22,7 +23,7 @@ export function TaskStats({ data, selected, filter, period, changePeriod }: {
   const values = [
     ['VALID', '有效评测', stats && valid], ['PASSED', '通过率', valid && stats ? Math.round(stats.passed * 1000 / valid) / 10 + '%' : '—'],
     ['FAILED', '未通过', stats?.failed], ['ERROR', '执行异常', stats?.errors],
-    ['REVIEW', '待确认', stats?.review], ['VALID', '覆盖 Skill', stats?.skills],
+    ['REVIEW', '待确认', stats?.review], ['COVERED', '覆盖 Skill', stats?.skills],
   ] as const
   return <section className="panel task-stats" aria-label="评测统计">
     <div className="metric-tools">
@@ -31,9 +32,11 @@ export function TaskStats({ data, selected, filter, period, changePeriod }: {
           onClick={() => changePeriod(days)}>{days ? '近 ' + days + ' 天' : '全部'}</button>)}</div>
       <Button variant="link" className="trend-link" aria-expanded={trendOpen} aria-controls={trendId}
         onClick={() => setTrendOpen(open => !open)}>通过率趋势</Button>
-      <span className="muted">仅统计常规评测的有效结论和异常</span>
+      <Button className="mobile-stats" variant="link" aria-expanded={moreStats}
+        aria-label="更多统计" onClick={() => setMoreStats(!moreStats)}>{moreStats ? '收起' : '更多'}</Button>
+      <span className="muted">技术对照不计入统计</span>
     </div>
-    <div className="metric-row">{values.map(([value,label,count]) => <button key={label} type="button"
+    <div className="metric-row" data-more={moreStats}>{values.map(([value,label,count]) => <button key={label} type="button" data-result={value}
       aria-pressed={selected === value} onClick={() => filter(selected === value ? '' : value)}>
       <span>{label}</span><strong>{count ?? '—'}</strong>
     </button>)}</div>

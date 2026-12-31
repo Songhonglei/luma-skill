@@ -1,15 +1,18 @@
 export type Page = 'skills' | 'sets' | 'tasks' | 'settings'
-export type Selection = { skillId?: string; versionId?: string; setId?: string; setVersionId?: string; setsView?: 'history'; setFilter?: 'pending' | 'drafts' | 'active' | 'disabled'; taskId?: string; compareId?: string; attemptId?: string; action?: 'import' }
+export type Selection = { skillId?: string; versionId?: string; setId?: string; setVersionId?: string; setsView?: 'history'; setFilter?: 'pending' | 'drafts' | 'active' | 'disabled'; taskId?: string; compareId?: string; attemptId?: string; action?: 'import'; fullReport?: boolean }
 export type EditorFile = { encoding: 'utf-8' | 'base64'; content: string; mode: number }
 export type EditorView = { selected: string; mode: 'form' | 'source'; sourceFile: string; scrollY: number; anchorTop?: number }
 export type Files = Record<string, EditorFile>
 export type Issue = { path: string; message: string }
 export type CaseInfo = { id: string; file: string; title: string; prompt: string; judge: string; timeout_seconds: number }
 export type Validation = { valid?: boolean; issues?: Issue[]; warnings?: Issue[]; cases?: CaseInfo[]; native?: { message: string } }
-export type Skill = { archived?: boolean; case_count?: number; id: string; name: string; description: string; default_set_id?: string; latest_version_id: string; latest_revision: number; declared_version: string; default_set_name?: string; active_version_id?: string; active_source_skill_version_id?: string; active_validation?: Validation; set_count: number; draft_count: number }
+export type RecentEvaluation = {
+  id: string; attempt_id: string; version_id: string; revision: string; finished_at: string; outcome: 'PASSED' | 'FAILED'
+}
+export type Skill = { recent?: RecentEvaluation; evaluated?: boolean; archived?: boolean; case_count?: number; id: string; name: string; description: string; default_set_id?: string; latest_version_id: string; latest_revision: number; declared_version: string; default_set_name?: string; active_version_id?: string; active_source_skill_version_id?: string; active_validation?: Validation; set_count: number; draft_count: number }
 export type SkillVersion = { id: string; revision: number; declared_version: string; blob: string; created_at: string }
 export type SkillDetail = Skill & { versions: SkillVersion[]; sets: EvalSet[] }
-export type EvalSet = { archived?: boolean; skill_disabled?: boolean; id: string; skill_id: string; skill_name: string; name: string; active_version_id?: string; active_revision?: number; active_validation?: Validation; draft_count: number; is_default?: boolean }
+export type EvalSet = { case_count?: number; draft_id?: string; archived?: boolean; skill_disabled?: boolean; id: string; skill_id: string; skill_name: string; name: string; active_version_id?: string; active_revision?: number; active_validation?: Validation; draft_count: number; is_default?: boolean }
 export type SetVersion = { id: string; set_id: string; source_skill_version_id: string; source_skill_revision?: number; kind: 'DRAFT' | 'SAVED'; revision: number; edit_number: number; blob: string; validation: Validation; archived: boolean; files?: Files; created_at: string }
 export type SetDetail = EvalSet & { versions: SetVersion[] }
 export type Model = { id: string; name: string; connection_fingerprint: string; connection_label: string }

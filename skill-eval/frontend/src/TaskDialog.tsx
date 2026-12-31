@@ -27,7 +27,7 @@ export function TaskDialog({ common, skill, versionId, revision, kind, generatio
   const countError = useFieldError(errorField === 'count' ? error : '', countInput)
   const requirementsError = useFieldError(errorField === 'requirements' ? error : '', requirementsInput)
   const submit = async () => {
-    if (busy || !model) return
+    if (busy || !model || !versionId) return
     if (kind === 'generate' && !countValid) {
       setErrorField('count')
       setError('填写 1–30 的整数。')
@@ -75,7 +75,7 @@ export function TaskDialog({ common, skill, versionId, revision, kind, generatio
         onChange={event => setTechnical(event.target.checked)}/>技术对照（不计入质量统计）</label>
     </>}
     {error && (kind !== 'generate' || !['count', 'requirements'].includes(errorField)) && <p className="field-error" role="alert">{error}</p>}
-    <div className="dialog-actions">{onImport && <Button variant="link" onClick={onImport}>导入案例</Button>}<Button variant="link" data-initial-focus={kind === 'evaluate' ? 'true' : undefined} disabled={busy} onClick={onClose}>取消</Button><Button type="submit" variant="primary" busy={busy} disabled={!model}>{!ready && model ? '加入队列' : kind === 'generate' ? '生成草稿' : '开始评测'}</Button></div>
+    <div className="dialog-actions">{onImport && <Button variant="link" onClick={onImport}>导入案例</Button>}<Button variant="link" data-initial-focus={kind === 'evaluate' ? 'true' : undefined} disabled={busy} onClick={onClose}>取消</Button><Button type="submit" variant="primary" busy={busy} disabled={!model || !versionId}>{!ready && model ? '加入队列' : kind === 'generate' ? '生成草稿' : '开始评测'}</Button></div>
     </form>
   </Dialog>
 }

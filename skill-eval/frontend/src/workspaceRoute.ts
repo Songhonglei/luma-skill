@@ -11,6 +11,7 @@ export function readRoute(hash: string): WorkspaceRoute {
   if (page === 'tasks' && identifier(parts[1])) {
     const id = identifier(parts[1])
     const attemptId = identifier(params.get('attempt'))
+    if (parts[2] === 'report') return { page, selection: { taskId: id, attemptId, fullReport: true } }
     return { page, selection: parts[2] === 'compare' ? { compareId: id, attemptId } : { taskId: id, attemptId } }
   }
   if (page !== 'sets') return { page, selection: {} }
@@ -24,7 +25,7 @@ export function readRoute(hash: string): WorkspaceRoute {
 export function routeHash(page: Page, selection: Selection = {}) {
   if (page === 'tasks' && (selection.taskId || selection.compareId)) {
     const attempt = selection.attemptId ? `?attempt=${selection.attemptId}` : ''
-    return `#tasks/${selection.compareId || selection.taskId}${selection.compareId ? '/compare' : ''}${attempt}`
+    return `#tasks/${selection.compareId || selection.taskId}${selection.compareId ? '/compare' : selection.fullReport ? '/report' : ''}${attempt}`
   }
   if (page !== 'sets') return `#${page}`
   const params = new URLSearchParams()

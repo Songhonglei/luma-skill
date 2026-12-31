@@ -4,7 +4,7 @@ type Tone = 'good' | 'bad' | 'warm' | 'info' | 'muted'
 const states: Record<string, [string, Tone]> = {
   QUEUED: ['等待执行', 'warm'], RUNNING: ['执行中', 'info'], ACTIVE: ['执行中', 'info'],
   CANCEL_REQUESTED: ['停止中', 'warm'], CANCELLED: ['已停止', 'muted'],
-  SUCCEEDED: ['已完成', 'good'], COMPLETED: ['已结束', 'muted'],
+  SUCCEEDED: ['已完成', 'muted'], COMPLETED: ['已结束', 'muted'],
   INTERRUPTED: ['已中断', 'bad'], EXPIRED: ['已中断', 'bad'],
   ERROR: ['执行异常', 'bad'], REVIEW: ['待确认', 'warm'],
   PASSED: ['全部通过', 'good'], FAILED: ['未通过', 'bad'], INCOMPLETE: ['未完成', 'warm'],
@@ -56,7 +56,7 @@ export function assertionStatus(assertion: Assertion) {
 }
 
 export function skillIdentity(skill: Skill, revision = skill.latest_revision) {
-  return `修订 ${revision} · ${skill.id.slice(0, 8)}`
+  return revision ? `修订 ${revision} · ${skill.id.slice(0, 8)}` : '暂无版本'
 }
 
 export function connectionCheckStatus(worker: Worker, model?: Model) {

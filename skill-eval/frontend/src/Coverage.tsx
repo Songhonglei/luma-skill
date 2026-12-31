@@ -142,18 +142,18 @@ function MissingCapabilities({ names }: { names: string[] }) {
   </span>
 }
 
-export function Coverage({ files, revision, locate }: { files: Files; revision?: number; locate: (path: string) => void }) {
-  const [open, setOpen] = useState(true)
+export function Coverage({ files, revision, locate, editing }: { editing: boolean; files: Files; revision?: number; locate: (path: string) => void }) {
+  const [open, setOpen] = useState(!editing)
   const deferredFiles = useDeferredValue(files)
-  const report = useMemo(() => open ? analyze(deferredFiles) : null, [deferredFiles, open])
+  const report = useMemo(() => analyze(deferredFiles), [deferredFiles])
   const paging = usePagination(report?.issues.length)
   const groups = report?.groups
   return <section className="coverage" aria-label="覆盖分析">
     <div className="coverage-header">
       <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>覆盖分析</button>
-      <span className="muted">{report && report.count + ' 个案例 · '}来源 Skill 修订 {revision ?? '未知'}</span>
+      <span className="muted">{open ? report.count + ' 个案例 · 来源 Skill 修订 ' + (revision ?? '未知') : report.count + ' 个案例 · ' + (report.gaps.length + report.missing.length) + ' 项缺口 · ' + report.issues.length + ' 项待核对'}</span>
     </div>
-    {report && groups && <>
+    {open && <>
       <div className="coverage-grid">
         <section className="coverage-card coverage-rate" data-tone={rateTone(report.rate)}>
           <div>

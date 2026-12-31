@@ -55,11 +55,12 @@ export function ReportAnalysis({ taskId, attemptId, cases, active, revision, loc
   if (!data) return <p className="muted">正在核对执行记录…</p>
   const keys = Object.keys(dimensions) as (keyof typeof dimensions)[]
   const configured = keys.filter(key => data.checks[key].length).length
+  const unresolved = keys.flatMap(key => data.checks[key]).filter(check => check.state !== 'PASSED').length
   return <section className="report-analysis">
     {!active && configured === 0 &&
       <div className="checks-heading inline"><CardHeading name="核验口径"/><span className="muted">未记录应检清单</span></div>}
     {!active && configured > 0 && <details className="check-details">
-      <summary>分项核验 · {configured} 项</summary>
+      <summary>分项核验 · {configured} 项{unresolved > 0 && <span className="small-note">　{unresolved} 项未通过或待确认</span>}</summary>
       <div className="checks-heading"><CardHeading name="核验口径"/></div>
       <div className="checks-grid">
         {keys.map(key => {

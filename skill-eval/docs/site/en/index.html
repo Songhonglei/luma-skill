@@ -17,6 +17,7 @@
       <a class="logo" href="#top"><img src="../images/mark.svg" width="36" height="36" alt=""><span>Luma Skill <b>Eval</b></span></a>
       <div class="sections"><a href="#tour">Product</a>
         <a href="#local-install">Install</a>
+        <a href="https://github.com/Songhonglei/luma-skill/blob/main/skill-eval/README.en.md">Docs</a>
         <a href="#faq">FAQ</a></div>
       <a class="lang" hreflang="zh-CN" href="../">中文</a>
       <a class="repo" href="https://github.com/Songhonglei/luma-skill/tree/main/skill-eval">GitHub <span aria-hidden="true">↗</span></a>
@@ -26,7 +27,6 @@
     <section class="hero">
       <div class="wrap split">
         <div class="pitch">
-          <div class="eyebrow"><img src="../images/mark.svg" width="36" height="36" alt="">Self-hosted evaluation for agent skills</div>
           <h1>Updated a skill?<br><em>Does it still work?</em></h1>
           <p>A complete toolkit for skill evaluation suites, tasks, monitoring and reports. Self-hostable, agent-friendly and easy to integrate.</p>
           <div class="actions">
@@ -66,6 +66,12 @@
           <button data-slide="compare" aria-pressed="true" aria-controls="screen">
             <strong>Compare versions</strong><span>The pass rate rose from 60% to 80%, yet line breaks regressed. Filter for new failures to find that case.</span>
           </button>
+          <button data-slide="report" aria-pressed="false" aria-controls="screen">
+            <strong>Review evidence</strong><span>Switch between the prompt and response while keeping grading evidence in view.</span>
+          </button>
+          <button data-slide="timeline" aria-pressed="false" aria-controls="screen">
+            <strong>Checks and events</strong><span>Review individual checks and jump from a timeline event to the matching case.</span>
+          </button>
           <button data-slide="coverage" aria-pressed="false" aria-controls="screen">
             <strong>Check coverage</strong><span>Three of four capabilities have cases. Add a multiline example and review its grading criteria.</span>
           </button>
@@ -79,10 +85,19 @@
         <p class="mobile-description">The pass rate rose from 60% to 80%, yet line breaks regressed. Filter for new failures to find that case.</p>
         <figure>
           <a href="../images/compare.png" target="_blank" rel="noopener"><img id="screen" src="../images/compare.png" alt="Compare versions" width="1200" height="934"></a>
-          <figcaption>Chinese UI with sample data · Open the full screenshot</figcaption>
+          <figcaption>Chinese UI with sample data · Open to zoom and browse</figcaption>
         </figure>
       </div>
     </section>
+    <dialog id="viewer" aria-labelledby="slide-title">
+      <div class="viewer-bar">
+        <button data-step="-1">Previous</button>
+        <strong id="slide-title" aria-live="polite"></strong>
+        <button data-step="1">Next</button>
+        <button id="dismiss">Close</button>
+      </div>
+      <div class="viewer-image"><img alt=""></div>
+    </dialog>
     <section class="install" id="local-install">
       <div class="wrap">
         <h2>Run your first evaluation</h2>

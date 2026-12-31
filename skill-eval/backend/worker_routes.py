@@ -266,7 +266,7 @@ def complete(attempt_id: UUID, request: Request, file: Annotated[UploadFile, Fil
                 # Freeze the first generation's ownership, but never enable it or start evaluation.
                 connection.execute("SELECT id FROM skills WHERE id=%s FOR UPDATE", (task["skill_id"],))
                 set_id = new_id()
-                connection.execute("INSERT INTO evaluation_sets(id,skill_id,name) VALUES(%s,%s,%s)", (set_id, task["skill_id"], "生成的评测集"))
+                connection.execute("INSERT INTO evaluation_sets(id,skill_id,name) VALUES(%s,%s,%s)", (set_id, task["skill_id"], f"{task['input']['skill_name'][:90]} · 生成案例 {set_id[:6]}"))
                 connection.execute("UPDATE skills SET default_set_id=coalesce(default_set_id,%s) WHERE id=%s", (set_id, task["skill_id"]))
             draft = create_draft(connection, request.app.state.store, set_id, task["input"]["skill_version_id"], candidates, validation=validation)
         actual = len(validation["cases"])

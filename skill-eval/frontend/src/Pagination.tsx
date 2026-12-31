@@ -19,6 +19,6 @@ export function Pagination({ total, page, pageSize, onPage, onPageSize, disabled
   return <nav className="pagination" aria-label={label}>
     <span className="pagination-total">{total === undefined ? '共 — 条' : `共 ${total} 条`}</span>
     <label>每页 <select aria-label="每页条数" value={pageSize} disabled={disabled} onChange={event => onPageSize(Number(event.target.value))}>{pageSizes.map(value => <option key={value} value={value}>{value}</option>)}</select> 条</label>
-    <div className="pagination-pages"><Button variant="link" aria-label="上一页" disabled={locked || page <= 0} onClick={() => onPage(page - 1)}>上一页</Button><span aria-live="polite">{page + 1} / {total === undefined ? '—' : pages}</span><Button variant="link" aria-label="下一页" disabled={locked || page >= pages - 1} onClick={() => onPage(page + 1)}>下一页</Button></div>
+    {pages > 1 && <div className="pagination-pages"><Button variant="link" aria-label="上一页" disabled={locked || page <= 0} onClick={() => onPage(page - 1)}>上一页</Button><span aria-live="polite">{page + 1} / {total === undefined ? '—' : pages}</span><Button variant="link" aria-label="下一页" disabled={locked || page >= pages - 1} onClick={() => onPage(page + 1)}>下一页</Button></div>}
   </nav>
 }

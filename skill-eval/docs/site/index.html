@@ -17,6 +17,7 @@
       <a class="logo" href="#top"><img src="./images/mark.svg" width="36" height="36" alt=""><span>Luma Skill <b>Eval</b></span></a>
       <div class="sections"><a href="#tour">产品预览</a>
         <a href="#local-install">本机安装</a>
+        <a href="https://github.com/Songhonglei/luma-skill/blob/main/skill-eval/README.md">文档</a>
         <a href="#faq">常见问题</a></div>
       <a class="lang" hreflang="en" href="en/">English</a>
       <a class="repo" href="https://github.com/Songhonglei/luma-skill/tree/main/skill-eval">GitHub <span aria-hidden="true">↗</span></a>
@@ -26,7 +27,6 @@
     <section class="hero">
       <div class="wrap split">
         <div class="pitch">
-          <div class="eyebrow"><img src="./images/mark.svg" width="36" height="36" alt="">自托管的 Agent Skill 评测工作台</div>
           <h1>改完Skill，<br><em>功能是否还正常？</em></h1>
           <p><span>一整套完整的Skill评测集、</span><span>任务、监控、报告体系，</span><span>可自托管、Agent友好、轻松集成</span></p>
           <div class="actions">
@@ -66,6 +66,12 @@
           <button data-slide="compare" aria-pressed="true" aria-controls="screen">
             <strong>版本对比</strong><span>通过率从 60% 升到 80%，但换行处理退步了。点「新增失败」就能找到这个案例。</span>
           </button>
+          <button data-slide="report" aria-pressed="false" aria-controls="screen">
+            <strong>判定依据</strong><span>切换输入和回复，查看每条断言及其证据。</span>
+          </button>
+          <button data-slide="timeline" aria-pressed="false" aria-controls="screen">
+            <strong>分项与时间线</strong><span>核对分项结果，从执行事件跳到对应案例。</span>
+          </button>
           <button data-slide="coverage" aria-pressed="false" aria-controls="screen">
             <strong>覆盖分析</strong><span>示例清单里有 4 项能力，只有 3 项关联了案例。补上多行输入，再检查判分条件。</span>
           </button>
@@ -79,10 +85,19 @@
         <p class="mobile-description">通过率从 60% 升到 80%，但换行处理退步了。点「新增失败」就能找到这个案例。</p>
         <figure>
           <a href="./images/compare.png" target="_blank" rel="noopener"><img id="screen" src="./images/compare.png" alt="版本对比" width="1200" height="934"></a>
-          <figcaption>本地示例数据 · 点击截图查看原图</figcaption>
+          <figcaption>本地示例数据 · 点击放大，左右切换</figcaption>
         </figure>
       </div>
     </section>
+    <dialog id="viewer" aria-labelledby="slide-title">
+      <div class="viewer-bar">
+        <button data-step="-1">上一张</button>
+        <strong id="slide-title" aria-live="polite"></strong>
+        <button data-step="1">下一张</button>
+        <button id="dismiss">关闭</button>
+      </div>
+      <div class="viewer-image"><img alt=""></div>
+    </dialog>
     <section class="install" id="local-install">
       <div class="wrap">
         <h2>在本机跑一次评测</h2>

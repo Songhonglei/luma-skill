@@ -165,7 +165,7 @@ export function CaseEditor({ version: initial, common, onVersion, active, onDirt
     {activationError && !active && <div className="notice error activation-notice" role="alert">
       <strong>版本已保存，启用失败</strong><span>{activationError}</span>
     </div>}
-    <Coverage files={files} revision={version.source_skill_revision} locate={openSource}/>
+    <Coverage editing={!readonly} files={files} revision={version.source_skill_revision} locate={openSource}/>
     <fieldset className="editor-content"  aria-label="案例内容" disabled={!!busy}>
     <div className="segmented"><button aria-pressed={mode === 'form'} className={mode === 'form' ? 'active' : ''} onClick={() => setMode('form')}>{readonly ? '案例' : '案例表单'}</button><button aria-pressed={mode === 'source'} className={mode === 'source' ? 'active' : ''} onClick={() => setMode('source')}>源码与附件</button></div>
     {mode === 'form' ? <div className="case-layout">
