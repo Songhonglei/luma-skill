@@ -1,0 +1,40 @@
+name: Skill Eval PyPI
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Published Skill Eval release version, for example 0.1.0
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency: skill-eval-pypi
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    environment:
+      name: pypi
+      url: https://pypi.org/project/open-skill-eval/
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Download the exact GitHub release distributions and verify hashes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          tag="skill-eval-v$VERSION"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --jq .object.sha)" = "$GITHUB_SHA"
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" \
+            -p "open_skill_eval-$VERSION-py3-none-any.whl" -p "open_skill_eval-$VERSION.tar.gz" -p SHA256SUMS
+          for file in "open_skill_eval-$VERSION-py3-none-any.whl" "open_skill_eval-$VERSION.tar.gz"; do
+            test "$(sha256sum "$file")" = "$(grep -F "  $file" SHA256SUMS)"
+          done
+          mkdir dist
+          mv "open_skill_eval-$VERSION-py3-none-any.whl" "open_skill_eval-$VERSION.tar.gz" dist/
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # release/v1
+        with:
+          packages-dir: dist/

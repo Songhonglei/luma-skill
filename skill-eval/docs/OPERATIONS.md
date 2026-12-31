@@ -1,6 +1,6 @@
 # 配置与运维
 
-当前为 0.1.0 开发候选，没有正式 Release/GHCR 发布。macOS 原生历史检查点与 Docker Desktop ARM64 的独立 Pro 登录、三类裁判、生成/复用和配套恢复已有实测；分别见[平台证据索引](verification/local/README.md)。原生 Linux x86_64 按用户决定暂缓，amd64 模拟的 seccomp EINVAL 与 Podman 历史沙箱故障仍保留。默认只监听本机。候选资料与部署范围见[发布候选指南](RELEASE-CANDIDATE.md)。
+[发布包与安装说明](../deploy/pypi/README.md)提供固定镜像与独立 Worker 两种入口。macOS 原生历史检查点与 Docker Desktop ARM64 的独立 Pro 登录、三类裁判、生成/复用和配套恢复已有实测；分别见[平台证据索引](verification/local/README.md)。原生 Linux x86_64 按用户决定暂缓，amd64 模拟的 seccomp EINVAL 与 Podman 历史沙箱故障仍保留。默认只监听本机。候选资料与部署范围见[发布候选指南](RELEASE-CANDIDATE.md)。
 
 ## 配置
 

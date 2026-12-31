@@ -16,7 +16,7 @@
 
 ## 快速开始
 
-准备 Git 和 Docker Compose v2。首次构建需要访问 GitHub、容器镜像源、npm 和 PyPI。当前提供 **0.1.0 开发候选源码**，适合单管理员自托管。
+使用 Docker Compose v2 自托管，适合单管理员。可从 [GitHub Releases](https://github.com/Songhonglei/luma-skill/releases?q=skill-eval) 下载带镜像摘要的部署包，解压后执行 `docker compose up -d --wait`。下方为源码构建方式，需要 Git，并能访问 GitHub、容器镜像源、npm 和 PyPI。
 
 ### 1. 启动工作台
 

@@ -1,0 +1,21 @@
+[build-system]
+requires = ["uv_build==0.9.11"]
+build-backend = "uv_build"
+
+[project]
+name = "open-skill-eval"
+version = "0.1.0"
+description = "Install the Luma Skill Eval workbench and standalone evaluation workers"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT AND Apache-2.0 AND ISC"
+license-files = ["LICENSE", "THIRD-PARTY-NOTICES.md", "licenses/*.txt"]
+authors = [{name = "Evan Song"}]
+
+[project.urls]
+Homepage = "https://songhonglei.github.io/luma-skill/skill-eval/"
+Source = "https://github.com/Songhonglei/luma-skill/tree/main/skill-eval"
+Issues = "https://github.com/Songhonglei/luma-skill/issues"
+
+[project.scripts]
+open-skill-eval = "open_skill_eval:main"

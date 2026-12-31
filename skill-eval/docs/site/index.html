@@ -127,7 +127,7 @@ docker compose up -d --build</code></pre></div>
         <details><summary>怎样判断两个版本能否直接对比？</summary><p>选择同一 Skill 的两次有效评测。系统核对评测集内容、案例编号、模型配置、连接和工具版本。条件不同会列出原因。实际模型身份缺失时，报告标记为「未核实」。</p></details>
         <details><summary>通过率怎么算？</summary><p>评测记录按任务统计，每个任务取当前执行。全部通过的任务数除以有明确结论的任务数。案例生成、运行中、已停止、执行异常和待确认都排除。版本对比按案例统计。</p></details>
         <details><summary>评测会调用哪些服务？</summary><p>工作台在本机保存 Skill、评测集和报告，登录凭据保存在 Worker。检查连接、生成案例和评测会向配置的模型服务发送请求，可能产生费用。只运行可信的 Skill、脚本和附件。</p></details>
-        <details><summary>支持哪些部署环境？</summary><p>当前提供 0.1.0 开发候选源码，适合单管理员自托管。macOS ARM64 的 Docker Desktop 已完成真实模型评测。Linux x86_64 的 CI 覆盖容器构建、启动和重启恢复，原生独立 Worker 的真实模型验收仍待完成。</p></details>
+        <details><summary>支持哪些部署环境？</summary><p>支持单管理员自托管。可从 <a href="https://github.com/Songhonglei/luma-skill/releases?q=skill-eval">GitHub Releases</a> 获取部署包，也可从源码构建。macOS ARM64 的 Docker Desktop 已完成真实模型评测。Linux x86_64 的 CI 覆盖容器构建、启动和重启恢复，原生独立 Worker 的真实模型验收仍待完成。</p></details>
       </div>
     </section>
   </main>

@@ -16,7 +16,7 @@ The pass rate rose from **60% to 80%**, yet the new revision lost a line break. 
 
 ## Quick start
 
-The 0.1.0 development candidate is available as source for single-admin self-hosting. Install Git and Docker Compose v2. The build needs access to GitHub, container registries, npm and PyPI.
+For single-admin self-hosting, use Docker Compose v2. Extract the digest-pinned Compose kit from [GitHub Releases](https://github.com/Songhonglei/luma-skill/releases?q=skill-eval) and run `docker compose up -d --wait`. To build from source instead, install Git and allow access to GitHub, container registries, npm and PyPI.
 
 ```bash
 git clone --depth 1 https://github.com/Songhonglei/luma-skill.git

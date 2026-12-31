@@ -1,43 +1,96 @@
-name: Skill Eval candidate images
+name: Skill Eval images
 on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Version tag, for example 0.1.0-rc.1 (container acceptance required before release)'
+        description: Application version, for example 0.1.0
         required: true
-defaults:
-  run:
-    working-directory: skill-eval
+        type: string
 permissions:
   contents: read
   packages: write
+concurrency: skill-eval-images
+defaults:
+  run:
+    working-directory: skill-eval
 jobs:
   images:
+    if: github.ref == 'refs/heads/main'
     environment: release
     runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      VERSION: ${{ inputs.tag }}
+      IMAGE_ROOT: ghcr.io/songhonglei/luma-skill/skill-eval
     steps:
-      - uses: actions/checkout@v5
-      - uses: docker/setup-qemu-action@v3
-      - uses: docker/setup-buildx-action@v3
-      - name: Validate version and derive repository
-        env:
-          IMAGE_TAG: ${{ inputs.tag }}
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Verify application version
         run: |
-          python3 - <<'PY'
-          import os,re
-          tag=os.environ['IMAGE_TAG']
-          if not re.fullmatch(r'0\.1\.0(?:-[a-z0-9.-]+)?',tag):
-              raise SystemExit('Tag must match the source version 0.1.0')
-          with open(os.environ['GITHUB_ENV'],'a') as file:
-              file.write('IMAGE_REPO=ghcr.io/'+os.environ['GITHUB_REPOSITORY'].lower()+'/skill-eval\n')
-          PY
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test "$VERSION" = "$(python3 -c 'import tomllib; print(tomllib.load(open("pyproject.toml","rb"))["project"]["version"])')"
+          python3 deploy/check_source.py
+      - uses: docker/setup-qemu-action@c7c53464625b32c7a7e944ae62b3e17d2b600130 # v3
+        with:
+          platforms: arm64
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
       - name: Log in to GitHub registry
         env:
-          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REGISTRY_TOKEN: ${{ github.token }}
         run: printf '%s' "$REGISTRY_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-      - name: Build and push both architectures
-        env:
-          IMAGE_TAG: ${{ inputs.tag }}
+      - name: Build and verify both image indexes
         run: |
-          docker buildx build --platform linux/amd64,linux/arm64 --target center --tag "$IMAGE_REPO-center:$IMAGE_TAG" --push .
-          docker buildx build --platform linux/amd64,linux/arm64 --target worker --tag "$IMAGE_REPO-worker:$IMAGE_TAG" --push .
+          for role in center worker; do
+            repo="$IMAGE_ROOT-$role"
+            docker buildx build --platform linux/amd64,linux/arm64 --target "$role" \
+              --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+              --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+              --label "org.opencontainers.image.version=$VERSION" \
+              --metadata-file "$RUNNER_TEMP/$role.json" --tag "$repo:sha-$GITHUB_SHA" --push .
+            digest=$(jq -er '."containerimage.digest"' "$RUNNER_TEMP/$role.json")
+            docker buildx imagetools inspect "$repo@$digest" --raw | jq -e '
+              [.manifests[].platform | select(.os == "linux") | .architecture] | sort == ["amd64","arm64"]'
+            echo "${role^^}=$digest" >> "$GITHUB_ENV"
+          done
+      - name: Install wheel and check fresh setup and restart from pinned images
+        run: |
+          python3 -m venv "$RUNNER_TEMP/env"
+          source "$RUNNER_TEMP/env/bin/activate"
+          python3 -m pip install uv==0.9.11 PyYAML==6.0.3 httpx==0.28.1
+          python3 deploy/build_release.py --center "$CENTER" --worker "$WORKER" --output "$RUNNER_TEMP/dist"
+          python3 -m pip install "$RUNNER_TEMP"/dist/*.whl
+          test "$(open-skill-eval --version)" = "$VERSION"
+          open-skill-eval init "$RUNNER_TEMP/kit"
+          export COMPOSE_FILE="$RUNNER_TEMP/kit/compose.yaml"
+          trap 'docker compose down --volumes' EXIT
+          docker compose up --no-build --wait -d
+          python3 deploy/compose_smoke.py --state "$RUNNER_TEMP/state.json"
+          docker compose down
+          docker compose up --no-build --wait -d
+          python3 deploy/compose_smoke.py --state "$RUNNER_TEMP/state.json" --verify
+          cd "$RUNNER_TEMP/dist"
+          sha256sum -- *.zip *.whl *.tar.gz > SHA256SUMS
+      - name: Tag verified images without replacing another version
+        run: |
+          for role in center worker; do
+            name=${role^^}
+            repo="$IMAGE_ROOT-$role"
+            ref="$repo:$VERSION"
+            if docker buildx imagetools inspect "$ref" > "$RUNNER_TEMP/current" 2>"$RUNNER_TEMP/inspect.err"; then
+              test "$(awk '/^Digest:/ {print $2; exit}' "$RUNNER_TEMP/current")" = "${!name}"
+            else
+              grep -Ei 'not found|manifest unknown' "$RUNNER_TEMP/inspect.err"
+              docker buildx imagetools create --tag "$ref" "$repo@${!name}"
+            fi
+            docker buildx imagetools inspect "$ref" > "$RUNNER_TEMP/tagged"
+            test "$(awk '/^Digest:/ {print $2; exit}' "$RUNNER_TEMP/tagged")" = "${!name}"
+            echo "$repo@${!name}" | tee -a "$GITHUB_STEP_SUMMARY"
+          done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: skill-eval-${{ inputs.tag }}
+          path: ${{ runner.temp }}/dist/
+          if-no-files-found: error
+      - if: always()
+        run: docker logout ghcr.io

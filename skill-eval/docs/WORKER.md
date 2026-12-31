@@ -37,7 +37,7 @@
 
 ## 候选包的身份与升级
 
-当前仍为 0.1.0 开发候选，没有正式发布资产。候选清单将源码提交、文件 SHA256 和平台实测分开记录。ZIP 内 platform 标签表示安装器目标，不是该平台验收标志。Linux x86_64 包可离线构建与核对内容，用户暂缓期间不运行其原生安装或模型验收。
+下载 [Skill Eval 发布包](https://github.com/Songhonglei/luma-skill/releases?q=skill-eval) 后，使用同版本 SHA256SUMS 校验。ZIP 内 platform 标签表示安装器目标，不是该平台验收标志。Linux x86_64 包可离线构建与核对内容，用户暂缓期间不运行其原生安装或模型验收。
 
 使用新的应用目录安装；state-dir 与独立 Codex 登录目录分别持久保存，不要复用其他正在运行的 Worker 的 state-dir。首次运行建议明确传入 --state-dir 和 --codex-home，以免读取默认用户目录。需要私有工具时用 --install-codex，不更换固定版本。
 
